@@ -46,16 +46,15 @@
         line-height: 1.5;
     }
 
+    /* One job stays on one page (a job longer than a page still runs on). The negative margin makes neighbouring boxes
+       share one line, while a box that starts a new page keeps its top line. */
     .entry-box {
         border: 1.5px solid #000;
-        border-top: none;
+        margin-top: -1.5px;
+        break-inside: avoid;
         padding: 10px 14px 5px 14px;
         font-size: 11pt;
         /* line-height: 1.8; */
-    }
-
-    .entry-box:first-of-type {
-        border-top: 1.5px solid #000;
     }
 
     ul.main-list {
@@ -80,6 +79,7 @@
     }
 
     .sig-block {
+        break-inside: avoid;
         margin-top: 60px;
         margin-bottom: 60px;
         text-align: right;
@@ -136,15 +136,6 @@
     if (ltrim($fullName, ', ') === '') $fullName = strtoupper($user->name ?? 'N/A');
 
     $date_accomplished = $govId?->date_accomplished ? \Carbon\Carbon::parse($govId->date_accomplished)->format('d F Y') : now()->format('d F Y');
-
-    function wesDate(?string $val): string {
-        if (!$val) return '';
-        try {
-            return \Carbon\Carbon::parse($val)->format('F Y');
-        } catch (\Exception $e) {
-            return $val;
-        }
-    }
 @endphp
 
 <div class="page">
@@ -181,9 +172,10 @@
     {{-- Work Experience Entries --}}
     @foreach ($workExperiences as $index => $we)
     @php
-        $dateFrom = \Carbon\Carbon::parse(wesDate($we->date_from))->format('d F Y');
-        $dateTo   = $we->is_present ? 'Present' :  \Carbon\Carbon::parse(wesDate($we->date_to))->format('d F Y');
-        $dateRange = $dateFrom . ' – ' . $dateTo;
+        // The dates as entered; a date left blank stays blank on the sheet.
+        $dateFrom = $we->date_from?->format('d F Y') ?? '';
+        $dateTo   = $we->is_present ? 'Present' : ($we->date_to?->format('d F Y') ?? '');
+        $dateRange = trim($dateFrom . ' – ' . $dateTo);
         $agencyLocation = $we->department . ', ' . $we->location;
 
         $accomplishments = $we->accomplishments

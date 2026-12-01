@@ -32,12 +32,12 @@ class PdsPdfService
      */
     public const CAPACITY = [
         'children' => [13, 20],               // C1 rows 37-49 / C7
-        'education' => [5, 38],               // five levels / C8
+        'education' => [5, 37],               // five levels / C8
         'eligibility' => [7, 24],             // C2 / C9
-        'work_experience' => [24, 34],        // C2 / C6
+        'work_experience' => [24, 33],        // C2 / C6
         'learning_development' => [17, 44],   // C3 / C5
         'voluntary_work' => [9, 29],          // C3 / C10
-        'other_info' => [7, 32],              // C3 / C11
+        'other_info' => [7, 31],              // C3 / C11
     ];
 
     private const EDUCATION_LEVELS = ['Elementary', 'Secondary', 'Vocational', 'College', 'Graduate Studies'];

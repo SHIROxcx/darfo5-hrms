@@ -132,7 +132,8 @@ What differs from the sections above, and why:
 - **Layout:** the pages keep their existing table structure (it already has the official arrangement) instead of being rebuilt on the workbook's 14-column Excel grid. A4 comes from `.page { width: 218.6mm; zoom: 0.86 }` (188 mm printed, like the workbook's fit-to-page scaling) with `@page { size: A4 }` and Browsershot `format('A4')`. A small script in the view shrinks any page that long text makes taller than 277 mm, so a signature row never lands alone on a second sheet.
 - **Children:** 13 rows on the main page (C1 rows 37-49), not 12. The old view also fixed a repeated-child bug on the "(Continue on sheet C7)" row.
 - **Salary grade:** the server accepts a bare grade ("24") so rows saved before this update do not block saving the section; the form requires the step on any row being added or edited.
-- **Continuation capacities:** C6, C8 and C11 are one row above the workbook (33, 37 and 31 data rows); left as is, noted for a later fix.
+- **Continuation capacities:** C6, C8 and C11 were one row above the workbook. Fixed 2026-11-30: they now hold 33, 37 and 31 rows, as the workbook does (the table in 6.2 shows the first plan).
+- **WES (fixed 2026-11-30):** the duration prints the dates as entered (the day was always the 1st), a blank date stays blank (it printed today's date), a job stays on one page, and the sheet can be built more than once in one process.
 - **Dates:** only a real calendar date is reformatted to dd/mm/yyyy; free text (the date of issuance) prints as typed.
 - **Deploy:** run the migration before the new frontend ships; confirm the Chrome version Browsershot uses where the app is deployed (CSS `zoom` behaviour changed in Chrome 128).
 

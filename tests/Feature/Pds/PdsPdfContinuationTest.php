@@ -76,10 +76,32 @@ test('prints one continuation sheet at capacity plus one, holding the extra row'
 })->with('overflowing sections');
 
 test('prints several sheets for a large record', function () {
-    $html = renderSeeded(['work' => 24 + 34 + 1]);
+    $html = renderSeeded(['work' => 24 + 33 + 1]);
 
     expect(substr_count($html, 'data-sheet="C6"'))->toBe(2)
-        ->and(stripos(continuationSheetHtml($html, 'C6', 1), 'Position 59'))->not->toBeFalse();
+        ->and(stripos(continuationSheetHtml($html, 'C6', 1), 'Position 58'))->not->toBeFalse();
+});
+
+// Row counts of the blank sheets in Files/CS Form No. 212 Revised 2026 (...).xlsx.
+test('each continuation sheet has as many rows as the official one', function (string $section, string $sheet, int $mainCapacity, string $row, int $officialRows) {
+    $html = renderSeeded([$section => $mainCapacity + 1]);
+
+    expect(substr_count(continuationSheetHtml($html, $sheet), 'data-row="'.$row.'"'))->toBe($officialRows);
+})->with([
+    'C5 learning and development' => ['learning', 'C5', 17, 'learning-development', 44],
+    'C6 work experience' => ['work', 'C6', 24, 'work-experience', 33],
+    'C11 other information' => ['other', 'C11', 7, 'other-info', 31],
+]);
+
+test('the education sheet has as many rows as the official one', function () {
+    $user = pdsUser();
+    foreach (['First College', 'Second College'] as $school) {
+        PdsEducation::create(['user_id' => $user->id, 'level' => 'College', 'school_name' => $school]);
+    }
+
+    $html = app(PdsPdfService::class)->buildHtml($user);
+
+    expect(substr_count(continuationSheetHtml($html, 'C8'), 'data-row="education"'))->toBe(37);
 });
 
 test('extra education rows for one level go to C8', function () {
