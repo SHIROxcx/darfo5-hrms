@@ -70,7 +70,8 @@ Claude ends with the files created, the routes and their middleware, and the tes
 
 1. Open the page in the running app and try it yourself.
 2. Run `/code-review` for a bug check of the changes.
-3. Commit when you're happy.
+3. Say **"good to go"**. `module-docs` writes or updates the module's guide in `docs/guides/<module-name>.md`: what it does, who can do what, how to use it, what was tested and what is still open. This works after updating an existing module too.
+4. Commit when you're happy. "Good to go" doesn't commit or push.
 
 ## 3. When a module needs more
 
@@ -122,6 +123,7 @@ Claude moves those rules from "Pending HR" to "Confirmed" in `csc-hr-rules`, wit
 | Start of day, or a startup error | "start the project" | `dev-doctor` |
 | Plan a new feature | copy `docs/modules/_template.md` and fill it in | — |
 | New feature | "build the module in docs/modules/….md" or "add a … module" | `admin-module` (+ `architecture-guard`, `hrms-authz-check`, `ui-consistency`) |
+| Module finished and checked | "good to go" | `module-docs` |
 | New printable form | "add a printable …" | `official-form-pdf` |
 | New notification or email | "notify … when …" | `notify-employee` |
 | Leave, attendance or performance rules | (runs on its own) | `csc-hr-rules` |

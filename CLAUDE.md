@@ -15,12 +15,14 @@ DARFO5 HRMS: an HR information system. Laravel 12, React 19 + TypeScript, Inerti
 - Roles (spatie/laravel-permission): `superadmin`, `admin` (HR), and employee (any authenticated, verified, approved user). Enforce access with `role:` middleware on the server, never only in the frontend.
 - A fully onboarded account has both `email_verified_at` and `is_approved` (set by an admin). Verification uses OTP (`OtpController`); `User::sendEmailVerificationNotification()` is a no-op on purpose.
 - PDS data is one table per section, keyed by `user_id`. List sections are ordered by `sort_order`.
+- When the user approves a finished new or updated module ("good to go"), write its guide with the `module-docs` skill. That approval is not permission to commit or push.
 
 ## Use the project skills
 | Task | Skill |
 |---|---|
 | Creating, moving or naming files | `architecture-guard` |
 | New admin or superadmin module | `admin-module` |
+| Module approved ("good to go"), or documenting a module | `module-docs` |
 | Routes, controller actions, exposed data | `hrms-authz-check` |
 | Leave, credits, CSC rules | `csc-hr-rules` |
 | PDF forms (PDS, WES, Service Record, CSC Form 6, ARTA ID) | `official-form-pdf` |

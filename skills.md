@@ -19,6 +19,7 @@ A skill is an instruction file that teaches Claude how this project does a recur
 | 7 | `security-hardening` | Run before every deployment. | Created |
 | 8 | `dead-code-cleanup` | Run once the modules are stable. | Created |
 | 9 | `csc-hr-rules` | Build only after HR confirms the leave and SPMS rules. | Created (confirmed rules only); pending rules wait on HR's answers in `hr-policy-questions.md` |
+| 10 | `module-docs` | Run when a new or updated module is approved ("good to go"). | Created |
 
 ## Skills
 
@@ -88,6 +89,13 @@ Removes unused code once the modules are stable.
 ### 9. `csc-hr-rules`
 A reference for CSC rules: leave accrual (1.25 days a month for VL/SL), carry-over and caps, monetization, the leave types in CSC Form 6, the PDS, and SPMS/IPCR.
 - **Blocked:** build only after HR confirms the rules. The current leave code marks them "pending HR policy input".
+
+### 10. `module-docs`
+Writes the guide of a module once you approve it.
+- One guide per module in `docs/guides/`, updated in place with a change history. Specs in `docs/modules/` are left as agreed.
+- Facts come from the code, the routes and a test run. Unbuilt parts and failing tests are listed as known issues.
+- Corrects the affected parts of `DOCUMENTATION.md`.
+- Never commits, pushes or publishes.
 
 ## Built-in skills (already available)
 

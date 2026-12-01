@@ -38,4 +38,4 @@ DARFO5 HRMS: Laravel 12 + Inertia + React 19 + TypeScript. `CLAUDE.md` holds the
 
 ## HR rules and docs
 - Never invent leave, credit, attendance or SPMS rules. Confirmed vs pending rules are in `.claude/skills/csc-hr-rules/SKILL.md`; undecided items are questions in `hr-policy-questions.md`.
-- Task playbooks: `.claude/skills/{admin-module,architecture-guard,hrms-authz-check,official-form-pdf,notify-employee,dev-doctor,security-hardening,dead-code-cleanup}/SKILL.md`. New module specs go in `docs/modules/<name>.md` (template: `docs/modules/_template.md`).
+- Task playbooks: `.claude/skills/{admin-module,architecture-guard,hrms-authz-check,official-form-pdf,notify-employee,dev-doctor,security-hardening,dead-code-cleanup,module-docs}/SKILL.md`. New module specs go in `docs/modules/<name>.md` (template: `docs/modules/_template.md`). When the user approves a finished module ("good to go"), write its guide in `docs/guides/<name>.md` following `module-docs`; that approval is not permission to commit or push.
