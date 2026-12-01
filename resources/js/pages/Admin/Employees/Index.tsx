@@ -224,6 +224,13 @@ export default function Index({ employees, divisions, divisionAbbreviations }: P
         setLocalEmployees(employees);
     }, [employees]);
 
+    // Deep link from the dashboard: /admin/employees?review={id} opens that account straight away.
+    useEffect(() => {
+        const id = Number(new URLSearchParams(window.location.search).get('review'));
+        if (id) setDetailModal(employees.find(e => e.id === id) ?? null);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
     useEffect(() => {
         function onEmployeeAdded(e: Event) {
             const data = (e as CustomEvent<Employee>).detail;

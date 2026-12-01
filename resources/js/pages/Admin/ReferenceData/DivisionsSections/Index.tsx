@@ -33,14 +33,11 @@ const Toast = Swal.mixin({
     timerProgressBar: true,
 });
 
-// AppSidebarHeader's sticky header (h-16 = 64px) + the breadcrumb bar rendered
-// below it (37px: px-6 py-2 + text-sm line-height + border) = 101px on narrow
-// screens. AppSidebar uses variant="inset" (sidebar.tsx), which adds an 8px
-// top+bottom margin to SidebarInset starting at the `md:` breakpoint (768px)
-// — so from md up the offset is 101 + 16 = 117px. Matching Tailwind's own
-// breakpoint here (instead of a single guessed constant) keeps this page's
-// content area exactly viewport-height instead of guessing a vh fraction.
-const HEADER_OFFSET_CLS = 'h-[calc(100dvh-101px)] md:h-[calc(100dvh-117px)]';
+// AppSidebarHeader's sticky header (min-h-16 = 64px, for a page that passes it
+// no title) + the breadcrumb bar rendered below it (37px: px-6 py-2 + text-sm
+// line-height + border) = 101px, which keeps this page's content area exactly
+// viewport-height instead of guessing a vh fraction.
+const HEADER_OFFSET_CLS = 'h-[calc(100dvh-101px)]';
 
 const DESKTOP_BREAKPOINT = 1024;
 

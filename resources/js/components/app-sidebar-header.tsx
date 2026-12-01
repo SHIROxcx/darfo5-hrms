@@ -1,8 +1,8 @@
 import { usePage } from '@inertiajs/react';
-import { MessagesSquare, Search } from 'lucide-react';
-import { useState } from 'react';
+import { Bell } from 'lucide-react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Breadcrumbs } from '@/components/breadcrumbs';
-import { SidebarTrigger, useSidebar } from '@/components/ui/sidebar';
+import { SidebarTrigger } from '@/components/ui/sidebar';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
     DropdownMenu,
@@ -12,11 +12,9 @@ import {
 import { UserMenuContent } from '@/components/user-menu-content';
 import { useInitials } from '@/hooks/use-initials';
 import { NotificationDrawer } from '@/components/notification-drawer';
-import { Bell } from 'lucide-react';
 import type { BreadcrumbItem as BreadcrumbItemType } from '@/types';
 import type { PendingUser } from '@/types/notification';
 import echo from '@/echo';
-import { useEffect } from 'react';
 
 type Announcement = {
     id: number;
@@ -43,8 +41,14 @@ interface PageProps {
 
 export function AppSidebarHeader({
     breadcrumbs = [],
+    title,
+    subtitle,
+    actions,
 }: {
     breadcrumbs?: BreadcrumbItemType[];
+    title?: string;
+    subtitle?: string;
+    actions?: ReactNode;
 }) {
     const { auth, unreadNotificationsCount } = usePage<PageProps>().props;
     const user    = auth?.user;
@@ -54,16 +58,8 @@ export function AppSidebarHeader({
 
     const getInitials = useInitials();
 
-    const { openMobile, setOpenMobile } = useSidebar();
-
     const [drawerOpen, setDrawerOpen]   = useState(false);
     const [unreadCount, setUnreadCount] = useState<number>(unreadNotificationsCount ?? 0);
-
-    const today = new Date().toLocaleDateString('en-US', {
-        weekday: 'long',
-        month: 'long',
-        day: 'numeric',
-    });
 
     // ── Existing notification channels ────────────────────────────────────────
     useEffect(() => {
@@ -202,25 +198,28 @@ export function AppSidebarHeader({
                 onUnreadChange={setUnreadCount}
             />
 
-            <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-3 border-b border-sidebar-border/50 bg-green-800 px-4 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-16 md:px-5 md:rounded-t-xl">
+            <header className="sticky top-0 z-30 flex min-h-16 shrink-0 items-center gap-3 border-b border-gray-200 bg-white px-4 py-2 md:px-6">
+                <SidebarTrigger className="-ml-1 cursor-pointer text-gray-600" />
 
-                <div className="flex items-center gap-2">
-                    <SidebarTrigger className="-ml-1 text-white/80 hover:bg-white/10 hover:text-white cursor-pointer" />
-                </div>
+                {title && (
+                    <div className="min-w-0">
+                        <h1 className="truncate text-xl font-bold leading-tight text-gray-900 md:text-2xl">{title}</h1>
+                        {subtitle && <p className="text-xs leading-tight text-gray-500 sm:text-sm">{subtitle}</p>}
+                    </div>
+                )}
 
-                <div className="ml-auto flex items-center gap-2">
-
-                    <button className="relative flex cursor-pointer h-9 w-9 items-center justify-center rounded-full hover:border border-white/15 text-white transition hover:bg-white/20 hover:text-white">
-                        <MessagesSquare className="h-4 w-4" />
-                    </button>
+                <div className="ml-auto flex items-center gap-2 md:gap-3">
+                    {actions}
 
                     <button
+                        type="button"
                         onClick={() => setDrawerOpen(true)}
-                        className="relative flex cursor-pointer h-9 w-9 items-center justify-center rounded-full hover:border border-white/15 text-white transition hover:bg-white/20 hover:text-white"
+                        aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}
+                        className="relative flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-md border border-gray-200 text-gray-700 transition hover:border-gray-400 md:size-10"
                     >
-                        <Bell className="h-4 w-4" />
+                        <Bell className="size-5" aria-hidden />
                         {unreadCount > 0 && (
-                            <span className="absolute -right-0.5 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-[8px] font-bold text-white ring-2 ring-green-800 animate-pulse">
+                            <span className="absolute -right-2 -top-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-700 px-1 text-xs font-bold text-white">
                                 {unreadCount > 9 ? '9+' : unreadCount}
                             </span>
                         )}
@@ -228,13 +227,14 @@ export function AppSidebarHeader({
 
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                            <button className="cursor-pointer rounded-full ring-2 ring-white/70 transition hover:ring-white/90 ml-3">
-                                <Avatar className="h-8 w-8 bg-white">
-                                    <AvatarImage src={user?.avatar} alt={user?.name} />
-                                    <AvatarFallback className="bg-green-600 text-xs font-semibold text-white hover:bg-green-500">
+                            <button type="button" aria-label="Account menu" className="flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-md md:min-h-10">
+                                <Avatar className="size-9">
+                                    <AvatarImage src={user?.avatar} alt="" />
+                                    <AvatarFallback className="bg-green-100 text-xs font-bold text-green-900">
                                         {getInitials(user?.name ?? '')}
                                     </AvatarFallback>
                                 </Avatar>
+                                <span className="hidden max-w-40 truncate text-sm font-bold text-gray-900 xl:block">{user?.name}</span>
                             </button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent className="w-56" align="end">

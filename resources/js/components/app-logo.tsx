@@ -3,14 +3,13 @@ import AppLogoIcon from './app-logo-icon';
 export default function AppLogo() {
     return (
         <>
-            <div className="flex aspect-square size-9 items-center justify-center rounded-full text-sidebar-primary-foreground">
+            <div className="flex aspect-square size-9 shrink-0 items-center justify-center rounded-full bg-white p-0.5 group-data-[collapsible=icon]:size-8">
                 {/* <AppLogoIcon className="size-5 fill-current text-white dark:text-black" /> */}
-                <img src="/images/da-masarig-logo.png" alt="DA Masarig Logo" />
+                <img src="/images/da-masarig-logo.png" alt="DA Masarig Logo" className="size-full object-contain" />
             </div>
-            <div className="ml-1 grid flex-1 text-left text-xl">
-                <span className="mb-0.5 truncate leading-tight font-semibold uppercase text-green-700">
-                    HRIS
-                </span>
+            <div className="ml-1 grid flex-1 text-left leading-tight">
+                <span className="truncate text-lg font-bold text-white">HRIS</span>
+                <span className="truncate text-xs text-sidebar-foreground">DA Regional Field Office 5</span>
             </div>
         </>
     );

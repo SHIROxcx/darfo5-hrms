@@ -13,7 +13,7 @@ import {
 import { index as memosIndex } from '@/routes/admin/memos';
 import { index as myMemosIndex } from '@/routes/memos';
 import type { NavItem } from '@/types';
-import AppLogo from './app-logo';``
+import AppLogo from './app-logo';
 import { dashboard } from '@/routes';
 
 const commonNavItems: NavItem[] = [
@@ -91,8 +91,8 @@ export function AppSidebar() {
     }
 
     return (
-        <Sidebar collapsible="icon" variant="inset">
-            <SidebarHeader>
+        <Sidebar collapsible="icon">
+            <SidebarHeader className="border-b border-sidebar-border">
                 <SidebarMenu>
                     <SidebarMenuItem>
                         <SidebarMenuButton size="lg" asChild>
@@ -104,7 +104,7 @@ export function AppSidebar() {
                 </SidebarMenu>
             </SidebarHeader>
 
-            <SidebarContent>
+            <SidebarContent className="pt-2">
                 <NavMain items={mainNavItems} onNavClick={closeMobileIfOpen} />
             </SidebarContent>
         </Sidebar>
