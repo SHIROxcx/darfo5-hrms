@@ -74,7 +74,7 @@ Versions below are the installed versions from `composer.lock` / `node_modules`.
 | Testing | `pestphp/pest` + `pest-plugin-laravel` | `^3.8` | 3.8.5 |
 | Tooling | `laravel/pint`, `eslint`, `prettier`, `laravel/boost`, `laravel/pail`, `laravel/sail` | — | — |
 
-**Database:** [.env.example](.env.example) defaults to `DB_CONNECTION=sqlite`. Several code paths use MySQL-only SQL, so the working target appears to be MySQL: `SET FOREIGN_KEY_CHECKS` in the location seeders, `TIMESTAMPDIFF(...)`/`CURDATE()` in [DashboardController.php](app/Http/Controllers/DashboardController.php), and code comments referencing "MySQL's DATE column". The `mysql` connection in [config/database.php](config/database.php) sets `engine => InnoDB`, because a server whose default is MyISAM (WAMP) cannot create the tables. See [Gaps](#10-gaps--observations).
+**Database:** [.env.example](.env.example) defaults to `DB_CONNECTION=sqlite`. Several code paths use MySQL-only SQL, so the working target appears to be MySQL: `SET FOREIGN_KEY_CHECKS` in the location seeders, and code comments referencing "MySQL's DATE column". The `mysql` connection in [config/database.php](config/database.php) sets `engine => InnoDB`, because a server whose default is MyISAM (WAMP) cannot create the tables. See [Gaps](#10-gaps--observations).
 
 ### 2.3 Setup / installation
 
@@ -918,29 +918,24 @@ All three share one route: `GET /dashboard` (`dashboard`), [DashboardController@
 - **Content:** A static welcome card. No actions.
 
 **Admin dashboard**
-- **File:** [Dashboards/AdminDashboard.tsx](resources/js/pages/Dashboards/AdminDashboard.tsx)
-- **Props:**
+- **File:** [Dashboards/AdminDashboard.tsx](resources/js/pages/Dashboards/AdminDashboard.tsx), with [AnnouncementFormModal.tsx](resources/js/pages/Dashboards/AnnouncementFormModal.tsx)
+- **Props:** (all but `user` are loaded again by themselves on a live update)
   - `user`
-  - `stats`: counts over users with the `employee` role:
-    - `total`
-    - `permanent`, `job_order`, `cos`
-    - `male`, `female`: compared against lowercase `'male'`/`'female'`, while PDS stores `Male`/`Female`. This matches under MySQL's default case-insensitive `utf8mb4_unicode_ci` collation but not on SQLite; see Gaps
-    - `age_18_30`, `age_31_60`
+  - `waiting`: `accountCount`, `leaveCount`, `oldestAccountDays`, `oldestLeaveDays`, and `items` (up to 8, longest waiting first). Accounts are verified employee accounts still pending approval
+  - `onLeaveToday`: approved leave covering today
+  - `workforce`: `total`, and `types`, `sex`, `age` rows over users with the `employee` role. Each list adds up to the total, with a "not recorded" row
   - `announcements`: latest 30
 - **Actions:**
-  - "Post new announcement" modal: one file (PDF, Word, Excel, PowerPoint, image or ZIP, up to 10 MB) and an auto-delete toggle plus date → `POST /announcements` (multipart). The title is the file's name; the date and category are automatic
-  - edit → `POST /announcements/{id}` with `_method=PUT` (a new file replaces the old one; the auto-delete choice can change)
-  - delete with SweetAlert confirmation → `DELETE /announcements/{id}`
-  - live updates via the `announcements` channel
+  - *Review account* → `/admin/employees?review={id}`; *Review leave* → `LeaveRequest::adminUrl()`
+  - *Post announcement* modal: one file (PDF, Word, Excel, PowerPoint, image or ZIP, up to 10 MB) and an auto-delete toggle plus date → `POST /announcements` (multipart). The title is the file's name; the date and category are automatic
+  - open an announcement to edit (`POST /announcements/{id}` with `_method=PUT`; a new file replaces the old one) or delete it (SweetAlert confirmation → `DELETE /announcements/{id}`)
+  - live updates for announcements, new accounts and leave requests
   - the `#announcements-panel` anchor scrolls to the list
 
 **Employee dashboard**
 - **File:** [Dashboards/EmployeeDashboard.tsx](resources/js/pages/Dashboards/EmployeeDashboard.tsx)
-- **Props:** `user`, `announcements` (latest 30), `leaveCredits` (`leave_type, code, available, total, used, pending`). The controller seeds credit rows for the current year.
-- **Content:**
-  - announcements (read-only, live via `announcements` channel)
-  - **Daily Time Record** and **Property Equipment** tables filled from hardcoded arrays in the component (`dtrs`, `properties`), not from the server
-- The `leaveCredits` prop is computed but not read by the component (see Gaps).
+- **Props:** `user`, `announcements` (latest 30), `year`, `canFileCscForm`, `leaveCredits` (`leave_type, type_code, available, total, used, pending`), `leaveRequests` (own, latest 5), `pendingLeave` (`count`, `next`), `memos` (latest 3 published). The controller seeds credit rows for the current year.
+- **Content:** a box for each leave balance and one for requests waiting; latest leave requests; links to the PDS and My Leave; announcements (read-only); latest memos. The top button is *Apply for leave* for Permanent employees and *File wellness leave* for others.
 
 ### 6.10 Profile
 - **Routes:**
@@ -1056,6 +1051,7 @@ All three share one route: `GET /dashboard` (`dashboard`), [DashboardController@
 - **File:** [Admin/Employees/Index.tsx](resources/js/pages/Admin/Employees/Index.tsx), with [EmployeeFilters.tsx](resources/js/pages/Admin/Employees/EmployeeFilters.tsx) and [ServiceRecordImportModal.tsx](resources/js/pages/Admin/Employees/ServiceRecordImportModal.tsx)
 - **Purpose:** The HR registry of all users with the `employee` role.
 - **Access:** `role:admin` only.
+- **Deep link:** `?review={id}` opens that account's details (used by the HR dashboard).
 - **Props:**
   - `employees`: every employee-role user with `employeeProfile`, newest first
   - `divisions`: names
@@ -1221,7 +1217,7 @@ Conventions used in this section:
 #### [DashboardController](app/Http/Controllers/DashboardController.php)
 | Method | Params | Returns | Side effects |
 |---|---|---|---|
-| `index` | `Request` | Inertia `Dashboards/SuperAdminDashboard`, `Dashboards/AdminDashboard` or `Dashboards/EmployeeDashboard` (§6.9) | Employee branch: `LeaveService::ensureCredit()` creates missing `leave_credits` rows for the current year. |
+| `index` | `Request` | Inertia `Dashboards/SuperAdminDashboard`, `Dashboards/AdminDashboard` or `Dashboards/EmployeeDashboard` (§6.9), with data from `DashboardService` (§7.2) | Employee branch: `LeaveService::ensureCredit()` creates missing `leave_credits` rows for the current year. |
 
 #### [UserProfileController](app/Http/Controllers/UserProfileController.php)
 | Method | Params | Returns | Side effects |
@@ -1399,6 +1395,14 @@ Conventions used in this section:
 
 ### 7.2 Services
 
+#### [DashboardService](app/Services/DashboardService.php)
+| Method | Returns |
+|---|---|
+| `waiting()` | accounts and leave requests HR still has to act on, with counts |
+| `onLeaveToday()` | approved leave covering today |
+| `workforce()` | head counts by employment type, sex and age |
+| `employee(User)` | one employee's own balances, requests and latest memos |
+
 #### [LeaveService](app/Services/LeaveService.php)
 Constants:
 - `WELLNESS_ONLY_EMPLOYMENT_TYPES = ['jo','cos','pakyaw']`
@@ -1520,6 +1524,10 @@ Constant `FORM_LEAVE_TYPES`: the 6.A labels and legal bases, in form order.
 | [lib/pds-completion.ts](resources/js/lib/pds-completion.ts) | `PDS_SECTION_IDS`, `getSectionCompletion`, `calculatePdsCompletion` | Profile completion percentage. |
 | [lib/employment-type.ts](resources/js/lib/employment-type.ts) | `EMPLOYMENT_TYPE_OPTIONS`, `employmentTypeLabel` | Employment type labels. |
 | [lib/utils.ts](resources/js/lib/utils.ts) | `cn`, `toUrl` | Class merging; href to string. |
+| [lib/dashboard-format.ts](resources/js/lib/dashboard-format.ts) | `formatDay`, `formatDateRange`, `formatDays`, `formatWaiting`, `longToday` | Dates and day counts on the dashboards. |
+| [hooks/use-reload-on.ts](resources/js/hooks/use-reload-on.ts) | `useReloadOn` | Reloads named page props when a live-update event fires. |
+| [components/dashboard/](resources/js/components/dashboard) | `Panel`, `StatTile`, `BarList`, `ColumnChart`, `DateBlock` | Boxes and charts, for reuse on other screens. |
+| [components/announcements/announcement-panel.tsx](resources/js/components/announcements/announcement-panel.tsx) | `AnnouncementPanel` | Announcement list and window on both dashboards. |
 | [components/leave/calendar-picker.tsx](resources/js/components/leave/calendar-picker.tsx) | `CalendarPicker`, `countWorkingDays`, `isWeekend`, `addDays`, `toDateString`, `fmt` | Date-range picker. The client-side working-day count mirrors `LeaveService::countWorkingDays`. |
 | [hooks/usePhLocations.ts](resources/js/hooks/usePhLocations.ts) | `usePhLocations` | Cascading province, city and barangay data from `/api/locations/*`. |
 | [hooks/useUnsavedChanges.ts](resources/js/hooks/useUnsavedChanges.ts) | `useUnsavedChanges` | Navigation guard for unsaved changes. |
@@ -2061,7 +2069,7 @@ Severity key: 🔴 broken or security-relevant · 🟠 incorrect behavior or dat
 | 28 | 🟡 | Renaming a **position**, eligibility, degree or program does not cascade to `employee_profiles.position` or the PDS text columns (only division and section renames cascade). The "in use" delete check then no longer sees the old references. | ReferenceData controllers |
 | 29 | 🟡 | `SectionController::destroy` checks usage by section **name across all divisions**, while update and move are division-scoped. Deleting a section is blocked if any division has a same-named section in use. `resolveOfficeAbbreviation()` in ArtaIdController and PublicEmployeeController also looks sections up by name only, so repeated names like "Office of the Chief" can yield the wrong abbreviation. | [SectionController.php](app/Http/Controllers/Admin/ReferenceData/SectionController.php), [ArtaIdController.php](app/Http/Controllers/ArtaIdController.php), [PublicEmployeeController.php](app/Http/Controllers/PublicEmployeeController.php) |
 | 30 | 🟡 | Deleting a user (admin or superadmin) cascades the DB rows but leaves **uploaded files** on disk: photo, PDS attachments, signature and passport photo, archived leave PDFs. Deleting an admin also deletes **all announcements they created** (`created_by` cascade), and their attachment files remain on disk. | EmployeeController / SuperAdmin\UserController `destroy`, announcements migration |
-| 31 | 🟡 | The admin dashboard compares `sex` against lowercase `'male'`/`'female'` (stored as `Male`/`Female`). It uses MySQL-only `TIMESTAMPDIFF`/`CURDATE()` and does not count `pakyaw` employees. | [DashboardController.php](app/Http/Controllers/DashboardController.php) |
+| 31 | ✅ | *Fixed 2026-12-01:* the counts moved to `DashboardService`. They no longer use MySQL-only SQL, ignore letter case, and include Pakyaw and not-recorded values. | [DashboardService.php](app/Services/DashboardService.php) |
 | 32 | 🟡 | ArtaIdController and PublicEmployeeController dereference `$ep->…` without null checks, which fails if the user has no `employee_profiles` row (possible for admin/superadmin accounts). | ArtaIdController, PublicEmployeeController |
 | 33 | 🟡 | `employee_profiles.employee_number` and `pds_personal_info.agency_employee_no` are kept in sync by hand in three places. `savePersonal` syncs only when the value is non-null, so clearing it in the PDS leaves the profile value in place. | PdsController, UserProfileController, CreateNewUser |
 
@@ -2070,11 +2078,11 @@ Severity key: 🔴 broken or security-relevant · 🟠 incorrect behavior or dat
 | # | Sev | Finding | Where |
 |---|---|---|---|
 | 34 | 🟠 | *Partly fixed 2026-11-27:* `flash.error` is now shared and the login page shows it (including "session expired"). **Still open:** `success` messages are not shared, and other pages (for example the superadmin guard errors "cannot be modified/deleted") do not display `flash.error`. Pages show their own optimistic toasts in `onSuccess`, which a guarded no-op also triggers. | [HandleInertiaRequests.php](app/Http/Middleware/HandleInertiaRequests.php), [SuperAdmin/UserController.php](app/Http/Controllers/SuperAdmin/UserController.php) |
-| 35 | 🟡 | The employee dashboard's **Daily Time Record** and **Property Equipment** tables use hardcoded sample arrays. The `leaveCredits` prop that `DashboardController` computes (and writes credit rows for) is not used by the component. | [EmployeeDashboard.tsx](resources/js/pages/Dashboards/EmployeeDashboard.tsx), DashboardController |
+| 35 | ✅ | *Fixed 2026-12-01:* the sample Daily Time Record and Property Equipment tables are removed; the employee dashboard shows leave balances, requests and memos. | [EmployeeDashboard.tsx](resources/js/pages/Dashboards/EmployeeDashboard.tsx) |
 | 36 | 🟡 | The Super Admin dashboard is a static placeholder with no announcements prop, although superadmins are allowed to post announcements. | DashboardController, [SuperAdminDashboard.tsx](resources/js/pages/Dashboards/SuperAdminDashboard.tsx) |
 | 37 | ✅ | *Fixed 2026-11-27:* the dead `sessionError` block in `login.tsx` is replaced by a working `flash.error` banner. | [login.tsx](resources/js/pages/auth/login.tsx) |
 | 38 | ⚪ | Most pages hardcode URLs instead of using the generated Wayfinder helpers. Only the leave and settings pages use them. | resources/js/pages |
-| 39 | ⚪ | `app-sidebar.tsx` has a stray empty template literal after an import (`import AppLogo from './app-logo';``). It is harmless. | [app-sidebar.tsx](resources/js/components/app-sidebar.tsx) |
+| 39 | ✅ | *Fixed 2026-12-01:* the stray empty template literal in `app-sidebar.tsx` is removed. | [app-sidebar.tsx](resources/js/components/app-sidebar.tsx) |
 | 40 | ⚪ | The admin leave dashboard loads **every** leave request into the `activity` prop, filtered client-side with no pagination. The employee registry does the same. | [Admin\LeaveController::index](app/Http/Controllers/Admin/LeaveController.php), [EmployeeController::index](app/Http/Controllers/Admin/EmployeeController.php) |
 
 ### 10.6 Dead code and duplication
@@ -2096,7 +2104,7 @@ Severity key: 🔴 broken or security-relevant · 🟠 incorrect behavior or dat
 
 | # | Finding |
 |---|---|
-| 51 | `.env.example` defaults to SQLite, but MySQL-only SQL is used (location seeders' `SET FOREIGN_KEY_CHECKS`, dashboard `TIMESTAMPDIFF`). A fresh `composer setup` + `db:seed` on SQLite will fail in those seeders. |
+| 51 | `.env.example` defaults to SQLite, but MySQL-only SQL is used (location seeders' `SET FOREIGN_KEY_CHECKS`). A fresh `composer setup` + `db:seed` on SQLite will fail in those seeders. |
 | 52 | `.env.example` does not list the `REVERB_*`, `VITE_REVERB_*` or `BROWSERSHOT_*` keys, and ships `BROADCAST_CONNECTION=log`, so real-time features are off until configured. |
 | 53 | `composer dev:ssr` does not start Reverb or the scheduler; `npm run start` does not start a queue worker, so queued approval emails wait. |
 | 54 | Written 2026-09-30, now stale: tests have grown since (see `tests/Feature/`). Login and session behaviour is covered by `AccountStatusTest`, `AuthFormThrottleTest`, `SessionNoticeTest`, `SessionActivityTest`, `AdminTwoFactorRequiredTest` and `OtpVerifyTest`. The browser side (idle-timeout dialog) has no automated test. |
