@@ -154,4 +154,16 @@ return [
         ]),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Two-factor sign-in required for HR admin and superadmin
+    |--------------------------------------------------------------------------
+    |
+    | They can see every employee's personal data, so they must use an authenticator app. Set REQUIRE_ADMIN_2FA=false in
+    | .env to switch the rule off (nothing else changes; people who set it up keep using it).
+    |
+    */
+
+    'require_two_factor_for_admins' => env('REQUIRE_ADMIN_2FA', true),
+
 ];

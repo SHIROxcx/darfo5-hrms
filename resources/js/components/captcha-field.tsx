@@ -1,10 +1,12 @@
+import { usePage } from '@inertiajs/react';
 import { RefreshCw } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import InputError from '@/components/input-error';
+import RecaptchaBox from '@/components/recaptcha-box';
 import { captcha } from '@/routes';
 
 // The size the server draws the picture (config/captcha.php), reserved here so the page does not jump when it loads.
-const PICTURE = { width: 200, height: 56 };
+const PICTURE = { width: 220, height: 70 };
 
 interface Props {
     /** The server's message for this box, if there is one. */
@@ -14,12 +16,41 @@ interface Props {
     /** For a form that keeps its own state (useForm). Leave both out inside Inertia's <Form>, which reads the box by its name. */
     value?: string;
     onChange?: (value: string) => void;
+    /** The hidden trap box, for a useForm page (see below). Leave both out inside Inertia's <Form>. */
+    trap?: string;
+    onTrapChange?: (value: string) => void;
     /** Only needed when two of these are on one page. */
     id?: string;
 }
 
-/** The security code: a picture of a few letters and numbers, and a box to type them in. Used on the login and sign-up pages. */
-export default function CaptchaField({ error, processing = false, value, onChange, id = 'captcha' }: Props) {
+/**
+ * The security check on the login and sign-up pages: Google's reCAPTCHA box when the server says it is switched on
+ * (the `recaptchaSiteKey` page prop), otherwise our own picture of letters and numbers. Plus the hidden trap box.
+ */
+export default function CaptchaField(props: Props) {
+    const { recaptchaSiteKey } = usePage<{ recaptchaSiteKey?: string | null }>().props;
+    const { trap, onTrapChange } = props;
+
+    return (
+        <div>
+            {recaptchaSiteKey ? <RecaptchaBox siteKey={recaptchaSiteKey} {...props} /> : <PictureCode {...props} />}
+
+            {/* A box people never see or reach (App\Support\Captcha::TRAP_FIELD): only a bot fills it, and is refused. */}
+            <input
+                name="hris_hp"
+                type="text"
+                tabIndex={-1}
+                autoComplete="off"
+                aria-hidden="true"
+                className="absolute -left-[9999px] h-px w-px opacity-0"
+                {...(onTrapChange ? { value: trap ?? '', onChange: (e) => onTrapChange(e.target.value) } : {})}
+            />
+        </div>
+    );
+}
+
+/** A picture of a few letters and numbers, and a box to type them in. */
+function PictureCode({ error, processing = false, value, onChange, id = 'captcha' }: Props) {
     const [stamp, setStamp] = useState(() => Date.now());
     const [typed, setTyped] = useState('');
     const [broken, setBroken] = useState(false);

@@ -1,18 +1,30 @@
 <x-mail::message>
-# Email Verification
+# Verify your email
 
 Hello, **{{ $firstName }}**!
 
-To complete your registration at **DA RFO 5 HRIS**, please use the verification code below:
-    
+Enter this code to finish creating your HRIS account:
+
 <x-mail::panel>
 # {{ $otp }}
 </x-mail::panel>
 
-This code is valid for **10 minutes**. Do not share it with anyone.
+The code works for **10 minutes**.
 
-If you did not request this, please ignore this email.
+@if ($verifyUrl)
+Or verify with one click:
 
-Thanks,<br>
-{{ config('app.name') }}
+<x-mail::button :url="$verifyUrl">
+Verify my email
+</x-mail::button>
+
+The button works for **60 minutes**.
+
+@endif
+Never share this code. The HR office will not ask you for it.
+
+If you did not sign up, ignore this email and do not press the button.
+
+Thank you,<br>
+DA RFO 5 - HRIS
 </x-mail::message>

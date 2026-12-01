@@ -180,10 +180,10 @@ class EmployeeController extends Controller
         if ($user->is_approved) {
             $user->notify(new \App\Notifications\AccountApprovedNotification);
             AccountApproved::dispatch($user);
-        } else {
-            // Revoked — drop any active session immediately rather than waiting
-            // for it to expire. No notification here: the "pending approval"
-            // notice is only ever meant to fire once, at registration.
+        } elseif ($user->hasRole(['superadmin', 'admin'])) {
+            // EnsureAccountIsActive signs a revoked employee out on their next request and says why, so their session
+            // stays. It never checks HR accounts, so theirs is dropped here. No notification on revoke: the "pending
+            // approval" notice is only ever meant to fire once, at registration.
             DB::table('sessions')->where('user_id', $user->id)->delete();
         }
 

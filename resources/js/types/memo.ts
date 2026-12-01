@@ -41,6 +41,8 @@ export interface EmployeeMemoRow {
     id: number;
     subject: string;
     memo_date: string;
+    file_name: string | null;
+    file_url: string | null;
 }
 
 export interface EmployeeMemoFilters {

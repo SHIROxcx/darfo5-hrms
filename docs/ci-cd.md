@@ -70,7 +70,13 @@ Keep the repository private. Only people with write access to it can start the D
 ### 4. Check the app folder
 `APP_DIR` must be a git clone of this repository (remote `origin`), on the branch `main`, with no uncommitted changes to tracked files. The deploy refuses to continue, before touching the site, if any of that is wrong. `.env`, `storage/` and other untracked files are never touched.
 
-### 5. First deploy
+### 5. Check the server (found on the first manual deploy, 2026-11-25)
+Three things that only show up on the real server. Check them once, before the first deploy.
+- **Tables must be InnoDB.** In MySQL run `SELECT engine, COUNT(*) FROM information_schema.tables WHERE table_schema = '<DB_DATABASE>' GROUP BY engine;`. New tables are now created as InnoDB (`config/database.php`), but they link to `users` with foreign keys, and those fail against an old MyISAM table.
+- **The website's Windows account must be allowed to write temporary files.** Every PDF (PDS, WES, Service Record, leave form) starts Chrome, which needs `C:\Windows\Temp`. Without that you get "Permission denied ... sf_proc_00.out.lock" and a server error on every PDF. Find the account (IIS Manager > Application Pools > the site's pool; with the default ApplicationPoolIdentity it is `IIS APPPOOL\<pool name>`), then, as Administrator: `icacls C:\Windows\Temp /grant "IIS APPPOOL\<pool name>:(OI)(CI)M"`. To undo: `icacls C:\Windows\Temp /remove "IIS APPPOOL\<pool name>"`. Check by downloading a PDS PDF.
+- **Windows PowerShell 5.1 and `>`:** never save a dump with `mysqldump ... > file.sql` there. It writes UTF-16 and the file cannot be restored. `backup-database.ps1` already uses `--result-file`; do the same by hand.
+
+### 6. First deploy
 Do it at a quiet hour. GitHub > Actions > **Deploy to production** > Run workflow > branch `main` > Run. Watch the steps. The site is in maintenance mode for the part inside `deploy.ps1`, usually a minute or two.
 
 ## Day to day
@@ -83,11 +89,11 @@ Do it at a quiet hour. GitHub > Actions > **Deploy to production** > Run workflo
 - **Deploy stops at "Make sure this commit passed CI":** CI has not finished, or failed, for that commit. Wait or fix it.
 - **Deploy stops at "Update the app folder":** the message says why (not on main, local changes, a commit on the server that GitHub does not have). Nothing was changed and the site is still up.
 - **Deploy stops at "Back up the database":** usually mysqldump was not found or the database refused. The site is still up. Set `MYSQLDUMP_PATH` or fix the credentials in `.env`.
-- **Deploy fails inside `deploy.ps1`:** the site stays in maintenance mode on purpose. Fix the cause and run the deploy again, or run `php artisan up` in `APP_DIR` to bring the old version back.
+- **Deploy fails inside `deploy.ps1`:** the site stays in maintenance mode on purpose. Fix the cause and run the deploy again. Do not run `php artisan up` to get the old site back: the folder already holds the new code, so that would show the new code with the old build or database. To go back, follow *Rolling back* below.
 
 ### Rolling back
 1. On the server, in `APP_DIR`: `git log --oneline`, pick the last good commit, then `git reset --hard <that commit>` and `.\deploy.ps1`.
-2. Database changes are not undone by that. If a migration changed data or structure and you must go back, put the site in maintenance mode (`php artisan down`) and restore the newest copy from `BACKUP_DIR`: `mysql -u root -p darfo5_hrms < darfo5_hrms-<date>.sql`. Anything entered after that copy was made is lost.
+2. Database changes are not undone by that. If a migration changed data or structure and you must go back, put the site in maintenance mode (`php artisan down`) and restore the newest copy from `BACKUP_DIR`. PowerShell does not accept `<`, so use the `source` command, with forward slashes in the path: `& "<folder of mysql.exe>\mysql.exe" -u <DB_USERNAME> -p <DB_DATABASE> -e "source <BACKUP_DIR>/<DB_DATABASE>-<date>.sql"` (the values are in `.env`). Anything entered after that copy was made is lost.
 3. The next normal deploy works again: the folder is then *behind* `main`, which is fine.
 
 ## Good to know

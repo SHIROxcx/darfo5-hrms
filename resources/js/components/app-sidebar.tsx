@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { Calendar, FileText, Folder, LayoutGrid, MessagesSquare, ScrollText, Settings, ShieldCheck, UserCog, Users } from 'lucide-react';
+import { Calendar, FileText, Folder, LayoutGrid, MessagesSquare, ScrollText, Settings, ShieldCheck, Users } from 'lucide-react';
 import { NavMain } from '@/components/nav-main';
 import {
     Sidebar,
@@ -36,7 +36,6 @@ const referenceDataNavItem: NavItem = {
 
 const superAdminNavItems: NavItem[] = [
     { title: 'User Management', href: '/superadmin/users', icon: ShieldCheck },
-    { title: 'Roles & Permissions', href: '/admin/roles', icon: UserCog },
     { title: 'Leave Management', href: '/admin/leave', icon: Calendar },
     { title: 'Memos', href: memosIndex(), icon: ScrollText },
     referenceDataNavItem,

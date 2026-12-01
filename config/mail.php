@@ -128,4 +128,18 @@ return [
 
     'to' => env('MAIL_ALWAYS_TO') ? ['address' => env('MAIL_ALWAYS_TO'), 'name' => 'Test inbox'] : null,
 
+    /*
+    |--------------------------------------------------------------------------
+    | The look of the HTML emails
+    |--------------------------------------------------------------------------
+    |
+    | Theme and header/footer in resources/views/vendor/mail. Files not overridden there come from Laravel.
+    |
+    */
+
+    'markdown' => [
+        'theme' => 'hris',
+        'paths' => [resource_path('views/vendor/mail')],
+    ],
+
 ];

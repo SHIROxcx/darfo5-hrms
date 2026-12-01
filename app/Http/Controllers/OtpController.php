@@ -5,11 +5,11 @@ namespace App\Http\Controllers;
 use App\Mail\OtpMail;
 use App\Models\EmailVerificationOtp;
 use App\Models\User;
-use Illuminate\Auth\Events\Verified;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\URL;
 
 class OtpController extends Controller
 {
@@ -20,6 +20,12 @@ class OtpController extends Controller
         $user  = auth()->user();
         $email = $user->email;
         $key   = 'otp-send:' . $email;
+
+        // The code page asks again every time it is opened or reloaded: a code that still works is left alone, and does
+        // not count towards the limit. Only the "Resend code" button replaces it.
+        if (! $request->boolean('resend') && EmailVerificationOtp::where('email', $email)->whereNull('used_at')->where('expires_at', '>', now())->exists()) {
+            return response()->json(['message' => 'OTP sent successfully.']);
+        }
 
         // Rate limit: max 3 sends per 5 minutes
         if (RateLimiter::tooManyAttempts($key, 3)) {
@@ -39,13 +45,20 @@ class OtpController extends Controller
         $otp  = str_pad(random_int(0, 999999), 6, '0', STR_PAD_LEFT);
         $user = User::where('email', $email)->first();
 
+        // The same proof as the code, in one click. Signed, so it cannot be altered, and it stops working after an hour.
+        $verifyUrl = URL::temporarySignedRoute('verification.verify', now()->addMinutes(60), [
+            'id' => $user->id,
+            'hash' => sha1($user->getEmailForVerification()),
+        ]);
+
+        Mail::to($email)->send(new OtpMail($otp, $user->first_name, $verifyUrl));
+
+        // Saved only once the email has gone: a saved code that never arrived would stop the next page load sending one.
         EmailVerificationOtp::create([
             'email'      => $email,
             'otp'        => $otp,
             'expires_at' => now()->addMinutes(10),
         ]);
-
-        Mail::to($email)->send(new OtpMail($otp, $user->first_name));
 
         return response()->json(['message' => 'OTP sent successfully.']);
     }
@@ -53,11 +66,22 @@ class OtpController extends Controller
     public function verify(Request $request)
     {
         $request->validate([
-            'email' => ['required', 'email', 'exists:users,email'],
-            'otp'   => ['required', 'string', 'size:6'],
+            'otp' => ['required', 'string', 'size:6'],
         ]);
 
-        $record = EmailVerificationOtp::where('email', $request->email)
+        // Only the signed-in person's own email can be verified, never an email sent in the request.
+        $user = $request->user();
+        $key  = 'otp-verify:' . $user->id;
+
+        // Rate limit: max 5 tries per 10 minutes, counted before the check so parallel guesses can't slip past
+        if (RateLimiter::hit($key, 600) > 5) {
+            $seconds = RateLimiter::availableIn($key);
+            return response()->json([
+                'message' => "Too many attempts. Please wait {$seconds} seconds.",
+            ], 429);
+        }
+
+        $record = EmailVerificationOtp::where('email', $user->email)
             ->where('otp', $request->otp)
             ->whereNull('used_at')
             ->latest()
@@ -69,17 +93,11 @@ class OtpController extends Controller
             ], 422);
         }
 
-        // Mark OTP as used
-        $record->update(['used_at' => now()]);
+        RateLimiter::clear($key);
 
-        // Mark user email as verified
-        $user = User::where('email', $request->email)->first();
+        // Marks the email verified and uses up the open codes (the one just typed included).
+        $user->confirmEmail();
 
-        if (! $user->hasVerifiedEmail()) {
-            $user->markEmailAsVerified();
-            event(new Verified($user));
-        }
-        
         // Log the user out so they can't bypass the pending approval page
         Auth::logout();
         $request->session()->invalidate();

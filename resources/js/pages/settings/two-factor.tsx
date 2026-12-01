@@ -1,5 +1,5 @@
 import { Form, Head } from '@inertiajs/react';
-import { ShieldBan, ShieldCheck } from 'lucide-react';
+import { AlertCircle, ShieldBan, ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
 import Heading from '@/components/heading';
 import TwoFactorRecoveryCodes from '@/components/two-factor-recovery-codes';
@@ -9,12 +9,13 @@ import { Button } from '@/components/ui/button';
 import { useTwoFactorAuth } from '@/hooks/use-two-factor-auth';
 import AppLayout from '@/layouts/app-layout';
 import SettingsLayout from '@/layouts/settings/layout';
-import type { BreadcrumbItem } from '@/types';
 import { disable, enable, show } from '@/routes/two-factor';
+import type { BreadcrumbItem } from '@/types';
 
 type Props = {
     requiresConfirmation?: boolean;
     twoFactorEnabled?: boolean;
+    twoFactorRequired?: boolean;
 };
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -27,6 +28,7 @@ const breadcrumbs: BreadcrumbItem[] = [
 export default function TwoFactor({
     requiresConfirmation = false,
     twoFactorEnabled = false,
+    twoFactorRequired = false,
 }: Props) {
     const {
         qrCodeSvg,
@@ -53,6 +55,18 @@ export default function TwoFactor({
                         title="Two-Factor Authentication"
                         description="Manage your two-factor authentication settings"
                     />
+                    {twoFactorRequired && (
+                        <div
+                            role="alert"
+                            className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3"
+                        >
+                            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+                            <p className="text-sm text-amber-800">
+                                HR and superadmin accounts must turn on
+                                two-factor authentication before continuing.
+                            </p>
+                        </div>
+                    )}
                     {twoFactorEnabled ? (
                         <div className="flex flex-col items-start justify-start space-y-4">
                             <Badge variant="default">Enabled</Badge>

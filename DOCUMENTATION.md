@@ -2,6 +2,8 @@
 
 Generated from the source code on 2026-09-30 (branch `main`, latest commit `06b5093`). Where the code does not make something clear, this document says **Unclear** instead of guessing.
 
+**Updated 2026-11-27, login and session parts only:** access re-checked on every request, rate limits on sign-up and password reset, OTP verification limits, idle-timeout warning, required two-factor sign-in for HR and superadmin. Plain-language guide: [docs/login-and-session-security.md](docs/login-and-session-security.md). Other sections may be older than the code.
+
 ## 1. Table of Contents
 
 1. [Table of Contents](#1-table-of-contents)
@@ -72,7 +74,7 @@ Versions below are the installed versions from `composer.lock` / `node_modules`.
 | Testing | `pestphp/pest` + `pest-plugin-laravel` | `^3.8` | 3.8.5 |
 | Tooling | `laravel/pint`, `eslint`, `prettier`, `laravel/boost`, `laravel/pail`, `laravel/sail` | — | — |
 
-**Database:** [.env.example](.env.example) defaults to `DB_CONNECTION=sqlite`. Several code paths use MySQL-only SQL, so the working target appears to be MySQL: `SET FOREIGN_KEY_CHECKS` in the location seeders, `TIMESTAMPDIFF(...)`/`CURDATE()` in [DashboardController.php](app/Http/Controllers/DashboardController.php), and code comments referencing "MySQL's DATE column". See [Gaps](#10-gaps--observations).
+**Database:** [.env.example](.env.example) defaults to `DB_CONNECTION=sqlite`. Several code paths use MySQL-only SQL, so the working target appears to be MySQL: `SET FOREIGN_KEY_CHECKS` in the location seeders, `TIMESTAMPDIFF(...)`/`CURDATE()` in [DashboardController.php](app/Http/Controllers/DashboardController.php), and code comments referencing "MySQL's DATE column". The `mysql` connection in [config/database.php](config/database.php) sets `engine => InnoDB`, because a server whose default is MyISAM (WAMP) cannot create the tables. See [Gaps](#10-gaps--observations).
 
 ### 2.3 Setup / installation
 
@@ -116,6 +118,11 @@ Standard Laravel keys are in [.env.example](.env.example): `APP_*`, `DB_*`, `SES
 | `VITE_REVERB_APP_KEY`, `VITE_REVERB_HOST`, `VITE_REVERB_PORT` (default 8080), `VITE_REVERB_SCHEME` (default `http`) | [resources/js/echo.ts](resources/js/echo.ts) | Echo client connection. **Not listed in `.env.example`.** |
 | `BROADCAST_CONNECTION` | config/broadcasting.php | Must be `reverb` for live updates; `.env.example` ships `log`. |
 | `VITE_APP_NAME` | [resources/js/app.tsx](resources/js/app.tsx) | Browser tab title suffix (fallback `HRIS`). |
+| `REQUIRE_ADMIN_2FA` (default `true`) | [config/fortify.php](config/fortify.php) `require_two_factor_for_admins` | HR admin and superadmin must set up two-factor sign-in before using anything else (§3.3). `false` switches the rule off. `phpunit.xml` sets `false`. |
+| `SESSION_LIFETIME` (default `120`) | [config/session.php](config/session.php) | Minutes. Also drives the idle-timeout warning (§3.3). |
+| `CAPTCHA_ENABLED` (default `true`) | [config/captcha.php](config/captcha.php) | Security check on login and sign-up. |
+| `CAPTCHA_DRIVER` (default `picture`), `RECAPTCHA_SITE_KEY`, `RECAPTCHA_SECRET_KEY` | config/captcha.php | `recaptcha` uses Google's box (needs internet in the browser and on the server). |
+| `MAIL_ALWAYS_TO` (default empty) | [config/mail.php](config/mail.php) | Development only: sends every email to this one address. Must stay empty on the live server. |
 
 ### 2.5 How to run
 
@@ -197,13 +204,15 @@ The codebase has no Policies, Jobs, Observers, Filament resources, `routes/api.p
   - `auth.user`: the full user array plus `name` (first + last, or email), `roles[]`, `permissions[]` and `avatar` (`/storage/{photo}`).
   - `unreadNotificationsCount` (lazy closure): unread database notifications. For `admin` it adds the count of verified, pending-approval employees.
   - `sidebarOpen`: from the `sidebar_state` cookie.
-  - **Flash data is not shared.** Controllers call `back()->with('success', …)`, but no `flash` prop is exposed. Pages show their own SweetAlert toasts in `onSuccess` callbacks instead.
+  - `flash.error`: the `error` message flashed by an earlier request (shown by the login page).
+  - `sessionLifetime`: `config('session.lifetime')` in minutes (used by the idle-timeout warning).
+  - **Success messages are not shared.** Controllers call `back()->with('success', …)`, but there is no `flash.success` prop. Pages show their own SweetAlert toasts in `onSuccess` callbacks instead.
 - **Non-Inertia calls.** Several features call the server with `axios`/`fetch` and receive JSON, PDF or ZIP responses:
   - notification drawer, OTP, PDS section save, service-record import/move, bulk service-record ZIP
   - CSC Form 6 preview (PDF blob)
   - location lookups; `/divisions`, `/positions`, `/api/eligibilities`
 - **Wayfinder.** `resources/js/routes/**` and `resources/js/actions/**` are generated from PHP routes. Some pages use them (`@/routes/leave`, `@/routes/admin/leave`, settings pages). Many pages still hardcode URL strings.
-- **Global 419 handling.** [bootstrap/app.php](bootstrap/app.php) returns JSON 419 for XHR/Inertia requests and otherwise redirects to `login`. The axios interceptor in [app.tsx](resources/js/app.tsx) sends the browser to `/login` on any 419.
+- **Global 419 handling** (expired session or CSRF token). [bootstrap/app.php](bootstrap/app.php) answers page and Inertia requests with a 303 to `login` plus the message "Your session has expired. Please log in again.", and requests that expect JSON with `419 {message:'Session expired.'}`. The axios interceptor in [app.tsx](resources/js/app.tsx) sends the browser to `/login` on those (without the message). The callback is typed `HttpException`, because Laravel converts `TokenMismatchException` before render callbacks run.
 - **PDF rendering.** Controllers render Blade views to HTML, then [PdfBrowsershot::make()](app/Support/PdfBrowsershot.php) prints them with headless Chrome (`noSandbox()`). Images are embedded as base64 data URIs so Chrome needs no network access for them.
 
 ### 3.3 Authentication
@@ -218,16 +227,38 @@ The guard is `web` (session, database driver). Fortify provides login, logout, r
 5. Users not yet approved get "Your account is pending approval…".
 6. `employeeProfile.is_active === false` gets "This account is inactive…".
 
-**Rate limits:** `login` allows 5/min per email+IP; `two-factor` allows 5/min per session login id.
+**Access is re-checked on every request** ([EnsureAccountIsActive](app/Http/Middleware/EnsureAccountIsActive.php), `web` group). A signed-in, email-verified employee who is pending, revoked, or whose profile has `is_active=false` is logged out and sent to `/login` with a message (JSON requests get 401). `admin` and `superadmin` are never blocked by this. People who have not verified their email are left alone, because they are signed in only to verify. This also covers "Remember me" cookies.
+
+**Rate limits:**
+
+| What | Limit | Where |
+|---|---|---|
+| Login | 5/min per email+IP | `FortifyServiceProvider` (`login`) |
+| Two-factor challenge | 5/min per session login id | `FortifyServiceProvider` (`two-factor`) |
+| Sign-up (`POST /register`) | 5/hour per email; ceiling 300/hour per IP | [ThrottleAuthForms](app/Http/Middleware/ThrottleAuthForms.php) |
+| Forgot password (`POST /forgot-password`) | 3 per 15 min per email; ceiling 100/hour per IP | ThrottleAuthForms |
+| OTP send / verify | 3 per 5 min per email / 5 per 10 min per user | `OtpController` |
+| Security-code picture (`GET /captcha`) | 120/min per IP | [routes/web.php](routes/web.php) |
+
+The sign-up and reset limits count by **email** first, because an office may share one IP address; the per-IP numbers are only flood ceilings. A refused try shows "Too many tries…" under the email box. The app configures no trusted proxies, so behind a proxy every user would count as the same IP.
+
+**Security code on login and sign-up** ([Captcha](app/Support/Captcha.php), [config/captcha.php](config/captcha.php)). A self-hosted picture (no outside service): letters placed close together, lines and dots in the same colours as the letters, and the whole picture bent along a wave. An answer is refused when it is wrong, already used, older than 5 minutes or sooner than 2 seconds after the picture was made, or when the hidden trap box (`hris_hp`) is filled. It slows ordinary scripts; modern AI can still read it, so it works together with the rate limits, HR approval and two-factor sign-in.
+
+With `CAPTCHA_DRIVER=recaptcha` and both keys set, Google reCAPTCHA v2 ("I'm not a robot", [recaptcha-box.tsx](resources/js/components/recaptcha-box.tsx)) replaces the picture. The pages receive only the public key (`recaptchaSiteKey` prop). The server checks each answer with Google's `siteverify` (`Captcha::passesRecaptcha`); if Google cannot be reached the answer is refused and a warning is logged. With a key missing, the picture is used. On Windows the call trusts the Windows certificate store, because WAMP's PHP often has no CA bundle (cURL error 60). The hidden trap box applies to both.
+
+**Two-factor sign-in for HR admin and superadmin** ([RequireTwoFactorForAdmins](app/Http/Middleware/RequireTwoFactorForAdmins.php), rule in `User::mustSetUpTwoFactor()`). While `REQUIRE_ADMIN_2FA` is on, such an account without a confirmed authenticator app can only use the `/settings/two-factor` page and its calls, password confirmation and logout. Other pages redirect there; JSON requests get 403. Employees are never required to.
+
+**Idle timeout** ([idle-timeout-warning.tsx](resources/js/components/idle-timeout-warning.tsx), mounted in `app-layout.tsx`). "Idle" means no click, key press, scroll or touch; the time of the last input is shared by all tabs through `localStorage`. While the person is active, and once more after their last input (so the server session lasts as long as the countdown), the page calls `POST /session/keep-alive` at most every 10 minutes (more often if the lifetime is short). Five minutes before `SESSION_LIFETIME` runs out a dialog counts down ("Stay signed in" / "Log out now"). At zero it calls `POST /session/idle-logout`, which logs out and shows the reason on the login page.
 
 **Registration.** [CreateNewUser.php](app/Actions/Fortify/CreateNewUser.php) creates a `users` row (`is_approved=false`), an `employee_profiles` row and a `pds_personal_info` row, then assigns the `employee` role. Fortify logs the new user in and redirects to `fortify.home` (`/dashboard`). The `verified` middleware then sends them to `/email/verify` (the OTP page). `FortifyServiceProvider::boot()` calls `Fortify::redirects('register', '/verify-otp')`, but that method only *reads* config, so the call has no effect (see Gaps).
 
 **Email verification (OTP).** `User::sendEmailVerificationNotification()` is a deliberate no-op. Verification uses [OtpController.php](app/Http/Controllers/OtpController.php):
 - A 6-digit code, valid for 10 minutes.
-- `POST /otp/send` is limited to 3 sends per 5 minutes per email.
+- `POST /otp/send` is limited to 3 sends per 5 minutes per email. Without `resend: true` (the page opening or reloading), a code that still works is kept: nothing is sent and the limit is not used.
+- `POST /otp/verify` takes only `otp` and checks it against the **signed-in user's** email. It is limited to 5 tries per 10 minutes per user (429).
 - A successful `POST /otp/verify` marks the email verified and fires `Illuminate\Auth\Events\Verified`. It then **logs the user out** and sends them to `/pending-approval`.
 
-A signed-link verifier (`GET /email/verify/{id}/{hash}`) also exists in [routes/web.php](routes/web.php).
+The code email also carries a **"Verify my email" button**: a signed link (`GET /email/verify/{id}/{hash}`, valid 60 minutes, `signed` + `throttle:20,1`). The code and the link both call `User::confirmEmail()`, which marks open codes used and fires `Verified` once. The link then goes to `/pending-approval`, or to `/login` with a notice if the account is already approved.
 
 **Approval.** `users.is_approved` and `users.access_revoked_at` together form a three-state flag:
 
@@ -237,7 +268,7 @@ A signed-link verifier (`GET /email/verify/{id}/{hash}`) also exists in [routes/
 | `true` | `null` | Approved | — |
 | `false` | timestamp | Revoked | `User::isRevoked()` |
 
-Revoking also deletes the user's rows in `sessions`, which logs them out immediately.
+A revoked employee is signed out on their next request, with the reason on the login page (`EnsureAccountIsActive`). That check skips HR accounts, so revoking an HR account deletes its rows in `sessions` instead.
 
 **Password policy.** In production `Password::defaults()` requires min 12 characters, mixed case, letters, numbers, symbols and an uncompromised password. Outside production there are no extra rules (`null`). See [AppServiceProvider.php](app/Providers/AppServiceProvider.php). The registration page also enforces uppercase and special-character rules client-side, but the server validates registration passwords only as `required|confirmed` (see Gaps).
 
@@ -245,7 +276,9 @@ Revoking also deletes the user's rows in `sessions`, which logs them out immedia
 
 Authorization uses **spatie/laravel-permission**. [bootstrap/app.php](bootstrap/app.php) registers the aliases `role`, `permission` and `role_or_permission`.
 
-Rights are enforced in three places:
+Before any of these, three `web`-group middleware run on every request: `EnsureAccountIsActive`, `RequireTwoFactorForAdmins` and `ThrottleAuthForms` (§3.3).
+
+Rights are then enforced in three places:
 
 1. **Route middleware** in [routes/web.php](routes/web.php):
    - `role:superadmin`: `/superadmin/*`
@@ -276,7 +309,7 @@ All events implement `ShouldBroadcastNow`, so they are sent synchronously withou
 
 | Event class | Channel(s) | Broadcast name | Fired by | Payload |
 |---|---|---|---|---|
-| [NewUserRegistered](app/Events/NewUserRegistered.php) | `admin.notifications` | `new-user-registered` | `NotifyAdminsOnVerification` listener (on `Verified`); the `/email/verify/{id}/{hash}` route | user summary + `employee_profile` |
+| [NewUserRegistered](app/Events/NewUserRegistered.php) (`ShouldRescue`: if Reverb is down the failure is logged and verification still finishes) | `admin.notifications` | `new-user-registered` | `NotifyAdminsOnVerification` listener (on `Verified`); the `/email/verify/{id}/{hash}` route | user summary + `employee_profile` |
 | [AccountApproved](app/Events/AccountApproved.php) | `user.{id}` | `account-approved` | `EmployeeController::approve/toggleApproval` | `{message, url:'/dashboard'}` |
 | [EmployeeApprovalUpdated](app/Events/EmployeeApprovalUpdated.php) | `admin.notifications` | `employee-approval-updated` | EmployeeController, SuperAdmin\UserController | `{id, is_approved, access_revoked_at}` |
 | [AnnouncementPosted](app/Events/AnnouncementPosted.php) | `announcements` | `AnnouncementPosted` | `AnnouncementController::store` | `{announcement}` |
@@ -744,14 +777,14 @@ Legend: ✔ allowed; ✘ blocked (server-side); "own" = only the user's own reco
 | `admin.notifications` channel | — | ✘ | ✔ | ✔ | routes/channels.php |
 | Settings: profile edit | auth only (unverified allowed) | ✔ | ✔ | ✔ | `auth` |
 | Settings: delete account, password, appearance, 2FA | ✘ | ✔ | ✔ | ✔ | `auth`,`verified` |
-| Local-only HTML previews (`/pds/html-preview/{userId?}`, `/service-records/html-preview/{userId?}`) | ✘ | **any user id** | any | any | `auth` only; no ownership check (see Gaps) |
+| Local-only HTML previews (`/pds/html-preview/{userId?}`, `/service-records/html-preview/{userId?}`) | ✘ | own | any | any | `auth` and an owner-or-HR check |
 | Local-only `/leave/html-preview/{id}` | ✘ | own | any | any | inline check |
 
 **Sidebar navigation per role** ([app-sidebar.tsx](resources/js/components/app-sidebar.tsx)):
 
 | Role | Menu items |
 |---|---|
-| superadmin | Dashboard; User Management; Roles & Permissions (`/admin/roles`, **no such route**); Leave Management; Settings (Holidays, Positions, Eligibilities, Bachelor's Degrees, Graduate Programs, Divisions & Sections) |
+| superadmin | Dashboard; User Management (also where roles are changed); Leave Management; Settings (Holidays, Positions, Eligibilities, Bachelor's Degrees, Graduate Programs, Divisions & Sections) |
 | admin | Dashboard; Personal Data Sheet; Employee Management; Leave Management; Settings (same reference-data submenu) |
 | employee | Dashboard; Personal Data Sheet; My Leave |
 
@@ -819,8 +852,9 @@ Every Inertia page lives under [resources/js/pages/](resources/js/pages). Each e
 - **Route:** `GET /login` (`login`), rendered by Fortify through `FortifyServiceProvider::configureViews`. Submits `POST /login` (`login.store`).
 - **File:** [auth/login.tsx](resources/js/pages/auth/login.tsx)
 - **Access:** Guests.
-- **Props:** `canResetPassword`, `canRegister`, `status`.
+- **Props:** `canResetPassword`, `canRegister`, `status`, `captchaEnabled`, and the shared `flash.error`.
 - **Actions:**
+  - banner with `flash.error` (session expired, signed out for inactivity, access no longer active)
   - email/password/remember form
   - show-password toggle
   - links to Register and Forgot password
@@ -840,6 +874,8 @@ Every Inertia page lives under [resources/js/pages/](resources/js/pages). Each e
   - step navigation with client-side validation (step 2 enforces length, uppercase and special character on the password)
   - submit
 - **After submit:** the user is logged in and redirected to `/dashboard`, which the `verified` middleware turns into `/email/verify` (§6.5).
+- **Pickers:** division, section and position use the shared searchable dropdown [combobox.tsx](resources/js/components/combobox.tsx) (full list on open, type to search, ✕ to clear, kept on screen). Only listed values can be picked; choosing another division empties the section. The server still accepts any text.
+- **Limits:** 5 tries per hour per email (§3.3).
 
 ### 6.5 Verify email (OTP)
 - **Route:** `GET /email/verify` (`verification.notice`), closure, `auth` middleware.
@@ -866,6 +902,7 @@ Every Inertia page lives under [resources/js/pages/](resources/js/pages). Each e
 - **Files:** [auth/forgot-password.tsx](resources/js/pages/auth/forgot-password.tsx), [auth/reset-password.tsx](resources/js/pages/auth/reset-password.tsx)
 - **Props:** `status` (forgot page); `email`, `token` (reset page).
 - **Actions:** Email form; new password + confirmation form.
+- **Limits:** 3 reset requests per 15 minutes per email (§3.3).
 
 ### 6.8 Two-factor challenge / confirm password
 - **Routes:** `GET|POST /two-factor-challenge` (`two-factor.login`); `GET|POST /user/confirm-password` (`password.confirm`). Both are Fortify.
@@ -1150,7 +1187,7 @@ Layout: [layouts/settings/layout.tsx](resources/js/layouts/settings/layout.tsx).
 | Profile | `GET /settings/profile` (`profile.edit`), `auth` only | [settings/profile.tsx](resources/js/pages/settings/profile.tsx) | `mustVerifyEmail`, `status` | Update `name`/`email` → `PATCH /settings/profile` (changing email clears `email_verified_at`). Delete account ([delete-user.tsx](resources/js/components/delete-user.tsx)) → `DELETE /settings/profile` with current password. |
 | Password | `GET /settings/password` (`user-password.edit`) | [settings/password.tsx](resources/js/pages/settings/password.tsx) | — | `PUT /settings/password` (current + new + confirm; throttled 6/min) |
 | Appearance | `GET /settings/appearance` (`appearance.edit`) | [settings/appearance.tsx](resources/js/pages/settings/appearance.tsx) | — | Light/dark/system, stored in the `appearance` cookie/localStorage |
-| Two-factor | `GET /settings/two-factor` (`two-factor.show`), requires password confirmation | [settings/two-factor.tsx](resources/js/pages/settings/two-factor.tsx) | `twoFactorEnabled`, `requiresConfirmation` | Enable (`POST /user/two-factor-authentication`), show QR/secret, confirm (`POST /user/confirmed-two-factor-authentication`), recovery codes (view/regenerate), disable (`DELETE /user/two-factor-authentication`) |
+| Two-factor | `GET /settings/two-factor` (`two-factor.show`), requires password confirmation | [settings/two-factor.tsx](resources/js/pages/settings/two-factor.tsx) | `twoFactorEnabled`, `requiresConfirmation`, `twoFactorRequired` (shows a notice to HR/superadmin who must set it up) | Enable (`POST /user/two-factor-authentication`), show QR/secret, confirm (`POST /user/confirmed-two-factor-authentication`), recovery codes (view/regenerate), disable (`DELETE /user/two-factor-authentication`) |
 
 ### 6.22 Document outputs (PDF / HTML)
 
@@ -1277,7 +1314,7 @@ Conventions used in this section:
 | `index` | — | Inertia `Admin/Employees/Index` | — |
 | `show` | `User` | Inertia `Profile/Show` (admin variant) | — |
 | `approve` | `User` | Redirect back | Fails with a validation error if the email is unverified. Sets `is_approved=true` and `access_revoked_at=null`. Sends `AccountApprovedNotification` (queued mail + DB). Dispatches `AccountApproved` and `EmployeeApprovalUpdated`. |
-| `toggleApproval` | `User` | Redirect back | Approving: same as `approve`. Revoking: sets `access_revoked_at=now()` and deletes the user's `sessions`. Always dispatches `EmployeeApprovalUpdated`. |
+| `toggleApproval` | `User` | Redirect back | Approving: same as `approve`. Revoking: sets `access_revoked_at=now()`; deletes the user's `sessions` only for an HR account (§3.3). Always dispatches `EmployeeApprovalUpdated`. |
 | `toggleActive` | `User` | Redirect back | Flips `employee_profiles.is_active` (validation error if there is no profile). |
 | `destroy` | `User` | Redirect back | Hard-deletes the user. FKs cascade the profile, PDS, leave, credits, service records and announcements. Uploaded files are **not** deleted. |
 | `formatUser` (private) | `User` | array | Like `UserProfileController::formatUser`, plus `agency_employee_no`. The displayed employee number prefers the PDS value. |
@@ -1287,7 +1324,7 @@ Conventions used in this section:
 |---|---|---|---|
 | `index` | `search?`, `role?`, `page` | Inertia `SuperAdmin/Users/Index` | — |
 | `assignRole` | `User`, `role ∈ {admin, employee}` | Redirect back | Refuses superadmin targets. `syncRoles([role])`. |
-| `toggleApproval` | `User` | Redirect back | Refuses superadmin targets. Flips approval and `access_revoked_at`; deletes sessions on revoke; dispatches `EmployeeApprovalUpdated`. Unlike the admin version, it does **not** check email verification and does **not** notify the user. |
+| `toggleApproval` | `User` | Redirect back | Refuses superadmin targets. Flips approval and `access_revoked_at`; on revoke deletes the sessions of an HR account only; dispatches `EmployeeApprovalUpdated`. Unlike the admin version, it does **not** check email verification and does **not** notify the user. |
 | `destroy` | `Request`, `User` | Redirect back | Refuses superadmin or self. Hard delete. |
 
 #### [Admin\ServiceRecordController](app/Http/Controllers/Admin/ServiceRecordController.php)
@@ -1339,8 +1376,14 @@ Conventions used in this section:
 #### [OtpController](app/Http/Controllers/OtpController.php)
 | Method | Params | Returns | Side effects |
 |---|---|---|---|
-| `send` | `email` (must exist; the address actually used is the **logged-in user's** email) | JSON 200, or 429 when throttled | Rate limit `otp-send:{email}` at 3 per 300 s. Marks previous unused OTPs as used. Creates a new 6-digit OTP (10 min) and sends `OtpMail` synchronously. |
-| `verify` | `email`, `otp` (6 chars) | JSON 200 or 422 | Marks the OTP used and the email verified, fires `Verified` (→ `NotifyAdminsOnVerification` → `NewUserRegistered` broadcast), then logs out and invalidates the session. |
+| `send` | `email` (must exist; the address actually used is the **logged-in user's** email), `resend` (optional boolean) | JSON 200, or 429 when throttled | Without `resend`, an unused unexpired OTP means 200 and nothing else. Otherwise: rate limit `otp-send:{email}` at 3 per 300 s, marks previous unused OTPs as used, sends `OtpMail` synchronously, then saves the new 6-digit OTP (10 min). |
+| `verify` | `otp` (6 chars); the email is the signed-in user's | JSON 200, 422, or 429 after 5 tries per 10 min | Marks the OTP used and the email verified, fires `Verified` (→ `NotifyAdminsOnVerification` → `NewUserRegistered` broadcast), then logs out and invalidates the session. |
+
+#### [SessionController](app/Http/Controllers/SessionController.php)
+| Method | Params | Returns | Side effects |
+|---|---|---|---|
+| `keepAlive` | — | 204 | None; the request itself renews the session. |
+| `idleLogout` | — | Redirect to `login` with an `error` flash | Logs out and invalidates the session. |
 
 #### [LocationController](app/Http/Controllers/LocationController.php)
 `provinces()`, `cities(int $provinceId)` and `barangays(int $cityId)` return JSON arrays ordered by name (§9).
@@ -1352,7 +1395,7 @@ Conventions used in this section:
 | `ProfileController::update` (`ProfileUpdateRequest`: `name`, unique `email`) | Redirect to `profile.edit` | Clears `email_verified_at` if the email changed. |
 | `ProfileController::destroy` (`ProfileDeleteRequest`: current password) | Redirect `/` | Logs out and hard-deletes the user. |
 | `PasswordController::edit` / `update` (`PasswordUpdateRequest`) | Inertia / redirect back | Updates the password (hashed cast). |
-| `TwoFactorAuthenticationController::show` (`TwoFactorAuthenticationRequest`) | Inertia `settings/two-factor` | Behind the `password.confirm` middleware. |
+| `TwoFactorAuthenticationController::show` (`TwoFactorAuthenticationRequest`) | Inertia `settings/two-factor` (with `twoFactorRequired`) | Behind the `password.confirm` middleware. |
 
 ### 7.2 Services
 
@@ -1453,7 +1496,8 @@ Constant `FORM_LEAVE_TYPES`: the 6.A labels and legal bases, in form order.
 - **Events:** see the table in §3.5. All are `ShouldBroadcastNow` with no listeners, except `Verified`.
 - **Listener** [NotifyAdminsOnVerification](app/Listeners/NotifyAdminsOnVerification.php) `handle(Verified)` dispatches `NewUserRegistered`. `php artisan event:list` shows it registered once, through Laravel's automatic event discovery of `app/Listeners`. The `$listen` array in `AppServiceProvider` has no effect, because that property only works on an `EventServiceProvider`.
 - **Notifications:** see §3.5.
-- **Mail** [OtpMail](app/Mail/OtpMail.php) (`$otp`, `$firstName`): subject "DA RFO 5 HRIS Verification Code", markdown view `emails.otp`. Sent synchronously; not queued.
+- **Mail** [OtpMail](app/Mail/OtpMail.php) (`$otp`, `$firstName`, `$verifyUrl`): subject "DA RFO 5 HRIS Verification Code", markdown view `emails.otp`. Sent synchronously; not queued.
+- **Email look:** every HTML email uses the theme and header/footer in `resources/views/vendor/mail` (`config/mail.php` `markdown`). [EmbedEmailLogo](app/Listeners/EmbedEmailLogo.php) puts `public/images/email-logo.png` inside the message, because inboxes cannot load a picture from the internal server. The password-reset email's wording is set in `AppServiceProvider` (`ResetPassword::toMailUsing`).
 - **Commands:** see §3.6.
 
 ### 7.6 Providers and middleware
@@ -1465,6 +1509,9 @@ Constant `FORM_LEAVE_TYPES`: the 6.A labels and legal bases, in form order.
 | [FortifyServiceProvider](app/Providers/FortifyServiceProvider.php) | Fortify actions, Inertia views, rate limiters and the login gate (§3.3). Also contains a no-op `Fortify::redirects('register', …)` call (Gaps #2). |
 | [HandleInertiaRequests](app/Http/Middleware/HandleInertiaRequests.php) | Shared props (§3.2). |
 | [HandleAppearance](app/Http/Middleware/HandleAppearance.php) | Shares the `appearance` cookie with Blade. |
+| [EnsureAccountIsActive](app/Http/Middleware/EnsureAccountIsActive.php) | Logs out a pending, revoked or inactive employee on their next request (§3.3). |
+| [RequireTwoFactorForAdmins](app/Http/Middleware/RequireTwoFactorForAdmins.php) | Holds HR admin and superadmin on the two-factor setup page until it is done (§3.3). |
+| [ThrottleAuthForms](app/Http/Middleware/ThrottleAuthForms.php) | Rate limits sign-up and password-reset requests by email and IP (§3.3). |
 
 ### 7.7 Frontend helpers and hooks
 
@@ -1481,6 +1528,7 @@ Constant `FORM_LEAVE_TYPES`: the 6.A labels and legal bases, in form order.
 | Other starter-kit hooks | `useClipboard`, `useCurrentUrl`, `useMobileNavigation`, `useTwoFactorAuth`, `useInitials`, `useIsMobile` | UI utilities. |
 | [components/app-sidebar-header.tsx](resources/js/components/app-sidebar-header.tsx) | — | Subscribes to every Echo channel (§3.5) and relays events to the page and the drawer. |
 | [components/notification-drawer.tsx](resources/js/components/notification-drawer.tsx) | — | Loads `/notifications`, marks entries read, navigates to `data.url`. For admins it shows the pending-approval list with Approve and Delete buttons. |
+| [components/idle-timeout-warning.tsx](resources/js/components/idle-timeout-warning.tsx) | default `IdleTimeoutWarning` | Idle countdown dialog and keep-alive calls (§3.3). Mounted by `layouts/app-layout.tsx`. |
 
 ---
 
@@ -1497,13 +1545,14 @@ Each flow is written as **trigger → route → controller/action → validation
    - Validation: names; email (unique); mobile; agency, division, section_unit, position, salary_grade, employment_type (required); employee_number (unique in `employee_profiles`, optional); password (`required|confirmed`).
    - DB: inserts into `users` (`is_approved=false`, `public_token` UUID), `employee_profiles`, `pds_personal_info`, `model_has_roles` (`employee`).
    - Response: Fortify logs the user in and redirects to `/dashboard` (`fortify.home`). The `verified` middleware redirects that to `/email/verify` (OTP page).
-2. **Send OTP.** Trigger: the page loads or the user clicks resend. `POST /otp/send` → `OtpController::send`.
+2. **Send OTP.** Trigger: the page loads (keeps a code that still works) or the user clicks resend (`resend: true`). `POST /otp/send` → `OtpController::send`.
    - Rate limit: 3 per 5 minutes.
    - DB: old OTPs are marked `used_at`; a new `email_verification_otps` row is inserted.
    - `OtpMail` is sent.
    - Response: JSON 200, or 429.
 3. **Verify OTP.** `POST /otp/verify` → `OtpController::verify`.
-   - Validation: `email`, `otp` size 6. The latest unused, unexpired match must exist, otherwise 422.
+   - Rate limit: 5 tries per 10 minutes per user (429).
+   - Validation: `otp` size 6. The latest unused, unexpired match for the signed-in user's email must exist, otherwise 422.
    - DB: `used_at` and `users.email_verified_at` are set.
    - Event: `Verified` → `NotifyAdminsOnVerification` → `NewUserRegistered` is broadcast on `admin.notifications`.
    - Session: logout and invalidate. Response: JSON 200; the page navigates to `/pending-approval`.
@@ -1533,8 +1582,9 @@ sequenceDiagram
     F->>DB: insert users (is_approved=false), employee_profiles, pds_personal_info, role=employee
     F-->>FE: logged in, redirect /dashboard → verified middleware → /email/verify
     FE->>O: POST /otp/send
-    O->>DB: expire old OTPs, insert new OTP (10 min)
+    O->>DB: expire old OTPs
     O->>M: OtpMail (6-digit code)
+    O->>DB: insert new OTP (10 min)
     G->>FE: enter code
     FE->>O: POST /otp/verify
     O->>DB: mark OTP used, set email_verified_at
@@ -1569,12 +1619,14 @@ flowchart TD
     G -- no --> OK
 ```
 
+After login, every request is checked again: employees who lose access are logged out, and HR admin or superadmin accounts without two-factor sign-in are held on its setup page (§3.3).
+
 ### 8.3 Access management (admin and superadmin)
 
 | Trigger | Route → Controller | Validation / guards | DB changes | Response / events |
 |---|---|---|---|---|
 | Admin toggles access | `POST /admin/employees/{user}/toggle-approval` → `EmployeeController::toggleApproval` | Email must be verified when approving | `is_approved` flipped; `access_revoked_at` set to now() or null. On revoke, `sessions` rows deleted. | Approve: notification + `AccountApproved`. Always `EmployeeApprovalUpdated`. Redirect back. |
-| Admin toggles active | `POST /admin/employees/{user}/toggle-active` → `toggleActive` | Profile must exist | `employee_profiles.is_active` flipped | Redirect back. Takes effect at the next login; existing sessions are **not** ended. |
+| Admin toggles active | `POST /admin/employees/{user}/toggle-active` → `toggleActive` | Profile must exist | `employee_profiles.is_active` flipped | Redirect back. A deactivated employee is logged out on their next request (`EnsureAccountIsActive`). |
 | Admin deletes employee | `DELETE /admin/employees/{user}` → `destroy` | none | `users` row deleted (FK cascades) | Redirect back |
 | Superadmin changes role | `POST /superadmin/users/{user}/role` → `assignRole` | `role in:admin,employee`; target must not be superadmin | `model_has_roles` synced | Redirect back |
 | Superadmin toggles access | `POST /superadmin/users/{user}/toggle-approval` | Target must not be superadmin | Same as admin toggle, without the email-verified check | `EmployeeApprovalUpdated` only |
@@ -1809,7 +1861,7 @@ There is **no separate REST API**: no `routes/api.php`, no tokens. Every endpoin
 **Common behavior:**
 - Authentication is the session cookie.
 - State-changing requests need the CSRF token. Axios sends `X-XSRF-TOKEN` automatically from the `XSRF-TOKEN` cookie. The `fetch` calls to `/otp/*` send the token explicitly.
-- Expired CSRF gives a 419 (JSON for XHR).
+- Expired CSRF gives a 419 JSON for requests that expect JSON, and a 303 to `/login` with a message for page and Inertia requests (§3.2).
 - Validation failures return **422 JSON** for XHR/JSON requests, and a redirect back with an errors bag for Inertia requests.
 - In the tables below, "auth+verified" means middleware `auth` and `verified`.
 
@@ -1823,8 +1875,11 @@ There is **no separate REST API**: no `routes/api.php`, no tokens. Every endpoin
 | GET | `/api/locations/provinces` | auth+verified | — | — | `[{id, name, region}]` |
 | GET | `/api/locations/cities/{provinceId}` | auth+verified | path int | — | `[{id, name, zip_code, is_city}]` |
 | GET | `/api/locations/barangays/{cityId}` | auth+verified | path int | — | `[{id, name}]` |
-| POST | `/otp/send` | auth | `email` | `required\|email\|exists:users,email` (the code is always sent to the logged-in user's email) | `200 {message:'OTP sent successfully.'}`, or `429 {message}` |
-| POST | `/otp/verify` | auth | `email`, `otp` | `email: required\|email\|exists:users,email`; `otp: required\|string\|size:6` | `200 {message}` (session is logged out), or `422 {message:'Invalid or expired OTP…'}` |
+| POST | `/otp/send` | auth | `email`, `resend` | `required\|email\|exists:users,email` (the code is always sent to the logged-in user's email) | `200 {message:'OTP sent successfully.'}`, or `429 {message}` |
+| POST | `/otp/verify` | auth, 5 per 10 min | `otp` | `otp: required\|string\|size:6` | `200 {message}` (session is logged out), `422 {message:'Invalid or expired OTP…'}`, or `429 {message}` |
+| POST | `/session/keep-alive` | auth | — | — | `204` |
+| POST | `/session/idle-logout` | auth | — | — | redirect to `/login` with an `error` flash |
+| GET | `/captcha` | **none**, `throttle:120,1` | — | — | security-code picture |
 | GET | `/notifications` | auth+verified | — | — | `{notifications:[{id, data, read_at, created_at}] (max 20), pendingUsers:[{id, first_name, last_name, email, photo, created_at, employee_profile{…}}]}`; `pendingUsers` is empty unless role `admin` |
 | POST | `/notifications/{id}/read` | auth+verified | path uuid | Must belong to the user (404 otherwise) | `{ok:true}` |
 | POST | `/notifications/read-all` | auth+verified | — | — | `{ok:true}` |
@@ -1897,8 +1952,8 @@ These return redirects (`back()` or a named route) with an errors bag on failure
 
 **Fortify endpoints** (see [config/fortify.php](config/fortify.php)):
 - `POST /login` (throttled `login`) and `POST /logout`
-- `POST /register` (rules in §8.1)
-- `POST /forgot-password`, `POST /reset-password`
+- `POST /register` (rules in §8.1; rate limited, §3.3)
+- `POST /forgot-password` (rate limited, §3.3), `POST /reset-password`
 - `POST /two-factor-challenge`
 - `POST /user/confirm-password`, `GET /user/confirmed-password-status`
 - `POST|DELETE /user/two-factor-authentication`, `POST /user/confirmed-two-factor-authentication`
@@ -1963,7 +2018,7 @@ Severity key: 🔴 broken or security-relevant · 🟠 incorrect behavior or dat
 |---|---|---|---|
 | 1 | 🔴 | Seven routes point to methods that **do not exist** on `UserProfileController`: `updatePersonalFor`, `storeDegree`, `updateDegree`, `storeGraduateStudy`, `updateGraduateStudy`, `storeEligibility`, `updateEligibility`. `Profile/Show.tsx` calls `POST /profile/{id}/personal` whenever someone edits **another** user's personal info, so admins cannot edit an employee's personal info from the profile page (error response). | [routes/web.php](routes/web.php) (profile routes), [UserProfileController.php](app/Http/Controllers/UserProfileController.php), [Profile/Show.tsx](resources/js/pages/Profile/Show.tsx) (`EditPersonalModal.save`) |
 | 2 | ⚪ | `Fortify::redirects('register', '/verify-otp')` in `boot()` is a no-op: `Fortify::redirects()` is a config *getter*. It looks like an attempt to set a redirect to a `/verify-otp` URL that has no route. Registration still works because the default `/dashboard` redirect lands on `/email/verify`. The line is misleading and should be removed. | [FortifyServiceProvider.php](app/Providers/FortifyServiceProvider.php), `vendor/laravel/fortify/src/Fortify.php` |
-| 3 | 🟠 | The superadmin sidebar links "Roles & Permissions" to `/admin/roles`, which has no route (404). | [app-sidebar.tsx](resources/js/components/app-sidebar.tsx) |
+| 3 | ✅ | *Fixed:* the superadmin sidebar link "Roles & Permissions", which led to a missing page, was removed. Roles are changed in User Management. | [app-sidebar.tsx](resources/js/components/app-sidebar.tsx) |
 | 4 | 🟠 | The login page prints the sentinel message `redirect_to_verify` verbatim for unverified users instead of redirecting them to verification. | [FortifyServiceProvider.php](app/Providers/FortifyServiceProvider.php), [login.tsx](resources/js/pages/auth/login.tsx) |
 | 5 | 🟠 | The Profile page shows **Generate ARTA ID** whenever `canEditCompany` is true, which includes superadmins. The ARTA ID routes are `role:admin` only, so superadmins get 403. `ArtaIdController::authorizeAdmin()` also allows `superadmin`/`hr`, which is unreachable given the route middleware. | [Profile/Show.tsx](resources/js/pages/Profile/Show.tsx), [routes/web.php](routes/web.php), [ArtaIdController.php](app/Http/Controllers/ArtaIdController.php) |
 | 6 | 🟡 | Superadmins have no access to Employee Management (`role:admin` only) and therefore to the employee list, approvals, and the bulk Service Record ZIP. They can still reach the reference data, leave and service-record routes. Whether this split is intended is **Unclear**. | [routes/web.php](routes/web.php) |
@@ -1973,10 +2028,10 @@ Severity key: 🔴 broken or security-relevant · 🟠 incorrect behavior or dat
 | # | Sev | Finding | Where |
 |---|---|---|---|
 | 7 | 🔴 | **Arbitrary public-disk file deletion / file reuse via `existing_attachments`.** The eligibility, work-experience and voluntary-work saves accept any string in `existing_attachments[i]` and store it as the row's `attachment`. On a later save, paths no longer kept are deleted with `Storage::disk('public')->delete($oldPath)`. A user can therefore attach another user's file path, then drop it, and delete that file. Only `saveTrainings` checks that the path starts with `pds/{userId}/`. | [PdsController.php](app/Http/Controllers/PdsController.php) (`saveEligibility`, `saveWorkExperience`, `saveVoluntaryWork`) |
-| 8 | 🔴 | **No brute-force limit on OTP verification.** `POST /otp/verify` has no throttle, and a 6-digit code is valid for 10 minutes. Only `/otp/send` is rate-limited. OTPs are stored in plain text. `verify` also trusts the posted `email` instead of the logged-in user's email. | [OtpController.php](app/Http/Controllers/OtpController.php), [routes/web.php](routes/web.php) |
-| 9 | 🟠 | The local-only `/pds/html-preview/{userId?}` and `/service-records/html-preview/{userId?}` routes let **any authenticated user** view **any** user's full PDS or service record by id (no ownership or role check). They are registered only when `APP_ENV=local`, so this matters only if a shared or staging server runs with `local`. | [routes/web.php](routes/web.php) |
+| 8 | 🟡 | *Mostly fixed 2026-11-27:* `POST /otp/verify` is limited to 5 tries per 10 minutes and checks only the signed-in user's email. **Still open:** OTPs are stored in plain text. | [OtpController.php](app/Http/Controllers/OtpController.php) |
+| 9 | ✅ | *Fixed:* the local-only `/pds/html-preview/{userId?}` and `/service-records/html-preview/{userId?}` routes now allow only the owner or HR. | [routes/web.php](routes/web.php) |
 | 10 | 🟠 | The registration password is validated server-side only as `required\|confirmed`. The length, uppercase and special-character rules exist only in the React form and can be bypassed. `Password::defaults()` applies only in production and is not used by `CreateNewUser`. | [CreateNewUser.php](app/Actions/Fortify/CreateNewUser.php), [register.tsx](resources/js/pages/auth/register.tsx) |
-| 11 | 🟠 | Approval and active status are enforced **only at login**. Revoking access deletes sessions, but `toggleActive` (marking an employee inactive) does not, so an inactive employee's current session keeps working. No middleware re-checks `is_approved` or `is_active` per request. | [EmployeeController.php](app/Http/Controllers/Admin/EmployeeController.php), [FortifyServiceProvider.php](app/Providers/FortifyServiceProvider.php) |
+| 11 | ✅ | *Fixed 2026-11-27:* approval and active status are re-checked on every request. | [EnsureAccountIsActive.php](app/Http/Middleware/EnsureAccountIsActive.php) |
 | 12 | 🟠 | Employees can change their own `agency_employee_no` in the PDS, and it is copied into `employee_profiles.employee_number`. That number drives the public QR lookup and the service-record CSV import match. There is no uniqueness validation, so a duplicate hits the DB unique index (500), and an employee can change the identifier their public ID page resolves to. The same missing-unique problem applies to `updateCompany`. | [PdsController.php](app/Http/Controllers/PdsController.php) `savePersonal`, [UserProfileController.php](app/Http/Controllers/UserProfileController.php) `updateCompany` |
 | 13 | 🟡 | Role `hr` is referenced in authorization checks but never created. Four of the five seeded permissions are never checked. Authorization is mostly inline `hasAnyRole` calls rather than policies or route middleware (e.g. announcements). | ArtaIdController, PdsPdfController, UserProfileController, [RoleAndPermissionSeeder.php](database/seeders/RoleAndPermissionSeeder.php) |
 | 14 | 🟡 | `SuperAdmin\UserController::toggleApproval` can approve a user whose email is **not verified** and sends no approval notification or email. The admin version blocks both. | [SuperAdmin/UserController.php](app/Http/Controllers/SuperAdmin/UserController.php) |
@@ -2014,10 +2069,10 @@ Severity key: 🔴 broken or security-relevant · 🟠 incorrect behavior or dat
 
 | # | Sev | Finding | Where |
 |---|---|---|---|
-| 34 | 🟠 | **Flash messages are never shared** with Inertia (`HandleInertiaRequests::share` has no `flash`). Every `back()->with('success'\|'error', …)` is invisible, including the superadmin guard errors ("cannot be modified/deleted", "cannot delete your own account") and the 419 "session expired" message. Pages show their own optimistic toasts in `onSuccess`, which a guarded no-op also triggers. | [HandleInertiaRequests.php](app/Http/Middleware/HandleInertiaRequests.php), [SuperAdmin/UserController.php](app/Http/Controllers/SuperAdmin/UserController.php) |
+| 34 | 🟠 | *Partly fixed 2026-11-27:* `flash.error` is now shared and the login page shows it (including "session expired"). **Still open:** `success` messages are not shared, and other pages (for example the superadmin guard errors "cannot be modified/deleted") do not display `flash.error`. Pages show their own optimistic toasts in `onSuccess`, which a guarded no-op also triggers. | [HandleInertiaRequests.php](app/Http/Middleware/HandleInertiaRequests.php), [SuperAdmin/UserController.php](app/Http/Controllers/SuperAdmin/UserController.php) |
 | 35 | 🟡 | The employee dashboard's **Daily Time Record** and **Property Equipment** tables use hardcoded sample arrays. The `leaveCredits` prop that `DashboardController` computes (and writes credit rows for) is not used by the component. | [EmployeeDashboard.tsx](resources/js/pages/Dashboards/EmployeeDashboard.tsx), DashboardController |
 | 36 | 🟡 | The Super Admin dashboard is a static placeholder with no announcements prop, although superadmins are allowed to post announcements. | DashboardController, [SuperAdminDashboard.tsx](resources/js/pages/Dashboards/SuperAdminDashboard.tsx) |
-| 37 | ⚪ | `login.tsx` has a JSX expression for `sessionError` placed before `return`, so it is never rendered. It reads `props.flash`, which is not shared anyway (#34). | [login.tsx](resources/js/pages/auth/login.tsx) |
+| 37 | ✅ | *Fixed 2026-11-27:* the dead `sessionError` block in `login.tsx` is replaced by a working `flash.error` banner. | [login.tsx](resources/js/pages/auth/login.tsx) |
 | 38 | ⚪ | Most pages hardcode URLs instead of using the generated Wayfinder helpers. Only the leave and settings pages use them. | resources/js/pages |
 | 39 | ⚪ | `app-sidebar.tsx` has a stray empty template literal after an import (`import AppLogo from './app-logo';``). It is harmless. | [app-sidebar.tsx](resources/js/components/app-sidebar.tsx) |
 | 40 | ⚪ | The admin leave dashboard loads **every** leave request into the `activity` prop, filtered client-side with no pagination. The employee registry does the same. | [Admin\LeaveController::index](app/Http/Controllers/Admin/LeaveController.php), [EmployeeController::index](app/Http/Controllers/Admin/EmployeeController.php) |
@@ -2030,7 +2085,7 @@ Severity key: 🔴 broken or security-relevant · 🟠 incorrect behavior or dat
 | 42 | `EmployeeProfile::$fillable` lists nine columns that do not exist (`sex`, `birth_place`, `civil_status`, `mobile_number`, `gsis_number`, `sss_number`, `pagibig_number`, `tin_number`, `philhealth_number`). | [EmployeeProfile.php](app/Models/EmployeeProfile.php) |
 | 43 | Unused columns and features: `leave_types.requires_approval`, `leave_requests.attachment_path`, `LeaveRequest` `SoftDeletes` (nothing soft-deletes), `LeaveService::seedCreditsForUser`, `Admin\LeaveController::show` and `::pending` JSON endpoints (not called by the frontend), `barryvdh/laravel-dompdf` (no usage in `app/`), `resources/js/pages/dashboard.tsx`. | various |
 | 44 | `PdsController::show` (`/pds/{userId}`) allows only the current user's id, so it duplicates `/pds`. | [PdsController.php](app/Http/Controllers/PdsController.php) |
-| 45 | `GET /email/verify/{id}/{hash}` (signed link) is never reachable in practice, because `sendEmailVerificationNotification()` is a no-op. If used, it would broadcast `NewUserRegistered` **twice**: once explicitly and once via the `Verified` listener. `POST /email/verification-notification` (Fortify) is also a no-op. | [routes/web.php](routes/web.php), [User.php](app/Models/User.php) |
+| 45 | *Mostly fixed 2026-11-27:* the signed link is now sent in the code email and announces a sign-up once. **Still open:** `POST /email/verification-notification` (Fortify) is a no-op. | [routes/web.php](routes/web.php), [User.php](app/Models/User.php) |
 | 46 | `AppServiceProvider::$listen` has no effect (the listener is auto-discovered, per `event:list`). `routes/channels.php` is loaded twice: once by `BroadcastServiceProvider`, once by `withRouting(channels:)`. | [AppServiceProvider.php](app/Providers/AppServiceProvider.php), [bootstrap/app.php](bootstrap/app.php) |
 | 47 | The PDS data-assembly logic is duplicated four times with slight differences: `BuildsPdsData` (no children/government_id), `PdsController::getPdsData`, `PdsPdfController::resolveData` and the `/pds/html-preview` closure. `formatUser` is duplicated in EmployeeController and UserProfileController (they differ in the employee-number source). `resolveOfficeAbbreviation` and `fileToDataUri` are duplicated across three or four classes. | Controllers, services |
 | 48 | `ArtaIdController::download` uses `Browsershot::html()` directly instead of `PdfBrowsershot::make()`, so it skips `noSandbox()` and the configured node/npm/chrome paths. It may fail where the other PDFs work. | [ArtaIdController.php](app/Http/Controllers/ArtaIdController.php) |
@@ -2044,4 +2099,4 @@ Severity key: 🔴 broken or security-relevant · 🟠 incorrect behavior or dat
 | 51 | `.env.example` defaults to SQLite, but MySQL-only SQL is used (location seeders' `SET FOREIGN_KEY_CHECKS`, dashboard `TIMESTAMPDIFF`). A fresh `composer setup` + `db:seed` on SQLite will fail in those seeders. |
 | 52 | `.env.example` does not list the `REVERB_*`, `VITE_REVERB_*` or `BROWSERSHOT_*` keys, and ships `BROADCAST_CONNECTION=log`, so real-time features are off until configured. |
 | 53 | `composer dev:ssr` does not start Reverb or the scheduler; `npm run start` does not start a queue worker, so queued approval emails wait. |
-| 54 | Test coverage is limited to starter-kit auth/settings, the dashboard and CSC Form 6. There are no tests for PDS saves, approval/revocation, service records and import, announcements, reference data or the Wellness Leave rules. |
+| 54 | Written 2026-09-30, now stale: tests have grown since (see `tests/Feature/`). Login and session behaviour is covered by `AccountStatusTest`, `AuthFormThrottleTest`, `SessionNoticeTest`, `SessionActivityTest`, `AdminTwoFactorRequiredTest` and `OtpVerifyTest`. The browser side (idle-timeout dialog) has no automated test. |

@@ -16,13 +16,13 @@ use App\Http\Controllers\Admin\ServiceRecordController;
 use App\Http\Controllers\Admin\ServiceRecordImportController;
 use App\Http\Controllers\AnnouncementController;
 use App\Http\Controllers\ArtaIdController;
+use App\Http\Controllers\CaptchaController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LeaveApplicationController;
-use App\Http\Controllers\CaptchaController;
 use App\Http\Controllers\LeaveController;
+use App\Http\Controllers\LocationController;
 use App\Http\Controllers\MemoController;
 use App\Http\Controllers\MemoFileController;
-use App\Http\Controllers\LocationController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OtpController;
 use App\Http\Controllers\PdsController;
@@ -30,6 +30,7 @@ use App\Http\Controllers\PdsFileController;
 use App\Http\Controllers\PdsPdfController;
 use App\Http\Controllers\PublicEmployeeController;
 use App\Http\Controllers\ServiceRecordPdfController;
+use App\Http\Controllers\SessionController;
 use App\Http\Controllers\SuperAdmin\UserController as SuperAdminUserController;
 use App\Http\Controllers\UserProfileController;
 use App\Http\Controllers\WesController;
@@ -42,8 +43,9 @@ use Inertia\Inertia;
 use Laravel\Fortify\Features;
 
 // Public on purpose: the security-code picture is needed on the login and sign-up pages, before anyone is logged in.
-// Every request issues a new answer, so it is limited to 30 a minute per address (which also limits guessing).
-Route::get('/captcha', CaptchaController::class)->middleware('throttle:30,1')->name('captcha');
+// Every request issues a new answer, so it is limited to 120 a minute per address (which also limits guessing). It is
+// per address and the office may share one, so the number leaves room for many people opening the login page at once.
+Route::get('/captcha', CaptchaController::class)->middleware('throttle:120,1')->name('captcha');
 
 Route::get('/', function () {
     return Inertia::render('welcome', [
@@ -70,7 +72,7 @@ Route::middleware(['auth', 'verified', 'role:superadmin'])
         Route::post('/users/{user}/role', [SuperAdminUserController::class, 'assignRole'])->name('users.role');
         Route::post('/users/{user}/toggle-approval', [SuperAdminUserController::class, 'toggleApproval'])->name('users.toggle-approval');
         Route::delete('/users/{user}', [SuperAdminUserController::class, 'destroy'])->name('users.destroy');
-});
+    });
 
 // Only HR staff can access
 Route::middleware(['auth', 'verified', 'role:admin'])
@@ -86,7 +88,7 @@ Route::middleware(['auth', 'verified', 'role:admin'])
         Route::get('/employees/{user}/profile', [EmployeeController::class, 'show'])->name('employees.profile');
 
         // ARTA ID Routes
-        Route::get('/arta-id/preview/{userToken}',  [ArtaIdController::class, 'preview'])->name('arta-id.preview');
+        Route::get('/arta-id/preview/{userToken}', [ArtaIdController::class, 'preview'])->name('arta-id.preview');
         Route::get('/arta-id/download/{userToken}', [ArtaIdController::class, 'download'])->name('arta-id.download');
     });
 
@@ -194,28 +196,28 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
     // Profile page
-    Route::get('/profile',                       [UserProfileController::class, 'show'])->name('profile.show');
-    Route::get('/profile/{id}',                  [UserProfileController::class, 'show'])->name('profile.show.user');
-    Route::post('/profile/photo',                [UserProfileController::class, 'uploadPhoto'])->name('profile.photo');
-    Route::post('/profile/personal',             [UserProfileController::class, 'updatePersonal'])->name('profile.personal');
-    Route::post('/profile/{id}/personal',        [UserProfileController::class, 'updatePersonalFor'])->name('profile.personal.for');
-    Route::post('/profile/{id}/company',         [UserProfileController::class, 'updateCompany'])->name('profile.company');
-    Route::post('/profile/{userId}/degree',      [UserProfileController::class, 'storeDegree'])->name('profile.degree.store');
-    Route::post('/profile/degree/{id}',          [UserProfileController::class, 'updateDegree'])->name('profile.degree.update');
-    Route::post('/profile/{userId}/program',     [UserProfileController::class, 'storeGraduateStudy'])->name('profile.program.store');
-    Route::post('/profile/program/{id}',         [UserProfileController::class, 'updateGraduateStudy'])->name('profile.program.update');
+    Route::get('/profile', [UserProfileController::class, 'show'])->name('profile.show');
+    Route::get('/profile/{id}', [UserProfileController::class, 'show'])->name('profile.show.user');
+    Route::post('/profile/photo', [UserProfileController::class, 'uploadPhoto'])->name('profile.photo');
+    Route::post('/profile/personal', [UserProfileController::class, 'updatePersonal'])->name('profile.personal');
+    Route::post('/profile/{id}/personal', [UserProfileController::class, 'updatePersonalFor'])->name('profile.personal.for');
+    Route::post('/profile/{id}/company', [UserProfileController::class, 'updateCompany'])->name('profile.company');
+    Route::post('/profile/{userId}/degree', [UserProfileController::class, 'storeDegree'])->name('profile.degree.store');
+    Route::post('/profile/degree/{id}', [UserProfileController::class, 'updateDegree'])->name('profile.degree.update');
+    Route::post('/profile/{userId}/program', [UserProfileController::class, 'storeGraduateStudy'])->name('profile.program.store');
+    Route::post('/profile/program/{id}', [UserProfileController::class, 'updateGraduateStudy'])->name('profile.program.update');
     Route::post('/profile/{userId}/eligibility', [UserProfileController::class, 'storeEligibility'])->name('profile.eligibility.store');
-    Route::post('/profile/eligibility/{id}',     [UserProfileController::class, 'updateEligibility'])->name('profile.eligibility.update');
-    
+    Route::post('/profile/eligibility/{id}', [UserProfileController::class, 'updateEligibility'])->name('profile.eligibility.update');
+
     // Notification Routes
-    Route::get('/notifications',                 [NotificationController::class, 'index'])->name('notifications.index');
-    Route::post('/notifications/read-all',       [NotificationController::class, 'markAllAsRead'])->name('notifications.read-all');
-    Route::post('/notifications/{id}/read',      [NotificationController::class, 'markAsRead'])->name('notifications.read');
+    Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('/notifications/read-all', [NotificationController::class, 'markAllAsRead'])->name('notifications.read-all');
+    Route::post('/notifications/{id}/read', [NotificationController::class, 'markAsRead'])->name('notifications.read');
 
     // Announcement Routes
-    Route::post('/announcements',                   [AnnouncementController::class, 'store'])->name('announcements.store');
-    Route::put('/announcements/{announcement}',     [AnnouncementController::class, 'update'])->name('announcements.update');
-    Route::delete('/announcements/{announcement}',  [AnnouncementController::class, 'destroy'])->name('announcements.destroy');
+    Route::post('/announcements', [AnnouncementController::class, 'store'])->name('announcements.store');
+    Route::put('/announcements/{announcement}', [AnnouncementController::class, 'update'])->name('announcements.update');
+    Route::delete('/announcements/{announcement}', [AnnouncementController::class, 'destroy'])->name('announcements.destroy');
 
     if (app()->environment('local')) {
         Route::get('/pds/html-preview/{userId?}', [PdsPdfController::class, 'htmlPreview'])
@@ -224,6 +226,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/service-records/html-preview/{userId?}', function (?int $userId = null) {
             $authUser = Auth::user();
             $targetId = $userId ?? $authUser->id;
+
+            // Local computers can hold real records too: only the owner or HR.
+            abort_unless($targetId === $authUser->id || $authUser->hasAnyRole(['admin', 'superadmin']), 403);
 
             $user = \App\Models\User::findOrFail($targetId);
 
@@ -244,7 +249,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     }
 
     // PDS Routes
-    Route::get('/pds/preview/{userToken?}',  [PdsPdfController::class, 'preview'])->name('pds.preview');
+    Route::get('/pds/preview/{userToken?}', [PdsPdfController::class, 'preview'])->name('pds.preview');
     Route::get('/pds/download/{userToken?}', [PdsPdfController::class, 'download'])->name('pds.download');
     Route::get('/pds', [PdsController::class, 'index'])->name('pds.index');
     // Must stay above /pds/{userId}, which would otherwise take "file" as a user id.
@@ -253,24 +258,24 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/pds/save/{section}', [PdsController::class, 'saveSection'])->name('pds.save');
 
     // PDS Work Experience Sheet Section
-    Route::get('/pds/wes/preview/{userToken?}',  [WesController::class, 'preview'])->name('pds.wes.preview');
+    Route::get('/pds/wes/preview/{userToken?}', [WesController::class, 'preview'])->name('pds.wes.preview');
     Route::get('/pds/wes/download/{userToken?}', [WesController::class, 'download'])->name('pds.wes.download');
 
     // Service Record PDF (AFD-HRMS-012-0)
-    Route::get('/service-records/pdf/preview/{userToken?}',  [ServiceRecordPdfController::class, 'preview'])->name('service-records.pdf.preview');
+    Route::get('/service-records/pdf/preview/{userToken?}', [ServiceRecordPdfController::class, 'preview'])->name('service-records.pdf.preview');
     Route::get('/service-records/pdf/download/{userToken?}', [ServiceRecordPdfController::class, 'download'])->name('service-records.pdf.download');
 
     // Location Routes
     Route::prefix('api/locations')->group(function () {
-        Route::get('/provinces',           [LocationController::class, 'provinces']);
+        Route::get('/provinces', [LocationController::class, 'provinces']);
         Route::get('/cities/{provinceId}', [LocationController::class, 'cities']);
-        Route::get('/barangays/{cityId}',  [LocationController::class, 'barangays']);
+        Route::get('/barangays/{cityId}', [LocationController::class, 'barangays']);
     });
 
     Route::get('/api/eligibilities', function () {
-    return response()->json(
-        \DB::table('eligibilities')->orderBy('title')->get(['id', 'title', 'abbreviation'])
-    );
+        return response()->json(
+            \DB::table('eligibilities')->orderBy('title')->get(['id', 'title', 'abbreviation'])
+        );
 
     });
     // Leave Routes
@@ -298,42 +303,45 @@ Route::middleware(['auth', 'verified'])->group(function () {
 // Email Verification (OTP-based)
 Route::get('/email/verify', function () {
     $user = auth()->user();
+
     return inertia('auth/verify-email', [
-        'email'      => $user?->email,
+        'email' => $user?->email,
         'first_name' => $user?->first_name,
     ]);
 })->middleware('auth')->name('verification.notice');
 
+// The "Verify my email" button in the code email. `signed` refuses a changed or expired address.
 Route::get('/email/verify/{id}/{hash}', function (Request $request, string $id, string $hash) {
     $user = User::findOrFail($id);
 
     if (! hash_equals(sha1($user->getEmailForVerification()), $hash)) {
         abort(403, 'Invalid verification link.');
     }
-    if (! $request->hasValidSignature()) {
-        abort(403, 'Verification link has expired or is invalid.');
-    }
-    if (! $user->hasVerifiedEmail()) {
-        $user->markEmailAsVerified();
-        event(new \Illuminate\Auth\Events\Verified($user));
-         \App\Events\NewUserRegistered::dispatch($user);
-    }
+
+    $user->confirmEmail();
 
     Auth::logout();
     $request->session()->invalidate();
     $request->session()->regenerateToken();
 
-    return redirect('/pending-approval');
-})->middleware(['signed'])->name('verification.verify');
+    return $user->is_approved
+        ? redirect()->route('login')->with('status', 'Your email is verified. You can log in.')
+        : redirect('/pending-approval');
+})->middleware(['signed', 'throttle:20,1'])->name('verification.verify');
 
 // OTP Routes
-Route::post('/otp/send',   [OtpController::class, 'send'])->middleware('auth');
+Route::post('/otp/send', [OtpController::class, 'send'])->middleware('auth');
 Route::post('/otp/verify', [OtpController::class, 'verify'])->middleware('auth');
 
+// Idle-timeout warning: the page pings keep-alive while the person is active and calls idle-logout when they are not.
+// Signed-in only; no ids and no data in either.
+Route::middleware('auth')->group(function () {
+    Route::post('/session/keep-alive', [SessionController::class, 'keepAlive'])->name('session.keep-alive');
+    Route::post('/session/idle-logout', [SessionController::class, 'idleLogout'])->name('session.idle-logout');
+});
+
 // Data Routes
-Route::get('/divisions', fn() => Division::with('sections')->get());
-Route::get('/positions', fn() => \App\Models\Position::orderBy('title')->get());
-
-
+Route::get('/divisions', fn () => Division::with('sections')->get());
+Route::get('/positions', fn () => \App\Models\Position::orderBy('title')->get());
 
 require __DIR__.'/settings.php';

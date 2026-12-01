@@ -36,6 +36,9 @@ class MemoController extends Controller
                 'id' => $memo->id,
                 'subject' => $memo->subject,
                 'memo_date' => $memo->memo_date->toDateString(),
+                // For the preview beside the list. Only the address that checks access: the stored path stays on the server.
+                'file_name' => $memo->file_name,
+                'file_url' => MemoFiles::fileOf($memo) !== null ? route('memos.file', $memo, false) : null,
             ]);
 
         return Inertia::render('Memos/Index', [

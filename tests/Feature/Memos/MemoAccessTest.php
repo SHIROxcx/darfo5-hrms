@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureAccountIsActive;
 use App\Models\Memo;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -68,7 +69,19 @@ test('the list is paginated by 15 and sends only what the list shows', function 
         ->has('memos.data', 15)
         ->where('memos.total', 18)
         ->has('memos.data.0', fn (Assert $row) => $row
-            ->hasAll(['id', 'subject', 'memo_date'])));
+            ->hasAll(['id', 'subject', 'memo_date', 'file_name', 'file_url'])));
+});
+
+test('the list gives each memo the address its preview loads, none for a memo without a file, and never the stored path', function () {
+    $employee = memoAdmin('employee');
+    $with = publishedWithFile(['memo_date' => '2026-11-20'], name: 'Circular 7.pdf');
+    Memo::factory()->published()->create(['memo_date' => '2026-11-01', 'file_path' => null, 'file_name' => null]);
+
+    $this->actingAs($employee)->get('/memos')->assertInertia(fn (Assert $page) => $page
+        ->where('memos.data.0.file_url', "/memos/{$with->id}/file")
+        ->where('memos.data.0.file_name', 'Circular 7.pdf')
+        ->where('memos.data.1.file_url', null)
+        ->missing('memos.data.0.file_path'));
 });
 
 test('the show page sends the memo and the file address', function () {
@@ -123,12 +136,23 @@ test('the employee pages show published memos to admins too, and nothing else', 
     }
 });
 
-test('an unapproved account gets 403 on the list, the page and the file', function () {
+test('an unapproved account is signed out and sent to login on the list, the page and the file', function () {
     $memo = publishedWithFile();
     $unapproved = unapprovedEmployee();
 
     foreach (['/memos', "/memos/{$memo->id}", "/memos/{$memo->id}/file"] as $url) {
-        $this->actingAs($unapproved)->get($url)->assertForbidden();
+        $this->actingAs($unapproved)->get($url)->assertRedirect(route('login'));
+        $this->assertGuest();
+    }
+});
+
+// The sign-out middleware (EnsureAccountIsActive) now answers first; the controllers keep their own check as a second lock.
+test('the memo controllers still refuse an unapproved account with 403 if the sign-out middleware is bypassed', function () {
+    $memo = publishedWithFile();
+    $unapproved = unapprovedEmployee();
+
+    foreach (['/memos', "/memos/{$memo->id}", "/memos/{$memo->id}/file"] as $url) {
+        $this->withoutMiddleware(EnsureAccountIsActive::class)->actingAs($unapproved)->get($url)->assertForbidden();
     }
 });
 

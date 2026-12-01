@@ -1,5 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 import { ArrowLeft, ExternalLink } from 'lucide-react';
+import MemoFilePreview from '@/components/memo-file-preview';
 import AppLayout from '@/layouts/app-layout';
 import { formatMemoDate } from '@/lib/memo-format';
 import { index, show } from '@/routes/memos';
@@ -50,7 +51,11 @@ export default function MemosShow({ memo, file_url }: Props) {
                         </div>
                     )}
 
-
+                    {file_url && (
+                        <div className="mt-5">
+                            <MemoFilePreview url={file_url} fileName={memo.file_name} subject={memo.subject} />
+                        </div>
+                    )}
                 </article>
             </div>
         </AppLayout>

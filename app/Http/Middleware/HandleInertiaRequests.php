@@ -51,6 +51,12 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'name' => config('app.name'),
+            // A message set by an earlier request (for example "you were signed out because you were inactive").
+            'flash' => [
+                'error' => fn () => $request->session()->get('error'),
+            ],
+            // Minutes; the idle-timeout warning counts down from it.
+            'sessionLifetime' => (int) config('session.lifetime'),
             'auth' => [
                 'user' => $user ? [
                     ...$user->toArray(),

@@ -1,17 +1,21 @@
 <?php
 
+use App\Http\Middleware\EnsureAccountIsActive;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\RequireTwoFactorForAdmins;
+use App\Http\Middleware\ThrottleAuthForms;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
-use Illuminate\Session\TokenMismatchException;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
-    ->withProviders([                                              
-            \App\Providers\BroadcastServiceProvider::class,           
-        ]) 
+    ->withProviders([
+        \App\Providers\BroadcastServiceProvider::class,
+    ])
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
         commands: __DIR__.'/../routes/console.php',
@@ -22,6 +26,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
 
         $middleware->web(append: [
+            EnsureAccountIsActive::class,
+            RequireTwoFactorForAdmins::class,
+            ThrottleAuthForms::class,
             HandleAppearance::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
@@ -34,12 +41,19 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        $exceptions->render(function (TokenMismatchException $e, $request) {
-            if ($request->expectsJson() || $request->header('X-Inertia')) {
+        // Typed as HttpException on purpose: Laravel turns an expired token (TokenMismatchException) into a 419
+        // HttpException before these callbacks run, so a callback typed with the original class is never called.
+        $exceptions->render(function (HttpException $e, Request $request) {
+            if ($e->getStatusCode() !== 419) {
+                return null;
+            }
+
+            if ($request->expectsJson()) {
                 return response()->json(['message' => 'Session expired.'], 419);
             }
 
-            return redirect()->route('login')
+            // A page or app (Inertia) form: 303 so the browser fetches the login page, which shows the message.
+            return redirect()->route('login', [], 303)
                 ->with('error', 'Your session has expired. Please log in again.');
         });
     })->create();

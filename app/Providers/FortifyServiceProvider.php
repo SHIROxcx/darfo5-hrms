@@ -130,6 +130,7 @@ class FortifyServiceProvider extends ServiceProvider
             'canRegister' => Features::enabled(Features::registration()),
             'status' => $request->session()->get('status'),
             'captchaEnabled' => Captcha::enabled(),
+            'recaptchaSiteKey' => Captcha::recaptchaSiteKey(),
         ]));
 
         Fortify::resetPasswordView(fn (Request $request) => Inertia::render('auth/reset-password', [
@@ -145,7 +146,10 @@ class FortifyServiceProvider extends ServiceProvider
             'status' => $request->session()->get('status'),
         ]));
 
-        Fortify::registerView(fn () => Inertia::render('auth/register', ['captchaEnabled' => Captcha::enabled()]));
+        Fortify::registerView(fn () => Inertia::render('auth/register', [
+            'captchaEnabled' => Captcha::enabled(),
+            'recaptchaSiteKey' => Captcha::recaptchaSiteKey(),
+        ]));
 
         Fortify::twoFactorChallengeView(fn () => Inertia::render('auth/two-factor-challenge'));
 

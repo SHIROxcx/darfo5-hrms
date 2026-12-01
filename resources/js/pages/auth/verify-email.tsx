@@ -41,7 +41,8 @@ export default function VerifyEmail() {
         }, 1000);
     };
 
-    const sendOtp = async (emailAddr: string) => {
+    // resend: only the button replaces a code that still works; opening the page does not.
+    const sendOtp = async (emailAddr: string, resend = false) => {
         if (!emailAddr) {
             setOtpError('Could not determine your email address. Please log out and register again.');
             return;
@@ -57,7 +58,7 @@ export default function VerifyEmail() {
                     'Accept': 'application/json',
                     'X-XSRF-TOKEN': getCsrf(),
                 },
-                body: JSON.stringify({ email: emailAddr }), // always send email in body
+                body: JSON.stringify({ email: emailAddr, resend }), // always send email in body
             });
 
             const text = await res.text();
@@ -244,11 +245,10 @@ export default function VerifyEmail() {
                             <button
                                 type="button"
                                 onClick={() => { 
-                                    setOtpDigits(['', '', '', '', '', '']); 
-                                    sendOtp(email); 
+                                    setOtpDigits(['', '', '', '', '', '']);
                                     setResending(true);
                                     setOtpSent(false);
-                                    sendOtp(email);
+                                    sendOtp(email, true);
                                 }}
                                 disabled={otpSending}
                                 className="text-green-600 hover:underline font-medium disabled:opacity-50 cursor-pointer"

@@ -60,10 +60,10 @@ Any route parameter that picks a record (`{id}`, `{userId}`, `{user}`, `{userTok
 ### 6. Public and throttled routes
 - [ ] A route without `auth` is public **on purpose**, and the reason is in a code comment. Current public routes: `/employee/{employeeNumber}` (QR verification), `/pending-approval`, `/divisions` and `/positions` (registration form).
 - [ ] Public pages show the minimum: name, position, office, photo. Never government IDs, contact details, birth date or salary.
-- [ ] Public routes and anything guessable have a throttle (`throttle:30,1` on the QR page). Code and password checks (login, OTP verify, 2FA) must be throttled too. `POST /otp/verify` currently has none.
+- [ ] Public routes and anything guessable have a throttle (`throttle:30,1` on the QR page). Code and password checks (login, OTP verify, 2FA) must be throttled too. `POST /otp/verify` limits tries in the controller (5 per 10 minutes).
 
 ### 7. Local-only routes
-- [ ] Debug and preview routes are inside `if (app()->environment('local'))` and still check ownership. The `/pds/html-preview` and `/service-records/html-preview` routes don't, which is a known gap.
+- [ ] Debug and preview routes are inside `if (app()->environment('local'))` and still check ownership. The `/pds/html-preview`, `/service-records/html-preview` and `/leave/html-preview` routes allow the owner or HR.
 
 ### 8. Test it
 For each new route, write a Pest feature test that proves:

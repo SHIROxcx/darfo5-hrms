@@ -3,7 +3,6 @@ import { usePage } from '@inertiajs/react';
 import { Eye, EyeOff } from 'lucide-react';
 import { useState } from 'react';
 import CaptchaField from '@/components/captcha-field';
-import InputError from '@/components/input-error';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
@@ -19,8 +18,8 @@ type Props = {
 };
 
 export default function Login({ status, canResetPassword, canRegister, captchaEnabled }: Props) {
-    const { props } = usePage();
-    const sessionError = (props.flash as any)?.error;
+    // A message set by an earlier request: session expired, signed out for inactivity, access ended.
+    const { flash } = usePage<{ flash: { error: string | null } }>().props;
 
     const { data, setData } = useForm({
         email: '',
@@ -29,12 +28,6 @@ export default function Login({ status, canResetPassword, canRegister, captchaEn
     });
 
     const [showPassword, setShowPassword] = useState(false);
-
-    {sessionError && (
-        <div className="mb-4 text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-4 py-3">
-            {sessionError}
-        </div>
-    )}
 
     return (
         // Full-screen layout with background image
@@ -84,6 +77,12 @@ export default function Login({ status, canResetPassword, canRegister, captchaEn
                     {status && (
                         <div className="mb-4 text-center text-sm font-medium text-green-600">
                             {status}
+                        </div>
+                    )}
+
+                    {flash.error && (
+                        <div role="alert" className="mb-5 bg-red-50 border border-red-300 rounded-xl px-4 py-3 text-sm text-red-500">
+                            {flash.error}
                         </div>
                     )}
 

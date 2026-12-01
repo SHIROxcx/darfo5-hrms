@@ -2,6 +2,7 @@ import { Head, Link, router } from '@inertiajs/react';
 import { ArrowLeft, ExternalLink, Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import Swal from 'sweetalert2';
+import MemoFilePreview from '@/components/memo-file-preview';
 import AppLayout from '@/layouts/app-layout';
 import { formatMemoDate, formatMemoDateTime } from '@/lib/memo-format';
 import { MEMO_MAX } from '@/lib/memo-limits';
@@ -185,6 +186,11 @@ export default function MemosShow({ memo, events, can }: Props) {
                                 <dd className="break-all text-gray-800">{memo.file_name ?? <span className="italic text-gray-400">None yet</span>}</dd>
                             </dl>
 
+                            {memo.has_file && (
+                                <div className="mt-5">
+                                    <MemoFilePreview url={file(memo.id).url} fileName={memo.file_name} subject={memo.subject} />
+                                </div>
+                            )}
                         </section>
 
                     </div>

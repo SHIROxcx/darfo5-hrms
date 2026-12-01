@@ -1,8 +1,9 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import { Eye, EyeOff, Check, ChevronRight, ChevronLeft, TriangleAlert } from 'lucide-react';
 import type { FormEventHandler} from 'react';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import CaptchaField from '@/components/captcha-field';
+import { Combobox } from '@/components/combobox';
 import LimitedInput from '@/components/limited-input';
 import { Spinner } from '@/components/ui/spinner';
 import { EMPLOYMENT_TYPE_OPTIONS, employmentTypeLabel } from '@/lib/employment-type';
@@ -27,6 +28,7 @@ interface FormData {
     password: string;
     password_confirmation: string;
     captcha: string;
+    hris_hp: string; // the captcha's hidden trap box
 }
 
 // Step Indicator
@@ -35,7 +37,7 @@ const STEPS = ['Terms & Conditions', 'Account Information', 'Review & Submit'];
 // Longest text each box takes. The names, mobile number and employee number use the PDS limits (they are copied into
 // the PDS); the server (App\Actions\Fortify\CreateNewUser) enforces the same numbers.
 const EMAIL_MAX = 255;
-const WORK_MAX = 255; // agency, division, section and position
+const LIST_EMPTY = 'No match. If the list is empty, reload the page.';
 const PASSWORD_MIN = 12; // the project's shared password rule on the real site
 const PASSWORD_MAX = 64;
 // A "special character" is punctuation, a symbol or a space (what the server's `symbols()` rule counts), not just any non-ASCII letter.
@@ -153,16 +155,6 @@ function ReviewRow({ label, value }: { label: string; value: string }) {
     );
 }
 
-// Spinner
-function Spin() {
-    return (
-        <svg className="h-4 w-4 animate-spin text-green-600" viewBox="0 0 24 24" fill="none">
-            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
-        </svg>
-    );
-}
-
 // Types
 interface DivisionData {
     id: number;
@@ -183,30 +175,12 @@ export default function Register({ captchaEnabled }: { captchaEnabled: boolean }
     const [loadingDivs, setLoadingDivs] = useState(true);
     const [loadingPos,  setLoadingPos]  = useState(true);
 
-    // Division
-    const [divSearch, setDivSearch] = useState('');
-    const [divOpen,   setDivOpen]   = useState(false);
-    const [divStyle,  setDivStyle]  = useState<React.CSSProperties>({});
-    const divRef = useRef<HTMLInputElement>(null);
-
-    // Section
-    const [secSearch, setSecSearch] = useState('');
-    const [secOpen,   setSecOpen]   = useState(false);
-    const [secStyle,  setSecStyle]  = useState<React.CSSProperties>({});
-    const secRef = useRef<HTMLInputElement>(null);
-
-    // Position
-    const [posSearch, setPosSearch] = useState('');
-    const [posOpen,   setPosOpen]   = useState(false);
-    const [posStyle,  setPosStyle]  = useState<React.CSSProperties>({});
-    const posRef = useRef<HTMLInputElement>(null);
-
     const { data, setData, post, processing, errors, reset, setError } = useForm<FormData>({
         first_name: '', middle_name: '', last_name: '', name_ext: '',
         agency: 'Department of Agriculture Regional Field Office 5',
         division: '', section_unit: '', position: '', salary_grade: 0,
         employment_type: '', employee_number: '', email: '', mobile_number: '',
-        password: '', password_confirmation: '', captcha: '',
+        password: '', password_confirmation: '', captcha: '', hris_hp: '',
     });
 
     // Jump back to step 2 on server errors, unless the only one is the security code: that box is on step 3, so stay there.
@@ -233,62 +207,20 @@ export default function Register({ captchaEnabled }: { captchaEnabled: boolean }
     // Derived: sections for the selected division
     const currentSections = divisions.find(d => d.name === data.division)?.sections ?? [];
 
-    // Filtered lists
-    const filteredDivisions = divSearch.length < 1
-        ? divisions
-        : divisions.filter(d => d.name.toLowerCase().includes(divSearch.toLowerCase()));
-
-    const filteredSections = secSearch.length < 1
-        ? currentSections
-        : currentSections.filter(s => s.name.toLowerCase().includes(secSearch.toLowerCase()));
-
-    const filteredPositions = posSearch.length < 1
-        ? positions
-        : positions.filter(p => p.title.toLowerCase().includes(posSearch.toLowerCase()));
-
-    // Open helpers (fixed positioning)
-    function openDiv() {
-        if (divRef.current) {
-            const r = divRef.current.getBoundingClientRect();
-            setDivStyle({ position: 'fixed', top: r.bottom + 4, left: r.left, width: r.width, zIndex: 9999 });
-        }
-        setDivOpen(true);
-    }
-    function openSec() {
-        if (secRef.current) {
-            const r = secRef.current.getBoundingClientRect();
-            setSecStyle({ position: 'fixed', top: r.bottom + 4, left: r.left, width: r.width, zIndex: 9999 });
-        }
-        setSecOpen(true);
-    }
-    function openPos() {
-        if (posRef.current) {
-            const r = posRef.current.getBoundingClientRect();
-            setPosStyle({ position: 'fixed', top: r.bottom + 4, left: r.left, width: r.width, zIndex: 9999 });
-        }
-        setPosOpen(true);
-    }
-
-    // Select helpers
-    function selectDivision(d: DivisionData) {
-        setData('division', d.name);
+    // A new division empties the section: the old one belongs to another division.
+    function selectDivision(name: string) {
+        setData('division', name);
         setData('section_unit', '');
-        setDivSearch(d.name);
-        setSecSearch('');
-        setDivOpen(false);
         clearError('division');
     }
-    function selectSection(s: { id: number; name: string }) {
-        setData('section_unit', s.name);
-        setSecSearch(s.name);
-        setSecOpen(false);
+    function selectSection(name: string) {
+        setData('section_unit', name);
         clearError('section_unit');
     }
-    function selectPosition(p: { title: string; salary_grade: number }) {
-        setData('position', p.title);
-        setData('salary_grade', p.salary_grade);
-        setPosSearch(p.title);
-        setPosOpen(false);
+    // The salary grade comes with the position picked from the list.
+    function selectPosition(title: string) {
+        setData('position', title);
+        setData('salary_grade', positions.find(p => p.title === title)?.salary_grade ?? 0);
         clearError('position');
     }
 
@@ -345,7 +277,7 @@ export default function Register({ captchaEnabled }: { captchaEnabled: boolean }
     const submit: FormEventHandler = (e) => {
         e.preventDefault();
         if (captchaEnabled && !data.captcha.trim()) {
-            setError('captcha', 'Type the security code shown in the picture.');
+            setError('captcha', 'Complete the security check above.');
             return;
         }
         post('/register', {
@@ -361,6 +293,10 @@ export default function Register({ captchaEnabled }: { captchaEnabled: boolean }
 
     const fullName = [data.first_name, data.middle_name, data.last_name, data.name_ext]
         .filter(Boolean).join(' ');
+
+    // The searchable pickers look like the text boxes around them.
+    const pickerCls = (hasError?: string) =>
+        `h-auto w-full px-3 py-2 text-sm bg-white ${hasError ? 'border-red-400' : 'border-gray-300'}`;
 
     const inputCls = (hasError?: string) =>
         `w-full px-3 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-green-500 bg-white
@@ -473,113 +409,40 @@ export default function Register({ captchaEnabled }: { captchaEnabled: boolean }
                                         </select>
                                     </Field>
 
-                                    {/* Division — searchable */}
+                                    {/* Division */}
                                     <Field label="Division" required error={formErrors.division || errors.division}>
-                                        <div className="relative">
-                                            {loadingDivs && (
-                                                <div className="absolute inset-y-0 right-3 flex items-center pointer-events-none">
-                                                    <Spin />
-                                                </div>
-                                            )}
-                                            <input ref={divRef} maxLength={WORK_MAX} value={divSearch} disabled={loadingDivs}
-                                                onChange={e => {
-                                                    setDivSearch(e.target.value);
-                                                    setData('division', e.target.value);
-                                                    setData('section_unit', '');
-                                                    setSecSearch('');
-                                                    openDiv();
-                                                    clearError('division');
-                                                }}
-                                                onFocus={openDiv}
-                                                placeholder={loadingDivs ? 'Loading divisions...' : 'Search division'}
-                                                className={`${inputCls(formErrors.division)} ${loadingDivs ? 'text-gray-400' : ''}`}
-                                                autoComplete="off" />
-                                            {divOpen && <div className="fixed inset-0" style={{ zIndex: 9998 }} onMouseDown={() => setDivOpen(false)} />}
-                                            {divOpen && filteredDivisions.length > 0 && (
-                                                <ul style={divStyle} className="max-h-56 overflow-auto rounded-lg border border-gray-200 bg-white shadow-xl text-sm">
-                                                    {filteredDivisions.map(d => (
-                                                        <li key={d.id} onMouseDown={() => selectDivision(d)}
-                                                            className="cursor-pointer px-3 py-2 text-gray-800 hover:bg-green-50">
-                                                            {d.name}
-                                                        </li>
-                                                    ))}
-                                                </ul>
-                                            )}
-                                        </div>
+                                        <Combobox
+                                            ariaLabel="Division" allLabel={null} clearable disabled={loadingDivs}
+                                            invalid={!!(formErrors.division || errors.division)} className={pickerCls(formErrors.division || errors.division)}
+                                            value={data.division} onChange={selectDivision}
+                                            options={divisions.map(d => ({ value: d.name, label: d.name }))}
+                                            placeholder={loadingDivs ? 'Loading divisions...' : 'Select division'}
+                                            searchPlaceholder="Search division..." emptyText={LIST_EMPTY}
+                                        />
                                     </Field>
 
-                                    {/* Section*/}
+                                    {/* Section */}
                                     <Field label="Section / Unit" required error={formErrors.section_unit || errors.section_unit}>
-                                        <div className="relative">
-                                            {loadingDivs && (
-                                                <div className="absolute inset-y-0 right-3 flex items-center pointer-events-none">
-                                                    <Spin />
-                                                </div>
-                                            )}
-                                            <input ref={secRef} maxLength={WORK_MAX} value={secSearch}
-                                                disabled={loadingDivs || !data.division}
-                                                onChange={e => {
-                                                    setSecSearch(e.target.value);
-                                                    setData('section_unit', e.target.value);
-                                                    openSec();
-                                                    clearError('section_unit');
-                                                }}
-                                                onFocus={openSec}
-                                                placeholder={
-                                                    loadingDivs    ? 'Loading...' :
-                                                    !data.division ? 'Select a division first' :
-                                                    'Search section / unit...'
-                                                }
-                                                className={`${inputCls(formErrors.section_unit)} ${loadingDivs || !data.division ? 'bg-gray-100 text-gray-400 cursor-not-allowed' : ''}`}
-                                                autoComplete="off" />
-                                            {secOpen && <div className="fixed inset-0" style={{ zIndex: 9998 }} onMouseDown={() => setSecOpen(false)} />}
-                                            {secOpen && filteredSections.length > 0 && (
-                                                <ul style={secStyle} className="max-h-56 overflow-auto rounded-lg border border-gray-200 bg-white shadow-xl text-sm">
-                                                    {filteredSections.map(s => (
-                                                        <li key={s.id} onMouseDown={() => selectSection(s)}
-                                                            className="cursor-pointer px-3 py-2 text-gray-800 hover:bg-green-50">
-                                                            {s.name}
-                                                        </li>
-                                                    ))}
-                                                </ul>
-                                            )}
-                                        </div>
+                                        <Combobox
+                                            ariaLabel="Section / Unit" allLabel={null} clearable disabled={loadingDivs || !data.division}
+                                            invalid={!!(formErrors.section_unit || errors.section_unit)} className={pickerCls(formErrors.section_unit || errors.section_unit)}
+                                            value={data.section_unit} onChange={selectSection}
+                                            options={currentSections.map(s => ({ value: s.name, label: s.name }))}
+                                            placeholder={data.division ? 'Select section / unit' : 'Select a division first'}
+                                            searchPlaceholder="Search section / unit..." emptyText={LIST_EMPTY}
+                                        />
                                     </Field>
 
-                                    {/* Position — searchable */}
+                                    {/* Position */}
                                     <Field label="Position" required error={formErrors.position || errors.position}>
-                                        <div className="relative">
-                                            {loadingPos && (
-                                                <div className="absolute inset-y-0 right-3 flex items-center pointer-events-none">
-                                                    <Spin />
-                                                </div>
-                                            )}
-                                            <input ref={posRef} maxLength={WORK_MAX} value={posSearch} disabled={loadingPos}
-                                                onChange={e => {
-                                                    setPosSearch(e.target.value);
-                                                    setData('position', e.target.value);
-                                                    // Typing after picking from the list: the picked position's grade no longer applies.
-                                                    setData('salary_grade', 0);
-                                                    openPos();
-                                                    clearError('position');
-                                                }}
-                                                onFocus={openPos}
-                                                placeholder={loadingPos ? 'Loading positions...' : 'Search position'}
-                                                className={`${inputCls(formErrors.position)} ${loadingPos ? 'text-gray-400' : ''}`}
-                                                autoComplete="off" />
-                                            {posOpen && <div className="fixed inset-0" style={{ zIndex: 9998 }} onMouseDown={() => setPosOpen(false)} />}
-                                            {posOpen && filteredPositions.length > 0 && (
-                                                <ul style={posStyle} className="max-h-56 overflow-auto rounded-lg border border-gray-200 bg-white shadow-xl text-sm">
-                                                    {filteredPositions.map(p => (
-                                                        <li key={p.id} onMouseDown={() => selectPosition(p)}
-                                                            className="flex cursor-pointer items-center justify-between px-3 py-2 hover:bg-green-50">
-                                                            <span className="text-gray-800">{p.title}</span>
-                                                            <span className="ml-3 shrink-0 text-xs text-gray-400">SG {p.salary_grade}</span>
-                                                        </li>
-                                                    ))}
-                                                </ul>
-                                            )}
-                                        </div>
+                                        <Combobox
+                                            ariaLabel="Position" allLabel={null} clearable disabled={loadingPos}
+                                            invalid={!!(formErrors.position || errors.position)} className={pickerCls(formErrors.position || errors.position)}
+                                            value={data.position} onChange={selectPosition}
+                                            options={positions.map(p => ({ value: p.title, label: p.title, hint: `SG ${p.salary_grade}` }))}
+                                            placeholder={loadingPos ? 'Loading positions...' : 'Select position'}
+                                            searchPlaceholder="Search position..." emptyText={LIST_EMPTY}
+                                        />
                                     </Field>
                                 </div>
 
@@ -713,6 +576,8 @@ export default function Register({ captchaEnabled }: { captchaEnabled: boolean }
                                     <CaptchaField
                                         value={data.captcha}
                                         onChange={v => setData('captcha', v)}
+                                        trap={data.hris_hp}
+                                        onTrapChange={v => setData('hris_hp', v)}
                                         error={errors.captcha}
                                         processing={processing}
                                     />

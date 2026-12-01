@@ -95,8 +95,9 @@ class UserController extends Controller
             'access_revoked_at' => $willApprove ? null : now(),
         ]);
 
-        if (! $user->is_approved) {
-            // Revoked — drop any active session immediately.
+        // A revoked HR account loses its session here: EnsureAccountIsActive never checks HR accounts. A revoked
+        // employee keeps theirs, so that middleware can sign them out on their next request and say why.
+        if (! $user->is_approved && $user->hasRole('admin')) {
             DB::table('sessions')->where('user_id', $user->id)->delete();
         }
 

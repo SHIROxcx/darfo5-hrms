@@ -2,6 +2,8 @@
 
 use App\Models\User;
 use App\Support\Captcha;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Permission\Models\Role;
 
@@ -77,8 +79,8 @@ test('without the image library the answer is drawn as an SVG instead, so login 
         ->and($drawn['body'])->toContain('<svg')->toContain('</svg>');
 });
 
-test('the image address is limited to 30 a minute and does not exist when the captcha is switched off', function () {
-    foreach (range(1, 30) as $i) {
+test('the image address is limited to 120 a minute and does not exist when the captcha is switched off', function () {
+    foreach (range(1, 120) as $i) {
         $this->get(route('captcha'))->assertOk();
     }
     $this->get(route('captcha'))->assertStatus(429);
@@ -115,6 +117,54 @@ test('an answer after the time limit, with no image asked for, or in the wrong s
     foreach ([null, '', '   ', ['K7M2Q'], 12345] as $odd) {
         $this->withSession(captchaSession('K7M2Q'));
         expect(Captcha::check($odd))->toBeFalse();
+    }
+});
+
+// ---- against bots ----
+
+test('a right answer that arrives faster than a person can type is refused, and a normal one passes', function () {
+    $code = Captcha::issue();
+    expect(Captcha::check($code))->toBeFalse();
+
+    $code = Captcha::issue();
+    $this->travel(2)->seconds();
+    expect(Captcha::check($code))->toBeTrue();
+});
+
+test('a filled trap box, which only a bot sees, refuses login and sign-up even with the right code', function () {
+    loginUser();
+
+    $this->withSession(captchaSession())->post(route('login.store'), loginInput(['hris_hp' => 'http://spam.example']))
+        ->assertSessionHasErrors('captcha');
+    $this->assertGuest();
+
+    $this->withSession(captchaSession())->post(route('register.store'), signUpInput(['hris_hp' => 'x']))
+        ->assertSessionHasErrors('captcha');
+    expect(User::where('email', 'maria.new@example.com')->exists())->toBeFalse();
+});
+
+/** How many pixels in these columns are dark (the brightness a script would keep as "ink"). */
+function captchaDarkPixels(GdImage $image, array $columns): int
+{
+    $dark = 0;
+    foreach ($columns as $x) {
+        for ($y = 0; $y < imagesy($image); $y++) {
+            $rgb = imagecolorat($image, $x, $y);
+            $dark += ((($rgb >> 16) & 255) + (($rgb >> 8) & 255) + ($rgb & 255)) / 3 < 95 ? 1 : 0;
+        }
+    }
+
+    return $dark;
+}
+
+test('the lines are as dark as the letters, so a brightness filter cannot wipe them away', function () {
+    foreach (range(1, 10) as $try) {
+        $image = imagecreatefromstring(Captcha::render('K7M2Q')['body']);
+        $width = imagesx($image);
+
+        // The letters keep away from both edges, so anything dark there is noise drawn in the letters' own colours.
+        expect(captchaDarkPixels($image, range(0, 2)))->toBeGreaterThan(0)
+            ->and(captchaDarkPixels($image, range($width - 3, $width - 1)))->toBeGreaterThan(0);
     }
 });
 
@@ -183,6 +233,84 @@ test('the captcha is checked first when creating an account, so "this email is r
     $this->post(route('register.store'), signUpInput(['email' => 'maria@example.com', 'captcha' => '']))
         ->assertSessionHasErrors('captcha')
         ->assertSessionDoesntHaveErrors('email');
+});
+
+// ---- Google reCAPTCHA (CAPTCHA_DRIVER=recaptcha) ----
+
+function useRecaptcha(): void
+{
+    config([
+        'captcha.driver' => 'recaptcha',
+        'captcha.recaptcha.site_key' => 'test-site-key',
+        'captcha.recaptcha.secret_key' => 'test-secret-key',
+    ]);
+}
+
+test('with reCAPTCHA, login passes when Google says the answer is genuine, asking once with the secret key', function () {
+    useRecaptcha();
+    loginUser();
+    Http::fake(['www.google.com/recaptcha/api/siteverify' => Http::response(['success' => true])]);
+
+    $this->post(route('login.store'), loginInput(['captcha' => 'token-from-the-box']))->assertSessionHasNoErrors();
+
+    $this->assertAuthenticated();
+    Http::assertSentCount(1);
+    Http::assertSent(fn ($request) => $request['secret'] === 'test-secret-key' && $request['response'] === 'token-from-the-box');
+});
+
+test('with reCAPTCHA, login and sign-up are refused when Google says no or cannot be reached', function (string $case) {
+    useRecaptcha();
+    loginUser();
+    Http::fake(['www.google.com/*' => $case === 'says-no'
+        ? Http::response(['success' => false, 'error-codes' => ['invalid-input-response']])
+        : fn () => throw new ConnectionException('no internet')]);
+
+    $this->post(route('login.store'), loginInput(['captcha' => 'a-token']))->assertSessionHasErrors('captcha');
+    $this->assertGuest();
+
+    $this->post(route('register.store'), signUpInput(['captcha' => 'a-token']))->assertSessionHasErrors('captcha');
+    expect(User::where('email', 'maria.new@example.com')->exists())->toBeFalse();
+})->with(['Google says no' => ['says-no'], 'Google cannot be reached' => ['unreachable']]);
+
+test('with reCAPTCHA, an unticked box or a filled trap box is refused without asking Google', function () {
+    useRecaptcha();
+    loginUser();
+    Http::fake();
+
+    $this->post(route('login.store'), loginInput(['captcha' => '']))->assertSessionHasErrors('captcha');
+    $this->post(route('login.store'), loginInput(['captcha' => 'a-token', 'hris_hp' => 'bot']))->assertSessionHasErrors('captcha');
+
+    expect(session('errors')->first('captcha'))->toContain('not a robot');
+    Http::assertNothingSent();
+});
+
+test('with reCAPTCHA, the pages get the public site key and never the secret', function () {
+    useRecaptcha();
+
+    foreach (['login', 'register'] as $page) {
+        $this->get(route($page))
+            ->assertInertia(fn (Assert $props) => $props->where('recaptchaSiteKey', 'test-site-key')->etc())
+            ->assertDontSee('test-secret-key');
+    }
+});
+
+test('with a reCAPTCHA key missing, the picture code is used so nobody is locked out', function () {
+    useRecaptcha();
+    config(['captcha.recaptcha.secret_key' => null]);
+    loginUser();
+
+    $this->get(route('login'))->assertInertia(fn (Assert $props) => $props->where('recaptchaSiteKey', null)->etc());
+
+    $this->withSession(captchaSession())->post(route('login.store'), loginInput())->assertSessionHasNoErrors();
+    $this->assertAuthenticated();
+});
+
+// WAMP's PHP often has no list of trusted certificates, so on Windows the call must use Windows' own list.
+test('on Windows the call to Google trusts the Windows certificate list, and never switches checking off', function () {
+    $options = Captcha::googleHttpOptions();
+
+    expect($options)->not->toHaveKey('verify')
+        ->and($options['curl'][CURLOPT_SSL_OPTIONS] ?? null)->toBe(PHP_OS_FAMILY === 'Windows' ? CURLSSLOPT_NATIVE_CA : null);
 });
 
 // ---- switched off, and what the pages are told ----

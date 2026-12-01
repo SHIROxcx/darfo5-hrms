@@ -9,8 +9,10 @@
     services, brings the app back up, and smoke-tests the live URL.
 
     If any step fails the app is left in maintenance mode on purpose, so users
-    never see a half-deployed build. Fix the problem, then re-run this script
-    (or run `php artisan up`).
+    never see a half-deployed build. Fix the problem, then re-run this script.
+    Do not run `php artisan up` instead: the folder already holds the new code, so
+    that would show it with the old build or database. To go back, see "Rolling back"
+    in docs\ci-cd.md.
 
 .PARAMETER Pull
     Run `git pull --ff-only` first.
@@ -76,6 +78,10 @@ try {
     }
 
     if (-not $SkipFrontend) {
+        # The build writes resources/js/routes from the app's route list. The list cached by the last deploy knows no new
+        # route, so a release that adds pages fails to build ("Could not load .../routes/memos"). Clear it first; it is
+        # rebuilt in 'Rebuilding caches' below.
+        Invoke-Step 'Clearing old caches' { php artisan optimize:clear }
         Invoke-Step 'Installing JS dependencies' { npm ci --no-audit --no-fund }
         Invoke-Step 'Building frontend' { npm run build }
     }
@@ -94,7 +100,7 @@ try {
 }
 catch {
     Write-Host "`nDEPLOY FAILED: $($_.Exception.Message)" -ForegroundColor Red
-    Write-Host 'The app is still in maintenance mode. Fix the error, then re-run .\deploy.ps1 or run "php artisan up".' -ForegroundColor Yellow
+    Write-Host 'The app is still in maintenance mode, on purpose. Fix the error, then re-run .\deploy.ps1. To go back instead, see "Rolling back" in docs\ci-cd.md.' -ForegroundColor Yellow
     exit 1
 }
 

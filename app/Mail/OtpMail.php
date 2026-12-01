@@ -19,6 +19,7 @@ class OtpMail extends Mailable
     public function __construct(
         public string $otp,
         public string $firstName,
+        public ?string $verifyUrl = null, // the one-click "Verify my email" button, when given
     ){}
 
     /**

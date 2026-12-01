@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Auth\Events\Verified;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -102,6 +103,31 @@ class User extends Authenticatable implements MustVerifyEmail
     public function sendEmailVerificationNotification(): void
     {
         // Intentionally empty — use OTP verification instead
+    }
+
+    /**
+     * The person proved the email is theirs (typed the code or clicked the link): mark it verified, once, which tells
+     * HR about the new sign-up, and use up any codes still open.
+     */
+    public function confirmEmail(): void
+    {
+        EmailVerificationOtp::where('email', $this->email)->whereNull('used_at')->update(['used_at' => now()]);
+
+        if (! $this->hasVerifiedEmail()) {
+            $this->markEmailAsVerified();
+            event(new Verified($this));
+        }
+    }
+
+    /**
+     * HR admin and superadmin must use an authenticator app while the REQUIRE_ADMIN_2FA switch is on and they have not
+     * finished setting it up (App\Http\Middleware\RequireTwoFactorForAdmins).
+     */
+    public function mustSetUpTwoFactor(): bool
+    {
+        return config('fortify.require_two_factor_for_admins')
+            && $this->hasRole(['admin', 'superadmin'])
+            && ! $this->hasEnabledTwoFactorAuthentication();
     }
 
     public function employeeProfile(): HasOne

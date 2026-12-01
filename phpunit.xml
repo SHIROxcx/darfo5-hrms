@@ -25,6 +25,11 @@
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="BROADCAST_CONNECTION" value="null"/>
         <env name="CAPTCHA_ENABLED" value="false"/>
+        <!-- The tests choose their own check: a developer's .env with reCAPTCHA must not change them. -->
+        <env name="CAPTCHA_DRIVER" value="picture"/>
+        <env name="RECAPTCHA_SITE_KEY" value=""/>
+        <env name="RECAPTCHA_SECRET_KEY" value=""/>
+        <env name="REQUIRE_ADMIN_2FA" value="false"/>
         <env name="MAIL_ALWAYS_TO" value=""/>
         <env name="CACHE_STORE" value="array"/>
         <env name="DB_CONNECTION" value="sqlite"/>

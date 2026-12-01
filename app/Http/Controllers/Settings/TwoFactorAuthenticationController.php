@@ -32,6 +32,8 @@ class TwoFactorAuthenticationController extends Controller implements HasMiddlew
         return Inertia::render('settings/two-factor', [
             'twoFactorEnabled' => $request->user()->hasEnabledTwoFactorAuthentication(),
             'requiresConfirmation' => Features::optionEnabled(Features::twoFactorAuthentication(), 'confirm'),
+            // True for an HR admin or superadmin who must finish setting it up before using anything else.
+            'twoFactorRequired' => $request->user()->mustSetUpTwoFactor(),
         ]);
     }
 }
