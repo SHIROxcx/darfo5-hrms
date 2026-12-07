@@ -5,6 +5,7 @@ import Swal from 'sweetalert2';
 import { Check, X, UserCheck, Clock, Bell, Megaphone } from 'lucide-react';
 import { StatusDot } from '@/components/status-dot';
 import { employmentTypeLabel } from '@/lib/employment-type';
+import { readAll } from '@/routes/notifications';
 import type { AppNotification, PendingUser, AnnouncementNotifData } from '@/types/notification';
 
 // Helpers
@@ -391,6 +392,22 @@ export function NotificationDrawer({ open, onClose, onUnreadChange }: Props) {
         }
     }
 
+    // Pending registrations stay counted: they need Approve or Decline, not "read".
+    function markAllAsRead() {
+        const ids = new Set(allUnread.map(n => n.id));
+        const setReadAt = (readAt: string | null) =>
+            setNotifications(prev => prev.map(n => (ids.has(n.id) ? { ...n, read_at: readAt } : n)));
+
+        setReadAt(new Date().toISOString());
+        onUnreadChange?.(pendingUsers.length);
+
+        axios.post(readAll.url()).catch(() => {
+            setReadAt(null);
+            onUnreadChange?.(ids.size + pendingUsers.length);
+            Toast.fire({ icon: 'error', title: 'Something went wrong.' });
+        });
+    }
+
     // Pending user actions
     function removePending(userId: number) {
         setPendingUsers(prev => prev.filter(u => u.id !== userId));
@@ -474,6 +491,16 @@ export function NotificationDrawer({ open, onClose, onUnreadChange }: Props) {
                 {/* Header */}
                 <div className="flex items-center justify-between px-5 pt-5 pb-3">
                     <h2 className="text-xl font-bold text-green-800">Notifications</h2>
+                    {/* Not tied to unreadCount: only the newest 20 are loaded, older ones may still be unread. */}
+                    {!loading && notifications.length > 0 && (
+                        <button
+                            type="button"
+                            onClick={markAllAsRead}
+                            className="ml-auto mr-2 min-h-8 cursor-pointer whitespace-nowrap text-xs font-semibold text-green-700 hover:underline"
+                        >
+                            Mark all as read
+                        </button>
+                    )}
                     <button onClick={onClose} className="cursor-pointer rounded-full p-1.5 text-gray-400 transition hover:bg-gray-100 hover:text-gray-700">
                         <X className="h-5 w-5" />
                     </button>

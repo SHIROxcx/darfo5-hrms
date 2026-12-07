@@ -482,18 +482,19 @@ export default function EmployeeLeaveIndex({ requests, credits, leaveTypes, stat
                                                     )}
                                                 </div>
 
-                                                {/* Actions — only pending */}
+                                                {/* Actions — only pending. Always visible on touch screens (no hover to
+                                                    reveal them with), and a little larger there for the fingertip. */}
                                                 {req.status === 'pending' && (
-                                                    <div className="flex gap-1 shrink-0 opacity-0 group-hover:opacity-100 transition">
+                                                    <div className="flex shrink-0 gap-1 transition md:opacity-0 md:group-hover:opacity-100">
                                                         <button onClick={() => openEdit(req)}
-                                                            className="p-1.5 rounded-lg bg-green-50 border border-green-200 text-green-600 hover:bg-green-100 transition"
-                                                            title="Edit">
-                                                            <Edit2 className="h-3.5 w-3.5" />
+                                                            className="rounded-lg border border-green-200 bg-green-50 p-2 text-green-600 transition hover:bg-green-100 md:p-1.5"
+                                                            aria-label="Edit request">
+                                                            <Edit2 className="h-4 w-4 md:h-3.5 md:w-3.5" />
                                                         </button>
                                                         <button onClick={() => handleCancel(req)}
-                                                            className="p-1.5 rounded-lg bg-red-50 border border-red-200 text-red-500 hover:bg-red-100 transition"
-                                                            title="Cancel">
-                                                            <Ban className="h-3.5 w-3.5" />
+                                                            className="rounded-lg border border-red-200 bg-red-50 p-2 text-red-500 transition hover:bg-red-100 md:p-1.5"
+                                                            aria-label="Cancel request">
+                                                            <Ban className="h-4 w-4 md:h-3.5 md:w-3.5" />
                                                         </button>
                                                     </div>
                                                 )}

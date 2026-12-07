@@ -54,6 +54,9 @@ return [
 
     'url' => env('APP_URL', 'http://localhost'),
 
+    // The address inside the ID card's QR code. Set it before printing real IDs: a printed card cannot be corrected.
+    'id_qr_url' => env('ID_QR_URL') ?: env('APP_URL', 'http://localhost'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone

@@ -1,4 +1,4 @@
-import { Head, router } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import axios from 'axios';
 import {
     User as UserIcon, Users, Award, Briefcase, Download,
@@ -10,7 +10,7 @@ import {
     BriefcaseBusiness,
     ClipboardList,
 } from 'lucide-react';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import Swal from 'sweetalert2';
 import AppLayout from '@/layouts/app-layout';
 
@@ -140,7 +140,17 @@ function saveFailureMessage(e: unknown): string {
 }
 
 export default function PdsIndex({ user, pdsData }: Props) {
-    const [activeSection, setActiveSection] = useState<SectionId>('personal');
+    // Another page can open one section directly, e.g. /pds?section=references from My ID.
+    const { url } = usePage();
+    const [activeSection, setActiveSection] = useState<SectionId>(() => {
+        const requested = new URLSearchParams(url.split('?')[1] ?? '').get(
+            'section',
+        );
+
+        return SECTIONS.some((section) => section.id === requested)
+            ? (requested as SectionId)
+            : 'personal';
+    });
     const [saving, setSaving]               = useState(false);
     const [showPreview, setShowPreview]     = useState(false);
     const [showWes, setShowWes]             = useState(false);
@@ -148,6 +158,12 @@ export default function PdsIndex({ user, pdsData }: Props) {
     // ── Unsaved-changes guard ────────────────────────────────────────────────
     // Sections report their dirty state upward via the onDirtyChange prop.
     const [isDirty, setIsDirty] = useState(false);
+
+    // On a phone the section picker is a horizontal row of chips, so keep the active chip scrolled into view.
+    const activeChipRef = useRef<HTMLButtonElement>(null);
+    useEffect(() => {
+        activeChipRef.current?.scrollIntoView({ block: 'nearest', inline: 'center' });
+    }, [activeSection]);
 
     /**
      * Attempts to navigate to a different section.
@@ -307,7 +323,9 @@ export default function PdsIndex({ user, pdsData }: Props) {
                 pdsData={pdsData}
             />
 
-            <div className="flex flex-col overflow-hidden" style={{ height: 'calc(100vh - 4rem)' }}>
+            {/* dvh, not vh: on a phone the browser's own address bar is part of 100vh, which would push the
+                bottom of the form under the chrome. */}
+            <div className="flex flex-col overflow-hidden" style={{ height: 'calc(100dvh - 4rem)' }}>
 
                 {/* Header */}
                 <div className="shrink-0 bg-white border-b border-gray-200 p-4">
@@ -356,8 +374,8 @@ export default function PdsIndex({ user, pdsData }: Props) {
                 {/* ── Body ── */}
                 <div className="flex flex-1 overflow-hidden">
 
-                    {/* ── Sidebar ── */}
-                    <aside className="w-14 lg:w-68 shrink-0 bg-gray-50 border-r border-gray-200 overflow-y-auto">
+                    {/* ── Sidebar (lg and up; phones get the chip row below) ── */}
+                    <aside className="hidden w-68 shrink-0 overflow-y-auto border-r border-gray-200 bg-gray-50 lg:block">
                         <nav className="p-2 lg:p-3 space-y-0.5">
                             {SECTIONS.map((section) => {
                                 const Icon     = section.icon;
@@ -409,6 +427,39 @@ export default function PdsIndex({ user, pdsData }: Props) {
 
                     {/* ── Content ── */}
                     <div className="flex-1 flex flex-col overflow-hidden bg-white">
+                        {/* Phone section picker: labelled chips, because the lg icon rail has no room for text
+                            and a title tooltip never appears on a touch screen. */}
+                        <nav aria-label="PDS sections" className="shrink-0 border-b border-gray-200 bg-gray-50 lg:hidden">
+                            <div className="flex gap-1.5 overflow-x-auto px-3 py-2">
+                                {SECTIONS.map((section) => {
+                                    const isActive = activeSection === section.id;
+                                    const isDone   = getSectionCompletion(section.id, pdsData);
+
+                                    return (
+                                        <button
+                                            key={section.id}
+                                            ref={isActive ? activeChipRef : undefined}
+                                            onClick={() => tryNavigate(section.id)}
+                                            aria-current={isActive ? 'step' : undefined}
+                                            className={`shrink-0 cursor-pointer whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                                                isActive
+                                                    ? 'border-green-600 bg-green-600 text-white'
+                                                    : 'border-gray-300 bg-white text-gray-600'
+                                            }`}
+                                        >
+                                            {section.label}
+                                            {isDone && (
+                                                <span
+                                                    aria-hidden="true"
+                                                    className={`ml-1.5 inline-block h-1.5 w-1.5 rounded-full align-middle ${isActive ? 'bg-green-200' : 'bg-green-500'}`}
+                                                />
+                                            )}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        </nav>
+
                         <main className="flex-1 overflow-y-auto">
                             <div className="max-w-full lg:max-w-8xl mx-auto p-4 md:p-6">
                                 <div className="animate-in fade-in slide-in-from-bottom-2 duration-200">
@@ -418,7 +469,7 @@ export default function PdsIndex({ user, pdsData }: Props) {
                         </main>
 
                         {/* Footer nav — uses tryNavigate so the guard applies here too */}
-                        <div className="shrink-0 flex items-center justify-between px-6 py-3 border-t border-gray-100 bg-white">
+                        <div className="flex shrink-0 items-center justify-between border-t border-gray-100 bg-white px-3 py-3 sm:px-6">
                             <button
                                 onClick={() => currentSectionIdx > 0 && tryNavigate(SECTIONS[currentSectionIdx - 1].id)}
                                 disabled={currentSectionIdx === 0}

@@ -2,91 +2,36 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Division;
-use App\Models\PdsGovernmentId;
-use App\Models\Section;
 use App\Models\User;
-use App\Support\PdsFiles;
-use Endroid\QrCode\Builder\Builder;
-use Endroid\QrCode\Encoding\Encoding;
-use Endroid\QrCode\ErrorCorrectionLevel;
-use Endroid\QrCode\RoundBlockSizeMode;
+use App\Services\IdCardPdfService;
+use App\Services\IdCardService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
-use Spatie\Browsershot\Browsershot;
 
 class ArtaIdController extends Controller
 {
+    public function __construct(
+        private IdCardService $cards,
+        private IdCardPdfService $pdf,
+    ) {}
+
     private function authorizeAdmin(): void
     {
-        if (!Auth::user()->hasAnyRole(['admin', 'superadmin', 'hr'])) {
+        if (! Auth::user()?->hasAnyRole(['admin', 'superadmin'])) {
             abort(403, 'Only administrators can generate ARTA IDs.');
         }
     }
 
     private function buildEmployee(string $userToken): object
     {
-        $user = User::with(['employeeProfile', 'pdsPersonalInfo'])
-            ->where('public_token', $userToken)
-            ->firstOrFail();
-        $ep   = $user->employeeProfile;
-        $gov  = PdsGovernmentId::where('user_id', $user->id)->first();
-
-        $employeeNumber = $ep->employee_number
-            ?? $user->pdsPersonalInfo->agency_employee_no
-            ?? null;
-
-        $office = $this->resolveOfficeAbbreviation($ep->section, $ep->division);
-
-        return (object) [
-            'employee_id'          => $employeeNumber,
-            'name'                 => trim($user->first_name . ' ' . $user->last_name),
-            'position'             => $ep->position ?? null,
-            'office'               => $office,
-            'employment_type'      => $ep->employment_type ?? null,
-            'photo_data_uri'       => $user->photo ? $this->fileToDataUri(storage_path('app/public/' . $user->photo)) : null,
-            'signature_data_uri'   => PdsFiles::dataUri($gov?->signature),
-            'border_img'           => $this->fileToDataUri(public_path('images/arta-border.png')),
-            'bagong_pilipinas_img' => $this->fileToDataUri(public_path('images/bagong-pilipinas.png')),
-            'da_logo_img'          => $this->fileToDataUri(public_path('images/da-masarig-logo.png')),
-            'qr_data_uri'          => $employeeNumber ? $this->buildQrDataUri($employeeNumber) : null,
-        ];
+        return $this->cards->card(User::where('public_token', $userToken)->firstOrFail());
     }
-
-    private function fileToDataUri(string $absolutePath): ?string
-    {
-        if (!is_file($absolutePath)) {
-            return null;
-        }
-
-        $mime = mime_content_type($absolutePath) ?: 'image/png';
-        $data = base64_encode(file_get_contents($absolutePath));
-
-        return "data:{$mime};base64,{$data}";
-    }
-
-    private function buildQrDataUri(string $employeeNumber): string
-    {
-        $url = route('public.employee.show', $employeeNumber);
-
-        $result = Builder::create()
-            ->data($url)
-            ->encoding(new Encoding('UTF-8'))
-            ->errorCorrectionLevel(ErrorCorrectionLevel::Medium)
-            ->size(300)
-            ->margin(10)
-            ->roundBlockSizeMode(RoundBlockSizeMode::Margin)
-            ->build();
-
-        return $result->getDataUri();
-}
 
     public function preview(string $userToken)
     {
         $this->authorizeAdmin();
-        $employee = $this->buildEmployee($userToken);
 
-        return view('id.arta-id', compact('employee'));
+        return $this->sheet($this->buildEmployee($userToken));
     }
 
     public function download(string $userToken)
@@ -94,48 +39,30 @@ class ArtaIdController extends Controller
         $this->authorizeAdmin();
         $employee = $this->buildEmployee($userToken);
 
-        $html = view('id.arta-id', compact('employee'))->render();
-
-        $safeName = Str::upper(str_replace(' ', '_', $employee->name));
-        $fileName = "DARFO5_{$safeName}_{$employee->employee_id}.pdf";
-        $tmpDir   = storage_path('app/tmp');
-        $tmpPath  = $tmpDir . '/' . $fileName;
-
-        if (!is_dir($tmpDir)) {
-            mkdir($tmpDir, 0755, true);
+        // A printed card cannot be corrected: an unfinished one shows what is missing instead of a PDF.
+        if ($this->cards->missing($employee) !== []) {
+            return $this->sheet($employee, 422);
         }
 
-        Browsershot::html($html)
-            ->showBackground()
-            ->format('A4') // Changes canvas size from custom inches to standard A4
-            ->margins(0, 0, 0, 0)
-            ->savePdf($tmpPath);
-
-        return response()->download($tmpPath, $fileName)->deleteFileAfterSend(true);
+        return response($this->pdf->pdf($employee), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="'.$this->fileName($employee).'"',
+        ]);
     }
 
-    // Abbreviation Helper
-    private function resolveOfficeAbbreviation(?string $sectionName, ?string $divisionName): ?string
+    private function sheet(object $employee, int $status = 200)
     {
-        $divisionAbbr = null;
-        $sectionAbbr  = null;
+        return response($this->pdf->html($employee, $this->cards->missing($employee)), $status, [
+            'Content-Type' => 'text/html; charset=UTF-8',
+        ]);
+    }
 
-        if ($divisionName) {
-            $division = Division::where('name', $divisionName)->first();
-            $divisionAbbr = $division->abbreviation ?? null;
-        }
+    /** A safe download name even when a name or employee number contains a slash. */
+    private function fileName(object $employee): string
+    {
+        $name = Str::upper(Str::slug((string) $employee->name, '_')) ?: 'EMPLOYEE';
+        $id = Str::upper(Str::slug((string) $employee->employee_id, '_')) ?: 'NO_ID';
 
-        if ($sectionName) {
-            $section = Section::where('name', $sectionName)->first();
-            $sectionAbbr = $section->abbreviation ?? null;
-        }
-
-        // Both present: "ORED - ICT Unit"
-        if ($divisionAbbr && $sectionAbbr) {
-            return "{$divisionAbbr} - {$sectionAbbr}";
-        }
-
-        // Only one present, return whichever exists
-        return $divisionAbbr ?? $sectionAbbr ?? null;
+        return "DARFO5_{$name}_{$id}.pdf";
     }
 }

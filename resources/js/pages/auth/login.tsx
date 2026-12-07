@@ -30,8 +30,9 @@ export default function Login({ status, canResetPassword, canRegister, captchaEn
     const [showPassword, setShowPassword] = useState(false);
 
     return (
-        // Full-screen layout with background image
-        <div className="flex w-screen h-screen relative overflow-hidden">
+        // Full-screen layout with background image. min-h-dvh (not h-screen) so a small phone can scroll past the
+        // logo and the security code instead of having the Log in button clipped off the bottom of the screen.
+        <div className="relative flex min-h-dvh w-full">
             <Head title="Log in" />
 
             {/* ── Responsive Background Image ── */}
@@ -59,8 +60,8 @@ export default function Login({ status, canResetPassword, canRegister, captchaEn
             </div>
 
             {/* Right Side — Login Form */}
-            <div className="flex justify-center items-center w-full lg:w-1/2 relative z-10 px-6 sm:px-8">
-                <div className="w-full max-w-md backdrop-blur-sm bg-white border border-white/20 rounded-xl p-8 sm:p-10 shadow-2xl text-black/80">
+            <div className="relative z-10 flex w-full items-center justify-center px-4 py-6 sm:px-8 lg:w-1/2">
+                <div className="w-full max-w-md rounded-xl border border-white/20 bg-white p-6 text-black/80 shadow-2xl backdrop-blur-sm sm:p-10">
 
                     {/* Logo */}
                     <div className="flex justify-center mb-2">

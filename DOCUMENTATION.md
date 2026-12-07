@@ -282,8 +282,8 @@ Rights are then enforced in three places:
 
 1. **Route middleware** in [routes/web.php](routes/web.php):
    - `role:superadmin`: `/superadmin/*`
-   - `role:admin`: `/admin/employees*`, `/admin/arta-id/*`
-   - `role:admin|superadmin`: `/admin/leave*`, `/admin/reference-data/*`, `/admin/service-records*`, `/admin/employees/{user}/service-records`
+   - `role:admin`: `/admin/employees*`, `/admin/id-requests*`
+   - `role:admin|superadmin`: `/admin/arta-id/*`, `/admin/leave*`, `/admin/reference-data/*`, `/admin/service-records*`, `/admin/employees/{user}/service-records`
    - `auth` + `verified`: all remaining app pages
 2. **Inline checks inside controllers:**
    - `hasAnyRole([...])` in AnnouncementController, ArtaIdController, PdsPdfController, UserProfileController, ServiceRecordPdfController, WesController
@@ -344,10 +344,10 @@ The queue connection is `database`. The only queued work found in the code is `A
 
 | Integration | Where | Notes |
 |---|---|---|
-| Headless Chrome via Browsershot/Puppeteer | [PdfBrowsershot.php](app/Support/PdfBrowsershot.php), PDF controllers/services, [ArtaIdController.php](app/Http/Controllers/ArtaIdController.php) | ArtaIdController calls `Browsershot::html()` directly and bypasses `PdfBrowsershot`, so the `noSandbox()` and binary-path settings do not apply to it. |
+| Headless Chrome via Browsershot/Puppeteer | [PdfBrowsershot.php](app/Support/PdfBrowsershot.php), PDF controllers/services, [IdCardPdfService.php](app/Services/IdCardPdfService.php) | Every PDF, including the ARTA ID, goes through `PdfBrowsershot::make()`, so `noSandbox()` and the configured node/npm/chrome paths apply. |
 | Laravel Reverb (self-hosted WebSockets) | [config/reverb.php](config/reverb.php), [echo.ts](resources/js/echo.ts) | Pusher protocol via `pusher-js`. |
 | Mail (SMTP/log) | `OtpMail`, `AccountApprovedNotification` | The default mailer in `.env.example` is `log`. |
-| QR codes (`endroid/qr-code`) | `ArtaIdController::buildQrDataUri()` | Encodes the absolute URL `route('public.employee.show', employeeNumber)`. |
+| QR codes (`endroid/qr-code`) | `IdCardService::qrDataUri()` | Encodes the absolute URL `route('public.employee.show', employeeNumber)`. |
 | PSA location data | [PhilippineLocationSeeder.php](database/seeders/PhilippineLocationSeeder.php), [PhilippineBarangaySeeder.php](database/seeders/PhilippineBarangaySeeder.php) | Static seed data. The barangay seeder covers the Bicol provinces (Albay, Camarines Norte, Camarines Sur, Catanduanes, Masbate, Sorsogon). |
 | Laravel Boost | dev dependency | Registers `POST _boost/browser-logs` in local env. |
 
@@ -1067,7 +1067,7 @@ All three share one route: `GET /dashboard` (`dashboard`), [DashboardController@
   - **Toggle access:** `POST .../toggle-approval`
   - **Toggle active:** `POST .../toggle-active`
   - **Delete** (with confirmation): `DELETE /admin/employees/{id}`
-  - **Bulk:** select employees → *Generate Service Records*, `axios.post('/admin/service-records/pdf/bulk', {user_tokens})`, downloads a ZIP. Maximum 50.
+  - **Bulk:** select employees → *Generate Service Records*, `axios.post('/admin/service-records/pdf/bulk', {user_tokens})`, downloads a ZIP. Maximum 20.
   - **Import Service Records** modal:
     - download template `GET /admin/service-records/import/template`
     - upload CSV → `POST .../import/preview` (shows summary: new, duplicate, not found, invalid)
@@ -1195,7 +1195,7 @@ These are not Inertia pages. They return rendered documents.
 | Work Experience Sheet | `GET /pds/wes/{preview\|download}/{userToken?}?ids[]=` | [WesController](app/Http/Controllers/WesController.php) | [pds/wes.blade.php](resources/views/pds/wes.blade.php) | 8.5×13 in | own; admin/superadmin any |
 | Service Record | `GET /service-records/pdf/{preview\|download}/{userToken?}`; `POST /admin/service-records/pdf/bulk` (ZIP) | [ServiceRecordPdfController](app/Http/Controllers/ServiceRecordPdfController.php), [ServiceRecordBulkPdfController](app/Http/Controllers/Admin/ServiceRecordBulkPdfController.php), [ServiceRecordPdfService](app/Services/ServiceRecordPdfService.php) | [service-records/pdf.blade.php](resources/views/service-records/pdf.blade.php) | A4 | own; admin/superadmin any; bulk admin/superadmin |
 | CSC Form 6 | `POST /my-leave/apply/preview` (draft), `GET /my-leave/{id}/pdf`, `GET /admin/leave/{id}/pdf` (`?download=1` = attachment) | [LeaveApplicationPdfService](app/Services/LeaveApplicationPdfService.php) | [leave/csc-form-6.blade.php](resources/views/leave/csc-form-6.blade.php) | 8.5×13 in | own; admin/superadmin |
-| ARTA ID | `GET /admin/arta-id/preview/{userToken}` (**HTML**), `GET /admin/arta-id/download/{userToken}` (PDF `DARFO5_{NAME}_{EMPNO}.pdf`) | [ArtaIdController](app/Http/Controllers/ArtaIdController.php) | [id/arta-id.blade.php](resources/views/id/arta-id.blade.php) | A4 | admin |
+| ARTA ID | `GET /admin/arta-id/preview/{userToken}` (**HTML**), `GET /admin/arta-id/download/{userToken}` (PDF `DARFO5_{NAME}_{EMPNO}.pdf`) | [ArtaIdController](app/Http/Controllers/ArtaIdController.php) | [id/arta-id.blade.php](resources/views/id/arta-id.blade.php) | 6.8 x 5.3 in sheet (two cards) | admin, superadmin |
 | OTP email | — | [OtpMail](app/Mail/OtpMail.php) | [emails/otp.blade.php](resources/views/emails/otp.blade.php) | — | — |
 | Local-only HTML previews | `GET /pds/html-preview/{userId?}`, `GET /service-records/html-preview/{userId?}`, `GET /leave/html-preview/{leaveRequest}` (registered only when `APP_ENV=local`) | closures in routes/web.php | same views | — | `auth` (see §5.3) |
 
@@ -1263,9 +1263,9 @@ Conventions used in this section:
 | Method | Params | Returns | Side effects |
 |---|---|---|---|
 | `preview` | `string $userToken` | **HTML** view `id.arta-id` | — |
-| `download` | `string $userToken` | PDF download `DARFO5_{NAME}_{EMPNO}.pdf` | Writes a temp file to `storage/app/tmp/`, deleted after send. Calls Browsershot directly (A4). |
+| `download` | `string $userToken` | PDF download `DARFO5_{NAME}_{EMPNO}.pdf` | Rendered through `IdCardPdfService` and `PdfBrowsershot`: a 6.8 x 5.3 in sheet with two cards. |
 | `buildEmployee` (private) | token | object | Reads profile, PDS and government ID. Embeds the photo, signature, border and logos as data URIs. Builds a QR code for `/employee/{employee_number}`. |
-| `resolveOfficeAbbreviation` (private) | section, division names | "DIV - SEC", either one alone, or null | Lookup by name. The section lookup is not scoped to its division. |
+| Card assembly (`IdCardService::card`) | user | card object | Lives in [IdCardService.php](app/Services/IdCardService.php). Reads the profile, PDS and government ID; embeds the photo, signature, border and logos as data URIs; builds the QR code. |
 
 #### [PublicEmployeeController](app/Http/Controllers/PublicEmployeeController.php)
 | Method | Params | Returns | Side effects |
@@ -1310,7 +1310,7 @@ Conventions used in this section:
 | `index` | — | Inertia `Admin/Employees/Index` | — |
 | `show` | `User` | Inertia `Profile/Show` (admin variant) | — |
 | `approve` | `User` | Redirect back | Fails with a validation error if the email is unverified. Sets `is_approved=true` and `access_revoked_at=null`. Sends `AccountApprovedNotification` (queued mail + DB). Dispatches `AccountApproved` and `EmployeeApprovalUpdated`. |
-| `toggleApproval` | `User` | Redirect back | Approving: same as `approve`. Revoking: sets `access_revoked_at=now()`; deletes the user's `sessions` only for an HR account (§3.3). Always dispatches `EmployeeApprovalUpdated`. |
+| `toggleApproval` | `User` | Redirect back | Approving: same as `approve`. Revoking: sets `access_revoked_at=now()`; keeps the session (§3.3). Refuses (403) admin and superadmin targets, as do `approve`, `toggleActive` and `destroy`. Always dispatches `EmployeeApprovalUpdated`. |
 | `toggleActive` | `User` | Redirect back | Flips `employee_profiles.is_active` (validation error if there is no profile). |
 | `destroy` | `User` | Redirect back | Hard-deletes the user. FKs cascade the profile, PDS, leave, credits, service records and announcements. Uploaded files are **not** deleted. |
 | `formatUser` (private) | `User` | array | Like `UserProfileController::formatUser`, plus `agency_employee_no`. The displayed employee number prefers the PDS value. |
@@ -1340,7 +1340,7 @@ Conventions used in this section:
 #### [Admin\ServiceRecordBulkPdfController](app/Http/Controllers/Admin/ServiceRecordBulkPdfController.php)
 | Method | Params | Returns | Side effects |
 |---|---|---|---|
-| `bulk` | `user_tokens[]` (1–50, must exist) | ZIP download `Service_Records_{YmdHis}.zip` | `set_time_limit(300)`. Renders one PDF per user with de-duplicated file names. The temp ZIP is deleted after send. |
+| `bulk` | `user_tokens[]` (1–20, must exist) | ZIP download `Service_Records_{YmdHis}.zip` | `set_time_limit(300)`. Renders one PDF per user with de-duplicated file names. The temp ZIP is deleted after send. |
 
 #### Reference data controllers ([app/Http/Controllers/Admin/ReferenceData/](app/Http/Controllers/Admin/ReferenceData))
 | Controller | Methods | Notable side effects |
@@ -1682,14 +1682,14 @@ sequenceDiagram
 1. **Trigger:** a Generate or Preview/Download button, or an iframe in a modal.
 2. **Route:** `GET /pds/{preview|download}/{token}`, `/pds/wes/{…}/{token}?ids[]=`, `/service-records/pdf/{…}/{token}` or `/admin/arta-id/{…}/{token}`.
 3. **Controller:** resolves the user by `public_token`, falling back to the current user when no token is given.
-4. **Authorization:** own record, or admin/superadmin. ARTA ID requires `role:admin`.
+4. **Authorization:** own record, or admin/superadmin. ARTA ID requires `role:admin|superadmin`.
 5. **Data:** loads the PDS, service record or government ID data and renders the Blade view to HTML. Images are embedded as base64.
 6. **Render:** `PdfBrowsershot::make($html)` sets paper size and margins, then `pdf()`.
 7. **Response:** `application/pdf`, either `inline` (preview) or `attachment` (download).
 8. **Side effects:** none, except the ARTA ID temp file, which is deleted after sending.
 
 Bulk variant:
-- **Trigger:** Employee Management → select up to 50 → Generate Service Records.
+- **Trigger:** Employee Management → select up to 20 → Generate Service Records.
 - **Route:** `POST /admin/service-records/pdf/bulk` (`user_tokens[]`).
 - **Process:** one PDF per user, added to a temp ZIP.
 - **Response:** a ZIP download; the file is deleted after sending.
@@ -1906,15 +1906,15 @@ There is **no separate REST API**: no `routes/api.php`, no tokens. Every endpoin
 
 | Method | URL | Auth | Params | Response |
 |---|---|---|---|---|
-| GET | `/pds/preview/{userToken?}` · `/pds/download/{userToken?}` | auth+verified; own, or admin/superadmin | `userToken` = `users.public_token` | `application/pdf` inline / attachment |
+| GET | `/pds/preview/{userToken?}` · `/pds/download/{userToken?}` | auth+verified, `throttle:20,1`; own, or admin/superadmin | `userToken` = `users.public_token` | `application/pdf` inline / attachment |
 | GET | `/pds/wes/preview/{userToken?}` · `/pds/wes/download/{userToken?}` | same | `ids[]` (optional, ordered) | PDF |
-| GET | `/service-records/pdf/preview/{userToken?}` · `/download/{userToken?}` | auth+verified; own, or admin/superadmin | — | PDF |
-| POST | `/admin/service-records/pdf/bulk` | admin\|superadmin | `user_tokens[]`: `required\|array\|min:1\|max:50`; `user_tokens.*`: `string\|exists:users,public_token` | ZIP |
+| GET | `/service-records/pdf/preview/{userToken?}` · `/download/{userToken?}` | auth+verified, `throttle:20,1`; own, or admin/superadmin | — | PDF |
+| POST | `/admin/service-records/pdf/bulk` | admin\|superadmin | `user_tokens[]`: `required\|array\|min:1\|max:20`; `user_tokens.*`: `string\|exists:users,public_token` | ZIP |
 | GET | `/admin/service-records/import/template` | admin\|superadmin | — | CSV |
 | GET | `/my-leave/{leaveRequest}/pdf` | auth+verified; owner; csc6 | `download` (bool) | PDF (archived if decided) |
 | GET | `/admin/leave/{leaveRequest}/pdf` | admin\|superadmin; csc6 (404 otherwise) | `download` (bool) | PDF |
-| GET | `/admin/arta-id/preview/{userToken}` | `role:admin` | — | HTML |
-| GET | `/admin/arta-id/download/{userToken}` | `role:admin` | — | PDF |
+| GET | `/admin/arta-id/preview/{userToken}` | `role:admin|superadmin` | — | HTML |
+| GET | `/admin/arta-id/download/{userToken}` | `role:admin|superadmin` | — | PDF |
 | GET / PUT | `/storage/{path}` (`storage.local`, `storage.local.upload`) | Signed URL (Laravel default for served disks) | — | Registered because the `local` disk (`storage/app/private`) has `'serve' => true` in [config/filesystems.php](config/filesystems.php). The app never generates temporary URLs for this disk; archived leave PDFs are streamed by controllers instead. Uploaded public files are served through the `public/storage` symlink (`storage:link`). |
 
 ### 9.3 Form (Inertia) endpoints
@@ -1926,8 +1926,8 @@ These return redirects (`back()` or a named route) with an errors bag on failure
 | POST | `/announcements` (`announcements.store`) | auth+verified; admin/superadmin (inline) | title `required\|string\|max:255`; body `required\|string\|max:200`; date `required\|date`; tag `required\|in:Reminder,Policy,Health,Holiday,General`; auto_delete `nullable\|boolean`; delete_after `nullable\|date\|required_if:auto_delete,true\|after_or_equal:date\|after:today`; `attachments.*` `nullable\|file\|max:10240\|mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,jpg,jpeg,png,gif,zip` |
 | PUT | `/announcements/{announcement}` | same | same + `removed_attachments nullable\|string` (JSON array) |
 | DELETE | `/announcements/{announcement}` | same | — |
-| POST | `/profile/personal` (`profile.personal`) | auth+verified | first_name, last_name `required\|string\|max:100`; middle_name `nullable\|max:100`; name_ext `nullable\|max:20`; sex `required\|in:Male,Female`; birth_place `required`; date_of_birth `required\|date`; civil_status `required\|in:Single,Married,Widowed,Separated,Other`; mobile_number `required\|max:20`; height, weight `required\|numeric`; blood_type `required\|max:5` |
-| POST | `/profile/{id}/company` (`profile.company`) | `can('manage employees')` | employee_number `nullable\|max:50`; employment_type, position, salary_grade, division, section `nullable\|string`; date_hired `nullable\|date` |
+| POST | `/profile/personal` (`profile.personal`) | auth+verified | Same limits and formats as the PDS personal section: first_name, last_name `required\|max:100`; middle_name `nullable\|max:100`; name_ext `nullable\|max:10`; names checked by `PdsRules::personName`; sex `required\|in:Male,Female`; birth_place `required\|max:60`; date_of_birth `required\|date`, not in the future; civil_status `required\|in:Single,Married,Widowed,Separated,Other`; mobile_number `required\|max:20`, `PdsRules::mobile`; height `required\|numeric\|0–3`; weight `required\|numeric\|0–500`; blood_type `required\|max:5` |
+| POST | `/profile/{id}/company` (`profile.company`) | `can('manage employees')` | employee_number `nullable\|max:30\|unique`; employment_type `nullable`, one of jo, cos, pakyaw, permanent; position, division, section `nullable\|max:255`; salary_grade `nullable\|max:10`; date_hired `nullable\|date` |
 | POST | `/profile/photo` (`profile.photo`) | auth+verified | photo `required\|image\|max:2048` |
 | POST | `/profile/{id}/personal`, `/profile/{userId}/degree`, `/profile/degree/{id}`, `/profile/{userId}/program`, `/profile/program/{id}`, `/profile/{userId}/eligibility`, `/profile/eligibility/{id}` | auth+verified | **Broken: the controller methods do not exist** |
 | POST | `/pds/save/{section}` (`pds.save`) | auth+verified | §9.5 |
@@ -2028,7 +2028,7 @@ Severity key: 🔴 broken or security-relevant · 🟠 incorrect behavior or dat
 | 2 | ⚪ | `Fortify::redirects('register', '/verify-otp')` in `boot()` is a no-op: `Fortify::redirects()` is a config *getter*. It looks like an attempt to set a redirect to a `/verify-otp` URL that has no route. Registration still works because the default `/dashboard` redirect lands on `/email/verify`. The line is misleading and should be removed. | [FortifyServiceProvider.php](app/Providers/FortifyServiceProvider.php), `vendor/laravel/fortify/src/Fortify.php` |
 | 3 | ✅ | *Fixed:* the superadmin sidebar link "Roles & Permissions", which led to a missing page, was removed. Roles are changed in User Management. | [app-sidebar.tsx](resources/js/components/app-sidebar.tsx) |
 | 4 | 🟠 | The login page prints the sentinel message `redirect_to_verify` verbatim for unverified users instead of redirecting them to verification. | [FortifyServiceProvider.php](app/Providers/FortifyServiceProvider.php), [login.tsx](resources/js/pages/auth/login.tsx) |
-| 5 | 🟠 | The Profile page shows **Generate ARTA ID** whenever `canEditCompany` is true, which includes superadmins. The ARTA ID routes are `role:admin` only, so superadmins get 403. `ArtaIdController::authorizeAdmin()` also allows `superadmin`/`hr`, which is unreachable given the route middleware. | [Profile/Show.tsx](resources/js/pages/Profile/Show.tsx), [routes/web.php](routes/web.php), [ArtaIdController.php](app/Http/Controllers/ArtaIdController.php) |
+| 5 | ✅ | *Fixed 2026-12-03:* the ARTA ID routes accept `role:admin|superadmin`, matching `ArtaIdController::authorizeAdmin()` and the **Generate ARTA ID** button that superadmins see. The dead `hr` check was removed. | [routes/web.php](routes/web.php), [ArtaIdController.php](app/Http/Controllers/ArtaIdController.php) |
 | 6 | 🟡 | Superadmins have no access to Employee Management (`role:admin` only) and therefore to the employee list, approvals, and the bulk Service Record ZIP. They can still reach the reference data, leave and service-record routes. Whether this split is intended is **Unclear**. | [routes/web.php](routes/web.php) |
 
 ### 10.2 Security and authorization
@@ -2096,7 +2096,7 @@ Severity key: 🔴 broken or security-relevant · 🟠 incorrect behavior or dat
 | 45 | *Mostly fixed 2026-11-27:* the signed link is now sent in the code email and announces a sign-up once. **Still open:** `POST /email/verification-notification` (Fortify) is a no-op. | [routes/web.php](routes/web.php), [User.php](app/Models/User.php) |
 | 46 | `AppServiceProvider::$listen` has no effect (the listener is auto-discovered, per `event:list`). `routes/channels.php` is loaded twice: once by `BroadcastServiceProvider`, once by `withRouting(channels:)`. | [AppServiceProvider.php](app/Providers/AppServiceProvider.php), [bootstrap/app.php](bootstrap/app.php) |
 | 47 | The PDS data-assembly logic is duplicated four times with slight differences: `BuildsPdsData` (no children/government_id), `PdsController::getPdsData`, `PdsPdfController::resolveData` and the `/pds/html-preview` closure. `formatUser` is duplicated in EmployeeController and UserProfileController (they differ in the employee-number source). `resolveOfficeAbbreviation` and `fileToDataUri` are duplicated across three or four classes. | Controllers, services |
-| 48 | `ArtaIdController::download` uses `Browsershot::html()` directly instead of `PdfBrowsershot::make()`, so it skips `noSandbox()` and the configured node/npm/chrome paths. It may fail where the other PDFs work. | [ArtaIdController.php](app/Http/Controllers/ArtaIdController.php) |
+| 48 | **Fixed 2026-12-03:** `ArtaIdController::download` now renders through `IdCardPdfService`, which calls `PdfBrowsershot::make()`, so `noSandbox()` and the configured node/npm/chrome paths apply. | [IdCardPdfService.php](app/Services/IdCardPdfService.php) |
 | 49 | `Admin\EmployeeController::show` is registered under two routes (`/view` and `/profile`). | [routes/web.php](routes/web.php) |
 | 50 | Migration filename has a double extension: `2026_03_17_080112_create_pds_tables.php.php`. | database/migrations |
 

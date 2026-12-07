@@ -130,3 +130,4 @@ Claude moves those rules from "Pending HR" to "Confirmed" in `csc-hr-rules`, wit
 | Review changes | `/code-review`, `/security-review` | built-in |
 | Before deployment | "run a security audit" | `security-hardening` |
 | Tidy up | "clean up unused code" | `dead-code-cleanup` |
+| Check how a screen looks or reads | "critique the PDS page" or "check its accessibility" | `design` plugin (Anthropic) |

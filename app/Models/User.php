@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\PdsFiles;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -33,6 +34,11 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         static::creating(function (User $user) {
             $user->public_token ??= (string) Str::uuid();
+        });
+
+        // The database rows go with the account (cascade); the uploaded PDS files have to be removed here.
+        static::deleted(function (User $user) {
+            PdsFiles::disk()->deleteDirectory("pds/{$user->id}");
         });
     }
 

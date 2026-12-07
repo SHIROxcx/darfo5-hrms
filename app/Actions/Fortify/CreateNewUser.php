@@ -8,6 +8,7 @@ use App\Models\EmployeeProfile;
 use App\Models\PdsPersonalInfo;
 use App\Models\User;
 use App\Support\PdsRules;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -52,37 +53,40 @@ class CreateNewUser implements CreatesNewUsers
             'password' => ['bail', ...$this->passwordRules()],
         ], $this->messages())->validate();
 
-        $user = User::create([
-            'name' => trim("{$input['first_name']} ".($input['middle_name'] ?? '')." {$input['last_name']}"),
-            'first_name' => $input['first_name'],
-            'middle_name' => $input['middle_name'] ?? null,
-            'last_name' => $input['last_name'],
-            'name_ext' => $input['name_ext'] ?? null,
-            'email' => $input['email'],
-            'password' => Hash::make($input['password']),
-            'is_approved' => false,
-        ]);
+        // All or nothing: a half-made account has no profile and blocks its email from being registered again.
+        return DB::transaction(function () use ($input) {
+            $user = User::create([
+                'name' => trim("{$input['first_name']} ".($input['middle_name'] ?? '')." {$input['last_name']}"),
+                'first_name' => $input['first_name'],
+                'middle_name' => $input['middle_name'] ?? null,
+                'last_name' => $input['last_name'],
+                'name_ext' => $input['name_ext'] ?? null,
+                'email' => $input['email'],
+                'password' => Hash::make($input['password']),
+                'is_approved' => false,
+            ]);
 
-        $user->employeeProfile()->create([
-            'employment_type' => $input['employment_type'],
-            'employee_number' => $input['employee_number'] ?? null,
-            'position' => $input['position'],
-            'salary_grade' => $input['salary_grade'],
-            'division' => $input['division'],
-            'section' => $input['section_unit'],
-            'place_assign' => $input['agency'],
-        ]);
+            $user->employeeProfile()->create([
+                'employment_type' => $input['employment_type'],
+                'employee_number' => $input['employee_number'] ?? null,
+                'position' => $input['position'],
+                'salary_grade' => $input['salary_grade'],
+                'division' => $input['division'],
+                'section' => $input['section_unit'],
+                'place_assign' => $input['agency'],
+            ]);
 
-        PdsPersonalInfo::create([
-            'user_id' => $user->id,
-            'mobile_number' => $input['mobile_number'],
-            // Kept in sync with employee_profiles.employee_number (see PdsController / UserProfileController)
-            'agency_employee_no' => $input['employee_number'] ?? null,
-        ]);
+            PdsPersonalInfo::create([
+                'user_id' => $user->id,
+                'mobile_number' => $input['mobile_number'],
+                // Kept in sync with employee_profiles.employee_number (see PdsController / UserProfileController)
+                'agency_employee_no' => $input['employee_number'] ?? null,
+            ]);
 
-        $user->assignRole('employee');
+            $user->assignRole('employee');
 
-        return $user;
+            return $user;
+        });
     }
 
     /** Plain-words messages for the rules that Laravel would otherwise word with raw field names. */

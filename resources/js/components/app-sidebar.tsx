@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { Calendar, FileText, Folder, LayoutGrid, MessagesSquare, ScrollText, Settings, ShieldCheck, Users } from 'lucide-react';
+import { Calendar, FileText, Folder, IdCard, LayoutGrid, MessagesSquare, ScrollText, Settings, ShieldCheck, Users } from 'lucide-react';
 import { NavMain } from '@/components/nav-main';
 import {
     Sidebar,
@@ -10,7 +10,9 @@ import {
     SidebarMenuItem,
     useSidebar,
 } from '@/components/ui/sidebar';
+import { index as idRequestsIndex } from '@/routes/admin/id-requests';
 import { index as memosIndex } from '@/routes/admin/memos';
+import { my as myId } from '@/routes/id-requests';
 import { index as myMemosIndex } from '@/routes/memos';
 import type { NavItem } from '@/types';
 import AppLogo from './app-logo';
@@ -44,6 +46,7 @@ const superAdminNavItems: NavItem[] = [
 const adminNavItems: NavItem[] = [
     { title: 'Personal Data Sheet', href: '/pds', icon: FileText },
     { title: 'Employee Management', href: '/admin/employees', icon: Users },
+    { title: 'ID Requests', href: idRequestsIndex(), icon: IdCard },
     { title: 'Leave Management', href: '/admin/leave', icon: Calendar },
     { title: 'Memos', href: memosIndex(), icon: ScrollText },
     referenceDataNavItem,
@@ -51,6 +54,7 @@ const adminNavItems: NavItem[] = [
 
 const employeeNavItems: NavItem[] = [
     { title: 'Personal Data Sheet', href: '/pds', icon: FileText },
+    { title: 'My ID', href: myId(), icon: IdCard },
     { title: 'My Leave', href: '/my-leave', icon: Calendar },
     { title: 'Memos', href: myMemosIndex(), icon: ScrollText },
 ];

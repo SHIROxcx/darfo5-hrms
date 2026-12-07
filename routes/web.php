@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\AnnouncementHistoryController;
 use App\Http\Controllers\Admin\EmployeeController;
+use App\Http\Controllers\Admin\IdRequestController as AdminIdRequestController;
 use App\Http\Controllers\Admin\LeaveController as AdminLeaveController;
 use App\Http\Controllers\Admin\MemoController as AdminMemoController;
 use App\Http\Controllers\Admin\ReferenceData\BachelorsDegreeController;
@@ -18,6 +19,7 @@ use App\Http\Controllers\AnnouncementController;
 use App\Http\Controllers\ArtaIdController;
 use App\Http\Controllers\CaptchaController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\IdRequestController;
 use App\Http\Controllers\LeaveApplicationController;
 use App\Http\Controllers\LeaveController;
 use App\Http\Controllers\LocationController;
@@ -55,6 +57,7 @@ Route::get('/', function () {
 
 // Employee QR details display
 Route::get('/employee/{employeeNumber}', [PublicEmployeeController::class, 'show'])
+    ->where('employeeNumber', '.*') // an employee number may contain a slash
     ->middleware('throttle:30,1')
     ->name('public.employee.show');
 
@@ -87,7 +90,16 @@ Route::middleware(['auth', 'verified', 'role:admin'])
         Route::delete('/employees/{user}', [EmployeeController::class, 'destroy'])->name('employees.destroy');
         Route::get('/employees/{user}/profile', [EmployeeController::class, 'show'])->name('employees.profile');
 
-        // ARTA ID Routes
+        // ID requests: HR checks each one, prints the ID and records where it is
+        Route::get('/id-requests', [AdminIdRequestController::class, 'index'])->name('id-requests.index');
+        Route::put('/id-requests/{idRequest}', [AdminIdRequestController::class, 'update'])->name('id-requests.update');
+    });
+
+// ARTA ID — admin and superadmin, because a superadmin can open any profile and press "Generate ARTA ID".
+Route::middleware(['auth', 'verified', 'role:admin|superadmin'])
+    ->prefix('admin')
+    ->name('admin.')
+    ->group(function () {
         Route::get('/arta-id/preview/{userToken}', [ArtaIdController::class, 'preview'])->name('arta-id.preview');
         Route::get('/arta-id/download/{userToken}', [ArtaIdController::class, 'download'])->name('arta-id.download');
     });
@@ -209,6 +221,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/profile/{userId}/eligibility', [UserProfileController::class, 'storeEligibility'])->name('profile.eligibility.store');
     Route::post('/profile/eligibility/{id}', [UserProfileController::class, 'updateEligibility'])->name('profile.eligibility.update');
 
+    // My ID: a person checks their own card and asks HR to print it
+    Route::get('/my-id', [IdRequestController::class, 'index'])->name('id-requests.my');
+    Route::post('/my-id', [IdRequestController::class, 'store'])->name('id-requests.store');
+    Route::get('/my-id/preview', [IdRequestController::class, 'preview'])->name('id-requests.preview');
+
     // Notification Routes
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
     Route::post('/notifications/read-all', [NotificationController::class, 'markAllAsRead'])->name('notifications.read-all');
@@ -249,8 +266,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     }
 
     // PDS Routes
-    Route::get('/pds/preview/{userToken?}', [PdsPdfController::class, 'preview'])->name('pds.preview');
-    Route::get('/pds/download/{userToken?}', [PdsPdfController::class, 'download'])->name('pds.download');
+    // Each PDF costs a headless browser several seconds, so the throttle:20,1 routes below share 20 a minute per person.
+    Route::get('/pds/preview/{userToken?}', [PdsPdfController::class, 'preview'])->middleware('throttle:20,1')->name('pds.preview');
+    Route::get('/pds/download/{userToken?}', [PdsPdfController::class, 'download'])->middleware('throttle:20,1')->name('pds.download');
     Route::get('/pds', [PdsController::class, 'index'])->name('pds.index');
     // Must stay above /pds/{userId}, which would otherwise take "file" as a user id.
     Route::get('/pds/file', [PdsFileController::class, 'show'])->name('pds.file');
@@ -258,12 +276,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/pds/save/{section}', [PdsController::class, 'saveSection'])->name('pds.save');
 
     // PDS Work Experience Sheet Section
-    Route::get('/pds/wes/preview/{userToken?}', [WesController::class, 'preview'])->name('pds.wes.preview');
-    Route::get('/pds/wes/download/{userToken?}', [WesController::class, 'download'])->name('pds.wes.download');
+    Route::get('/pds/wes/preview/{userToken?}', [WesController::class, 'preview'])->middleware('throttle:20,1')->name('pds.wes.preview');
+    Route::get('/pds/wes/download/{userToken?}', [WesController::class, 'download'])->middleware('throttle:20,1')->name('pds.wes.download');
 
     // Service Record PDF (AFD-HRMS-012-0)
-    Route::get('/service-records/pdf/preview/{userToken?}', [ServiceRecordPdfController::class, 'preview'])->name('service-records.pdf.preview');
-    Route::get('/service-records/pdf/download/{userToken?}', [ServiceRecordPdfController::class, 'download'])->name('service-records.pdf.download');
+    Route::get('/service-records/pdf/preview/{userToken?}', [ServiceRecordPdfController::class, 'preview'])->middleware('throttle:20,1')->name('service-records.pdf.preview');
+    Route::get('/service-records/pdf/download/{userToken?}', [ServiceRecordPdfController::class, 'download'])->middleware('throttle:20,1')->name('service-records.pdf.download');
 
     // Location Routes
     Route::prefix('api/locations')->group(function () {

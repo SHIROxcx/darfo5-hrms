@@ -101,15 +101,13 @@ test('revoking an employee keeps their session long enough to tell them why', fu
     'from the superadmin' => ['superadmin', '/superadmin/users/%d/toggle-approval'],
 ]);
 
-test('revoking an HR account removes its sessions at once', function (string $actor, string $url) {
+// Only the superadmin can revoke an HR account (see EmployeeActionsGuardTest).
+test('revoking an HR account removes its sessions at once', function () {
     $hr = memoAdmin('admin');
     openSessionFor($hr);
 
-    $this->actingAs(memoAdmin($actor))->post(sprintf($url, $hr->id))->assertRedirect();
+    $this->actingAs(memoAdmin('superadmin'))->post("/superadmin/users/{$hr->id}/toggle-approval")->assertRedirect();
 
     expect($hr->fresh()->access_revoked_at)->not->toBeNull()
         ->and(DB::table('sessions')->where('user_id', $hr->id)->count())->toBe(0);
-})->with([
-    'from HR' => ['admin', '/admin/employees/%d/toggle-approval'],
-    'from the superadmin' => ['superadmin', '/superadmin/users/%d/toggle-approval'],
-]);
+});

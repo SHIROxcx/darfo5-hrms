@@ -308,10 +308,10 @@ export default function Index({ users, roles, filters }: Props) {
                     </button>
                 </div>
 
-                {/* Table */}
-                <div className="bg-white shadow-sm rounded-xl overflow-hidden border border-gray-200">
+                {/* Table — scrolls sideways as a fallback, and stacks into one block per user on phones. */}
+                <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white shadow-sm">
                     <table className="w-full text-sm">
-                        <thead className="bg-gray-50 text-gray-600 uppercase text-xs tracking-wider">
+                        <thead className="bg-gray-50 text-xs uppercase tracking-wider text-gray-600 max-md:sr-only">
                             <tr>
                                 <th className="px-4 py-3 text-left">User</th>
                                 <th className="px-4 py-3 text-left">Role</th>
@@ -332,10 +332,10 @@ export default function Index({ users, roles, filters }: Props) {
                                     <tr
                                         key={user.id}
                                         onClick={() => setRoleModal(user)}
-                                        className="hover:bg-gray-50 cursor-pointer transition"
+                                        className="cursor-pointer transition hover:bg-gray-50 max-md:flex max-md:flex-col max-md:items-start max-md:gap-1 max-md:px-4 max-md:py-3"
                                     >
                                         {/* User Info */}
-                                        <td className="px-4 py-3">
+                                        <td className="px-4 py-3 max-md:w-full max-md:px-0 max-md:py-0">
                                             <div className="flex items-center gap-3">
                                                 {user.photo ? (
                                                     <img
@@ -348,15 +348,15 @@ export default function Index({ users, roles, filters }: Props) {
                                                         {getInitials(user)}
                                                     </div>
                                                 )}
-                                                <div>
+                                                <div className="min-w-0">
                                                     <p className="font-medium text-gray-900">{getFullName(user)}</p>
-                                                    <p className="text-xs text-gray-400">{user.email}</p>
+                                                    <p className="text-xs text-gray-400 break-all">{user.email}</p>
                                                 </div>
                                             </div>
                                         </td>
 
                                         {/* Role Badge */}
-                                        <td className="px-4 py-3">
+                                        <td className="px-4 py-3 max-md:w-full max-md:px-0 max-md:py-0">
                                             {user.roles[0] ? (
                                                 <span className={`px-2 py-0.5 rounded-full text-xs font-medium capitalize ${roleBadgeColor[user.roles[0].name] ?? 'bg-gray-100 text-gray-600'}`}>
                                                     {user.roles[0].name}
@@ -367,7 +367,7 @@ export default function Index({ users, roles, filters }: Props) {
                                         </td>
 
                                         {/* Email Verified */}
-                                        <td className="px-4 py-3 text-center">
+                                        <td className="px-4 py-3 text-center max-md:w-full max-md:px-0 max-md:py-0 max-md:text-left">
                                             {user.email_verified_at ? (
                                                 <span className="px-2 py-0.5 bg-green-50 text-green-700 rounded-full text-xs font-medium">Verified</span>
                                             ) : (
@@ -376,7 +376,7 @@ export default function Index({ users, roles, filters }: Props) {
                                         </td>
 
                                         {/* Approval Status */}
-                                        <td className="px-4 py-3 text-center">
+                                        <td className="px-4 py-3 text-center max-md:w-full max-md:px-0 max-md:py-0 max-md:text-left">
                                             {user.is_approved ? (
                                                 <span className="px-2 py-0.5 bg-green-50 text-green-700 rounded-full text-xs font-medium">Approved</span>
                                             ) : (
@@ -386,18 +386,19 @@ export default function Index({ users, roles, filters }: Props) {
 
                                         {/* Actions */}
                                         <td
-                                            className="px-4 py-3 text-center"
+                                            className="px-4 py-3 text-center max-md:w-full max-md:px-0 max-md:py-0 max-md:text-left"
                                             onClick={e => e.stopPropagation()}
                                         >
-                                            <div className="flex items-center justify-center gap-2">
+                                            <div className="flex items-center justify-center gap-2 max-md:justify-start">
 
                                                 <button
                                                     onClick={() => toggleApproval(user)}
-                                                    className={`p-1.5 rounded-lg transition cursor-pointer ${
+                                                    className={`rounded-lg p-2 transition cursor-pointer md:p-1.5 ${
                                                         user.is_approved
                                                             ? 'hover:bg-yellow-50 text-yellow-600'
                                                             : 'hover:bg-green-50 text-green-600'
                                                     }`}
+                                                    aria-label={user.is_approved ? 'Revoke access' : 'Approve account'}
                                                     title={user.is_approved ? 'Revoke Access' : 'Approve Account'}
                                                 >
                                                     {user.is_approved
@@ -408,7 +409,8 @@ export default function Index({ users, roles, filters }: Props) {
 
                                                 <button
                                                     onClick={() => deleteUser(user)}
-                                                    className="p-1.5 rounded-lg cursor-pointer hover:bg-red-50 text-red-500 transition"
+                                                    className="rounded-lg p-2 text-red-500 transition cursor-pointer hover:bg-red-50 md:p-1.5"
+                                                    aria-label="Delete user"
                                                     title="Delete User"
                                                 >
                                                     <Trash2 className="h-4 w-4" />

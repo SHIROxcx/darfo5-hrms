@@ -30,3 +30,6 @@ DARFO5 HRMS: an HR information system. Laravel 12, React 19 + TypeScript, Inerti
 | App won't start or env errors | `dev-doctor` |
 | Security audit | `security-hardening` |
 | Removing unused code | `dead-code-cleanup` |
+| Reviewing or planning a screen: critique, accessibility, wording, design system | `design:design-critique`, `design:accessibility-review`, `design:ux-copy`, `design:design-system` |
+
+The `design` plugin is declared in `.claude/settings.json`. Screens follow the approved redesign (`docs/superpowers/specs/2026-12-01-dashboard-redesign-design.md`); never restyle the official PDF forms.

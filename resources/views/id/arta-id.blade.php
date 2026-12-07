@@ -5,7 +5,11 @@
         <title>ARTA ID</title>
 
     </head>
-    <body style="margin: 0; padding: 24px; background: #f4f4f5; display: flex; justify-content: center; align-items: center; min-height: 100vh; box-sizing: border-box;">
+    <body style="margin: 0; padding: 24px; background: #f4f4f5; display: flex; flex-direction: column; gap: 12px; justify-content: center; align-items: center; min-height: 100vh; box-sizing: border-box;">
+
+    @if(!empty($missing))
+        <p class="id-not-ready" role="alert">Not ready to print. Add: {{ implode(', ', array_column($missing, 'label')) }}.</p>
+    @endif
 
     @php
         $isPermanent = strtolower($employee->employment_type ?? '') === 'permanent';
@@ -75,10 +79,6 @@
 
         </div>
 
-        <script>
-            document.title = 'DARFO5_{{ str_replace(' ', '_', strtoupper($employee->name)) }}_{{ $employee->employee_id ?? "" }}';
-        </script>
-
         <style>
             .id-card, .id-card * { 
                 font-family: 'Calibri', 'Trebuchet MS', sans-serif !important; 
@@ -120,10 +120,13 @@
                 z-index: 2; 
                 display: flex; 
                 flex-direction: column; 
-                align-items: center; 
-                width: 100%; 
-                height: 100%; 
-                padding: 0.14in 0.12in; 
+                align-items: center;
+                /* The inside of the printed card (3.4in x 5.3in less its border), on screen too, so text wraps the same. */
+                width: calc(3.4in - 5px);
+                height: calc(5.3in - 5px);
+                margin: auto;
+                flex-shrink: 0;
+                padding: 0.14in 0.12in;
                 box-sizing: border-box; 
             }
             .id-header { 
@@ -219,23 +222,23 @@
                 color: #aaa; 
             }
             .id-name { 
-                font-size: 16pt; 
-                font-weight: bold; 
+                font-size: calc(16pt * var(--fit, 1));
+                font-weight: bold;
                 text-align: center; 
                 margin: 4px 0 0 0; 
                 letter-spacing: 0.5px; 
                 text-transform: uppercase; 
                 line-height: 1; 
             }
-            .id-position { 
-                font-size: 10pt; 
+            .id-position {
+                font-size: calc(10pt * var(--fit, 1));
                 font-weight: 700; 
                 color: #222; 
                 margin: 1px 0; text-align: 
                 center; line-height: 1; 
             }
-            .id-office-label { 
-                font-size: 12pt; 
+            .id-office-label {
+                font-size: calc(12pt * var(--fit, 1));
                 font-weight: 700; 
                 color: #111; 
                 margin: 1px 0 0 0; 
@@ -263,22 +266,22 @@
             }
 
             @media print {
+                /* One sheet holds both copies side by side: 2 x 3.4in = 6.8in wide. */
                 @page { 
-                    size: 6.8in 5.3in landscape; 
+                    size: 6.8in 5.3in; 
                     margin: 0; 
                 }
-                .print-only-card { 
-                    width: 3.4in !important; 
-                    height: 5.3in !important; 
-                    overflow: visible !important; 
-                    opacity: 1 !important; 
-                    display: flex !important; 
+                html, body {
+                    margin: 0 !important;
+                    padding: 0 !important;
+                    background: #ffffff !important;
+                    display: block !important;
+                    min-height: 0 !important;
                 }
                 body * { visibility: hidden !important; }
 
                 #id-card-wrapper, #id-card-wrapper * { 
-                    visibility: 
-                    visible !important; 
+                    visibility: visible !important; 
                 }
 
                 #id-card-wrapper, .id-card {
@@ -286,25 +289,70 @@
                 }
                 #id-card-wrapper { 
                     position: fixed !important; 
-                    top: 0.5in !important;
-                    left: 0.5in !important; 
+                    top: 0 !important;
+                    left: 0 !important; 
                     width: 6.8in !important; 
                     height: 5.3in !important; 
                     display: flex !important; 
                     flex-direction: row !important; 
-                    gap: 3px !important; 
+                    justify-content: center !important;
+                    align-items: stretch !important;
+                    gap: 0 !important; 
                     margin: 0 !important; 
                     padding: 0 !important; 
                 }
-                .id-card { 
+                .id-card, .print-only-card { 
+                    position: relative !important;
+                    flex: 0 0 3.4in !important;
                     width: 3.4in !important; 
                     height: 5.3in !important; 
+                    overflow: hidden !important;
+                    opacity: 1 !important;
                     box-shadow: none !important; 
                     outline: none !important; 
-                    border: 2.5px solid black !important; 
+                    border: 2.5px solid black !important;
                 }
+                @if(!empty($missing))
+                /* An unfinished card must not come out of the printer: only the warning prints. */
+                #id-card-wrapper { display: none !important; }
+                .id-not-ready { visibility: visible !important; }
+                @endif
+            }
+
+            .id-not-ready {
+                max-width: 326px;
+                margin: 0;
+                padding: 10px 12px;
+                border: 1px solid #b91c1c;
+                border-radius: 6px;
+                background: #fef2f2;
+                color: #991b1b;
+                font: 600 14px/1.4 'Calibri', 'Trebuchet MS', sans-serif;
+                text-align: center;
             }
         </style>
+
+        <script>
+            document.title = 'DARFO5_{{ str_replace(' ', '_', strtoupper($employee->name)) }}_{{ $employee->employee_id ?? "" }}';
+
+            // A long name, position or office wraps and would run under the QR code, so the three shrink together.
+            // HR's preview frame is hidden while it loads and has no size then: the observer runs this when it shows.
+            // shortcut: stops at 60% size, change the card layout if a real name still collides.
+            const card = document.querySelector('.id-card');
+            const fitText = () => {
+                const lastLine = card.querySelector('.id-office-label');
+                const bottomBlock = card.querySelector('.id-bottom');
+
+                for (let fit = 1; card.offsetHeight && fit >= 0.6; fit -= 0.02) {
+                    document.getElementById('id-card-wrapper').style.setProperty('--fit', fit.toFixed(2));
+
+                    if (lastLine.offsetTop + lastLine.offsetHeight <= bottomBlock.offsetTop - 2) break;
+                }
+            };
+
+            fitText();
+            new ResizeObserver(fitText).observe(card);
+        </script>
 
     </body>
 </html>

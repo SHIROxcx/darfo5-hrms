@@ -5,11 +5,12 @@ import {
     ZoomIn, ZoomOut, RotateCw, Check,
     SquareUser,
     Image,
-    Download, Printer,
+    Download,
     EllipsisVertical
 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Swal from 'sweetalert2';
+import ArtaIdPreviewModal from '@/components/arta-id-preview-modal';
 import { Spinner } from '@/components/ui/spinner';
 import AppLayout from '@/layouts/app-layout';
 import { EMPLOYMENT_TYPE_OPTIONS } from '@/lib/employment-type';
@@ -169,11 +170,11 @@ function PhotoCropModal({ src, onSave, onClose, saving }: {
     const handleSave = useCallback(() => {
         const canvas = canvasRef.current!;
         const ctx    = canvas.getContext('2d')!;
-        // Output 400×400 for a crisp 2×2 photo
-        canvas.width  = 400;
-        canvas.height = 400;
+        // 600×600 prints the 2×2in ID photo at 300 dots per inch
+        canvas.width  = 600;
+        canvas.height = 600;
         const img = imgRef.current!;
-        ctx.drawImage(img, crop.x, crop.y, crop.size, crop.size, 0, 0, 400, 400);
+        ctx.drawImage(img, crop.x, crop.y, crop.size, crop.size, 0, 0, 600, 600);
         canvas.toBlob(blob => { if (blob) onSave(blob); }, 'image/jpeg', 0.92);
     }, [crop, onSave]);
 
@@ -277,74 +278,6 @@ function PhotoCropModal({ src, onSave, onClose, saving }: {
                         </button>
                     </div>
                 </div>
-            </div>
-        </div>
-    );
-}
-
-// ARTA ID Preview
-
-function ArtaIdPreviewModal({ userToken, onClose }: { userToken: string; onClose: () => void }) {
-    const previewUrl  = `/admin/arta-id/preview/${userToken}`;
-    const downloadUrl = `/admin/arta-id/download/${userToken}`;
-    const [loaded, setLoaded] = useState(false);
-    const iframeRef = useRef<HTMLIFrameElement>(null);
-
-    useEffect(() => {
-        const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-        document.addEventListener('keydown', handler);
-        document.body.style.overflow = 'hidden';
-        return () => {
-            document.removeEventListener('keydown', handler);
-            document.body.style.overflow = '';
-        };
-    }, [onClose]);
-
-    const handlePrint = () => {
-        iframeRef.current?.contentWindow?.print();
-    };
-
-    return (
-        <div className="fixed inset-0 z-200 flex flex-col bg-black/80" onClick={onClose}>
-            <div className="shrink-0 flex items-center justify-between px-5 py-3 bg-gray-900" onClick={e => e.stopPropagation()}>
-                <div className="flex items-center gap-3">
-                    <SquareUser className="w-5 h-5 text-green-400" />
-                    <span className="text-white font-semibold text-sm">ARTA ID Preview</span>
-                </div>
-                <div className="flex items-center gap-2">
-                    <button
-                        onClick={handlePrint}
-                        disabled={!loaded}
-                        className="flex items-center gap-1.5 px-3 py-1.5 bg-white/10 hover:bg-white/20 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer"
-                    >
-                        <Printer className="w-3.5 h-3.5" /> Print
-                    </button>
-                    <a href={downloadUrl} target="_blank" rel="noopener noreferrer"
-                        className="flex items-center gap-1.5 px-3 py-1.5 bg-green-600 hover:bg-green-700 text-white text-xs font-semibold rounded-lg transition-colors">
-                        <Download className="w-3.5 h-3.5" /> Download
-                    </a>
-                    <button onClick={onClose}
-                        className="flex items-center justify-center h-8 w-8 rounded-full bg-white/10 text-white hover:bg-white/20 transition cursor-pointer">
-                        <X className="w-4 h-4" />
-                    </button>
-                </div>
-            </div>
-
-            <div className="flex-1 relative overflow-hidden" onClick={e => e.stopPropagation()}>
-                {!loaded && (
-                    <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-gray-800">
-                        <div className="w-10 h-10 border-4 border-green-500 border-t-transparent rounded-full animate-spin" />
-                        <p className="text-gray-300 text-sm">Generating ARTA ID preview</p>
-                    </div>
-                )}
-                <iframe
-                    ref={iframeRef}
-                    src={previewUrl}
-                    className="w-full h-full border-0"
-                    style={{ display: loaded ? 'block' : 'none' }}
-                    onLoad={() => setLoaded(true)}
-                    title="ARTA ID Preview"
-                />
             </div>
         </div>
     );
@@ -962,11 +895,12 @@ export default function ProfileShow() {
                                         ? <img src={avatar} alt={name} className="h-full w-full object-cover" />
                                         : <div className="flex h-full w-full items-center justify-center bg-green-700 text-3xl font-bold text-white">{getInitials(user)}</div>
                                     }
-                                    {/* Hover overlay — only for own profile */}
+                                    {/* Shown all the time on touch screens (there is no hover to reveal it with), and
+                                        on hover from md up so it does not sit over the photo on desktop. */}
                                     {isOwn && (
-                                        <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity duration-200 rounded-full">
+                                        <div className="absolute inset-0 flex flex-col items-center justify-center rounded-full bg-black/30 transition-opacity duration-200 md:bg-black/40 md:opacity-0 md:group-hover:opacity-100">
                                             <Camera className="h-6 w-6 text-white" />
-                                            <span className="text-white text-[10px] font-semibold mt-1 leading-tight text-center px-2">Edit photo</span>
+                                            <span className="mt-1 px-2 text-center text-[10px] font-semibold leading-tight text-white">Edit photo</span>
                                         </div>
                                     )}
                                 </button>

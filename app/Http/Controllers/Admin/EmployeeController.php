@@ -7,7 +7,6 @@ use App\Events\EmployeeApprovalUpdated;
 use App\Http\Controllers\Concerns\BuildsPdsData;
 use App\Http\Controllers\Controller;
 use App\Models\User;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
@@ -142,8 +141,16 @@ class EmployeeController extends Controller
         ];
     }
 
+    /** This screen acts on employees only. HR and superadmin accounts, HR's own included, belong to the superadmin. */
+    private function assertEmployeeAccount(User $user): void
+    {
+        abort_if($user->hasAnyRole(['admin', 'superadmin']), 403);
+    }
+
     public function approve(User $user)
     {
+        $this->assertEmployeeAccount($user);
+
         if (! $user->hasVerifiedEmail()) {
             throw ValidationException::withMessages([
                 'is_approved' => 'This employee has not verified their email yet.',
@@ -161,6 +168,8 @@ class EmployeeController extends Controller
 
     public function toggleApproval(User $user)
     {
+        $this->assertEmployeeAccount($user);
+
         $willApprove = ! $user->is_approved;
 
         if ($willApprove && ! $user->hasVerifiedEmail()) {
@@ -177,14 +186,11 @@ class EmployeeController extends Controller
             'access_revoked_at' => $willApprove ? null : now(),
         ]);
 
+        // A revoked employee keeps their session: EnsureAccountIsActive signs them out on their next request and says
+        // why. No notification on revoke: the "pending approval" notice only ever fires once, at registration.
         if ($user->is_approved) {
             $user->notify(new \App\Notifications\AccountApprovedNotification);
             AccountApproved::dispatch($user);
-        } elseif ($user->hasRole(['superadmin', 'admin'])) {
-            // EnsureAccountIsActive signs a revoked employee out on their next request and says why, so their session
-            // stays. It never checks HR accounts, so theirs is dropped here. No notification on revoke: the "pending
-            // approval" notice is only ever meant to fire once, at registration.
-            DB::table('sessions')->where('user_id', $user->id)->delete();
         }
 
         EmployeeApprovalUpdated::dispatch($user);
@@ -202,6 +208,8 @@ class EmployeeController extends Controller
      */
     public function toggleActive(User $user)
     {
+        $this->assertEmployeeAccount($user);
+
         $profile = $user->employeeProfile;
 
         if (! $profile) {
@@ -219,6 +227,8 @@ class EmployeeController extends Controller
 
     public function destroy(User $user)
     {
+        $this->assertEmployeeAccount($user);
+
         $name = "{$user->first_name} {$user->last_name}";
         $user->delete();
 

@@ -10,6 +10,7 @@ use App\Models\LeaveCredit;
 use App\Models\LeaveRequest;
 use App\Models\LeaveType;
 use App\Models\User;
+use App\Notifications\LeaveRequestReviewedEmailNotification;
 use App\Notifications\LeaveRequestReviewedNotification;
 use App\Notifications\LeaveRequestSubmittedNotification;
 use Carbon\Carbon;
@@ -462,6 +463,7 @@ class LeaveService
         $request->loadMissing('user');
         $request->user->notify(new LeaveRequestReviewedNotification($request));
         LeaveRequestReviewed::dispatch($request, $credit?->fresh());
+        $request->user->notify(new LeaveRequestReviewedEmailNotification($request));
     }
 
     /**
@@ -494,6 +496,7 @@ class LeaveService
         $request->loadMissing('user');
         $request->user->notify(new LeaveRequestReviewedNotification($request));
         LeaveRequestReviewed::dispatch($request, $credit?->fresh());
+        $request->user->notify(new LeaveRequestReviewedEmailNotification($request));
     }
 
     /**

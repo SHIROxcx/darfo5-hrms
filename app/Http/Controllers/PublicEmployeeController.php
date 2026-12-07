@@ -12,12 +12,15 @@ class PublicEmployeeController extends Controller
 {
     public function show(string $employeeNumber)
     {
+        // HR's employee number wins. The PDS number, which the employee types, only counts when HR holds no such number.
         $user = User::with('employeeProfile')
             ->whereHas('employeeProfile', fn ($q) => $q->where('employee_number', $employeeNumber))
-            ->orWhereHas('pdsPersonalInfo', fn ($q) => $q->where('agency_employee_no', $employeeNumber))
-            ->first();
+            ->first()
+            ?? User::with('employeeProfile')
+                ->whereHas('pdsPersonalInfo', fn ($q) => $q->where('agency_employee_no', $employeeNumber))
+                ->first();
 
-        if (!$user) {
+        if (! $user) {
             return Inertia::render('public/employee-id', [
                 'found' => false,
             ]);
@@ -25,17 +28,18 @@ class PublicEmployeeController extends Controller
 
         $ep = $user->employeeProfile;
 
-        $office = $this->resolveOfficeAbbreviation($ep->section, $ep->division);
+        // A person may have an employee number on the PDS before HR creates their employee profile.
+        $office = $this->resolveOfficeAbbreviation($ep?->section, $ep?->division);
 
         return Inertia::render('public/employee-id', [
             'found' => true,
             'employee' => [
                 'employee_number' => $employeeNumber,
-                'name'     => trim($user->first_name . ' ' . $user->last_name),
-                'position' => $ep->position ?? null,
-                'office'   => $office,
-                'photo'    => $user->photo ? Storage::url($user->photo) : null,
-                'status'   => $ep->is_active ?? null, 
+                'name' => trim(($user->first_name ?? '').' '.($user->last_name ?? '')),
+                'position' => $ep?->position,
+                'office' => $office,
+                'photo' => $user->photo ? Storage::url($user->photo) : null,
+                'status' => $ep?->is_active,
             ],
         ]);
     }
@@ -44,7 +48,7 @@ class PublicEmployeeController extends Controller
     private function resolveOfficeAbbreviation(?string $sectionName, ?string $divisionName): ?string
     {
         $divisionAbbr = null;
-        $sectionAbbr  = null;
+        $sectionAbbr = null;
 
         if ($divisionName) {
             $division = Division::where('name', $divisionName)->first();

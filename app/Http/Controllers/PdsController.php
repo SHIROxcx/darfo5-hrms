@@ -20,8 +20,12 @@ use App\Support\UploadMessages;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
+use RuntimeException;
+use Throwable;
 
 class PdsController extends Controller
 {
@@ -56,14 +60,40 @@ class PdsController extends Controller
         ]);
     }
 
+    /** @var list<string> Files written by the save in progress, removed again if it fails. */
+    private array $newFiles = [];
+
     public function saveSection(Request $request, string $section)
     {
+        $this->newFiles = [];
+
         try {
-            return $this->dispatchSave($request, $section);
-        } catch (ValidationException $e) {
+            // All or nothing: a save that stops halfway must leave the rows and files the employee already had.
+            return DB::transaction(fn () => $this->dispatchSave($request, $section));
+        } catch (Throwable $e) {
+            PdsFiles::disk()->delete($this->newFiles);
+
             // The form shows only the first error in a pop-up, so it has to be readable.
-            throw ValidationException::withMessages($this->readableErrors($e->errors()));
+            throw $e instanceof ValidationException
+                ? ValidationException::withMessages($this->readableErrors($e->errors()))
+                : $e;
         }
+    }
+
+    /** Remembers a file this save wrote. A disk that refused it (full, read-only) stops the save. */
+    private function newFile(string|false $path): string
+    {
+        if ($path === false) {
+            throw new RuntimeException('The uploaded file could not be stored.');
+        }
+
+        return $this->newFiles[] = $path;
+    }
+
+    /** A replaced file goes only once the new rows are saved for good. */
+    private function deleteAfterSave(string $path): void
+    {
+        DB::afterCommit(fn () => PdsFiles::disk()->delete($path));
     }
 
     private function dispatchSave(Request $request, string $section)
@@ -117,8 +147,8 @@ class PdsController extends Controller
             'height'               => 'nullable|numeric|min:0|max:3',   // metres, as the form labels it
             'weight'               => 'nullable|numeric|min:0|max:500', // kilograms
             'blood_type'           => 'nullable|string|max:5',
-            // agency_employee_no — editable by everyone in the PDS
-            'agency_employee_no' => 'nullable|string|max:30',
+            // agency_employee_no — editable by everyone in the PDS, but no two people may hold the same one
+            'agency_employee_no' => ['nullable', 'string', 'max:30', Rule::unique('employee_profiles', 'employee_number')->ignore($userId, 'user_id')],
             // Residential Address — required
             'res_house_no'         => 'required|string|max:30',
             'res_street'           => 'required|string|max:60',
@@ -166,6 +196,7 @@ class PdsController extends Controller
             'philhealth_number.required' => 'PhilHealth No. is required.',
             'philsys_number.required'    => 'PhilSys Card Number (PCN) is required.',
             'tin_number.required'        => 'TIN No. is required.',
+            'agency_employee_no.unique'  => 'This Agency Employee No. is already registered.',
         ]);
 
         // 1. Update name fields on the users table
@@ -306,7 +337,7 @@ class PdsController extends Controller
             $allFiles    = $request->file('attachments') ?? [];
             $allExisting = $request->input('existing_attachments') ?? [];
 
-            foreach ($request->eligibilities as $i => $item) {
+            foreach ($request->eligibilities ?? [] as $i => $item) {
                 $attachmentPath = null;
 
                 if (!empty($allFiles[$i]) && $allFiles[$i]->isValid()) {
@@ -315,11 +346,11 @@ class PdsController extends Controller
                     $baseName  = pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME);
                     $safeName  = substr(preg_replace('/[^a-zA-Z0-9_\-]/', '_', $baseName), 0, 100);
 
-                    $attachmentPath = $file->storeAs(
+                    $attachmentPath = $this->newFile($file->storeAs(
                         "pds/{$userId}/eligibilities",
                         $safeName . '_' . uniqid() . '.' . $extension,
                         PdsFiles::DISK
-                    );
+                    ));
                 } elseif (!empty($allExisting[$i])) {
                     $attachmentPath = $allExisting[$i];
                     $keptPaths[]    = $attachmentPath;
@@ -336,7 +367,7 @@ class PdsController extends Controller
 
             foreach ($oldPaths as $oldPath) {
                 if (!in_array($oldPath, $keptPaths)) {
-                    PdsFiles::disk()->delete($oldPath);
+                    $this->deleteAfterSave($oldPath);
                 }
             }
 
@@ -394,11 +425,11 @@ class PdsController extends Controller
         $allExisting = $request->input('existing_attachments') ?? [];
         $keptPaths   = [];
 
-        foreach ($request->work_experience as $i => $item) {
+        foreach ($request->work_experience ?? [] as $i => $item) {
             $attachmentPath = null;
 
             if (!empty($allFiles[$i])) {
-                $attachmentPath = $allFiles[$i]->store("pds/{$userId}/work_experience", PdsFiles::DISK);
+                $attachmentPath = $this->newFile($allFiles[$i]->store("pds/{$userId}/work_experience", PdsFiles::DISK));
             } elseif (!empty($allExisting[$i])) {
                 $attachmentPath = $allExisting[$i];
                 $keptPaths[]    = $attachmentPath;
@@ -420,7 +451,7 @@ class PdsController extends Controller
 
         foreach ($oldPaths as $oldPath) {
             if (!in_array($oldPath, $keptPaths)) {
-                PdsFiles::disk()->delete($oldPath);
+                $this->deleteAfterSave($oldPath);
             }
         }
 
@@ -463,7 +494,7 @@ class PdsController extends Controller
             $attachmentPath = null;
 
             if (!empty($allFiles[$i])) {
-                $attachmentPath = $allFiles[$i]->store("pds/{$userId}/voluntary_work", PdsFiles::DISK);
+                $attachmentPath = $this->newFile($allFiles[$i]->store("pds/{$userId}/voluntary_work", PdsFiles::DISK));
             } elseif (!empty($allExisting[$i])) {
                 $attachmentPath = $allExisting[$i];
                 $keptPaths[]    = $attachmentPath;
@@ -480,7 +511,7 @@ class PdsController extends Controller
 
         foreach ($oldPaths as $oldPath) {
             if (!in_array($oldPath, $keptPaths)) {
-                PdsFiles::disk()->delete($oldPath);
+                $this->deleteAfterSave($oldPath);
             }
         }
 
@@ -549,11 +580,11 @@ class PdsController extends Controller
                 $baseName  = pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME);
                 $safeName  = substr(preg_replace('/[^a-zA-Z0-9_\-]/', '_', $baseName), 0, 100);
 
-                $attachmentPath = $file->storeAs(
+                $attachmentPath = $this->newFile($file->storeAs(
                     "pds/{$userId}/trainings",
                     $safeName . '_' . uniqid() . '.' . $extension,
                     PdsFiles::DISK
-                );
+                ));
             } elseif (!empty($allExisting[$i])) {
                 $attachmentPath = $allExisting[$i];
                 $keptPaths[]    = $attachmentPath;
@@ -570,7 +601,7 @@ class PdsController extends Controller
 
         foreach ($oldPaths as $oldPath) {
             if (!in_array($oldPath, $keptPaths)) {
-                PdsFiles::disk()->delete($oldPath);
+                $this->deleteAfterSave($oldPath);
             }
         }
 
@@ -680,20 +711,20 @@ class PdsController extends Controller
         if ($request->hasFile('passport_photo')) {
             $existing = PdsGovernmentId::where('user_id', $userId)->value('passport_photo');
             if ($existing) {
-                PdsFiles::disk()->delete($existing);
+                $this->deleteAfterSave($existing);
             }
-            $govUpdates['passport_photo'] = $request->file('passport_photo')
-                ->store("pds/{$userId}", PdsFiles::DISK);
+            $govUpdates['passport_photo'] = $this->newFile($request->file('passport_photo')
+                ->store("pds/{$userId}", PdsFiles::DISK));
         }
 
         // Handle signature
         if ($request->hasFile('signature')) {
             $existing = PdsGovernmentId::where('user_id', $userId)->value('signature');
             if ($existing) {
-                PdsFiles::disk()->delete($existing);
+                $this->deleteAfterSave($existing);
             }
-            $govUpdates['signature'] = $request->file('signature')
-                ->store("pds/{$userId}", PdsFiles::DISK);
+            $govUpdates['signature'] = $this->newFile($request->file('signature')
+                ->store("pds/{$userId}", PdsFiles::DISK));
         }
 
         PdsGovernmentId::updateOrCreate(['user_id' => $userId], $govUpdates);

@@ -20,7 +20,9 @@ export default function EmployeeId({ found, employee }: Props) {
         <>
             <Head title={found && employee ? `${employee.name} — Employee ID` : 'Employee Not Found'} />
 
-            <div className="relative flex h-screen w-screen flex-col overflow-hidden">
+            {/* min-h-dvh, not h-screen: on a phone this card is taller than the visible area above the browser
+                chrome, and a page with overflow-hidden would cut off the verification result. */}
+            <div className="relative flex min-h-dvh w-full flex-col">
                 {/* ── Responsive Background Image (same as Welcome/Login) ── */}
                 <picture className="absolute inset-0 z-0 h-full w-full">
                     <source media="(min-width: 1024px)" srcSet="/images/desktop-wallpaper.png" />
@@ -34,8 +36,8 @@ export default function EmployeeId({ found, employee }: Props) {
 
                 <div className="absolute inset-0 bg-linear-to-r from-green-900/80 via-green-700/60 to-green-500/50 opacity-50" />
 
-                <main className="relative z-20 flex flex-1 items-center justify-center px-6">
-                    <div className="w-full max-w-sm rounded-xl border border-white/20 bg-white p-8 text-center shadow-2xl backdrop-blur-sm">
+                <main className="relative z-20 flex flex-1 items-center justify-center px-4 py-6 sm:px-6">
+                    <div className="w-full max-w-sm rounded-xl border border-white/20 bg-white p-6 text-center shadow-2xl backdrop-blur-sm sm:p-8">
 
                         <div className="mb-4 flex justify-center">
                             <img

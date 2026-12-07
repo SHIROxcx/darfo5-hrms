@@ -6,9 +6,11 @@ use App\Http\Controllers\Concerns\BuildsPdsData;
 use App\Models\EmployeeProfile;
 use App\Models\PdsPersonalInfo;
 use App\Models\User;
+use App\Support\PdsRules;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
 class UserProfileController extends Controller
@@ -57,18 +59,19 @@ class UserProfileController extends Controller
         $targetId = $userId ?? Auth::id();
         $this->authorizeProfileEdit($targetId);
 
+        // The same limits and formats as the PDS (PdsController::savePersonal): both forms write the same boxes.
         $data = $request->validate([
-            'first_name' => 'required|string|max:100',
-            'middle_name' => 'nullable|string|max:100',
-            'last_name' => 'required|string|max:100',
-            'name_ext' => 'nullable|string|max:20',
+            'first_name' => ['required', 'string', 'max:100', PdsRules::personName('First name')],
+            'middle_name' => ['nullable', 'string', 'max:100', PdsRules::personName('Middle name', true)],
+            'last_name' => ['required', 'string', 'max:100', PdsRules::personName('Surname')],
+            'name_ext' => ['nullable', 'string', 'max:10', PdsRules::personName('Name extension', true)],
             'sex' => 'required|in:Male,Female',
-            'birth_place' => 'required|string',
-            'date_of_birth' => 'required|date',
+            'birth_place' => 'required|string|max:60',
+            'date_of_birth' => 'required|date|before_or_equal:today',
             'civil_status' => 'required|in:Single,Married,Widowed,Separated,Other',
-            'mobile_number' => 'required|string|max:20',
-            'height' => 'required|numeric',
-            'weight' => 'required|numeric',
+            'mobile_number' => ['required', 'string', 'max:20', PdsRules::mobile()],
+            'height' => 'required|numeric|min:0|max:3',
+            'weight' => 'required|numeric|min:0|max:500',
             'blood_type' => 'required|string|max:5',
         ]);
 
@@ -107,21 +110,24 @@ class UserProfileController extends Controller
         // Only admins/superadmins can update company info
         $this->authorizeAdminEdit();
 
-        $data = $request->validate([
-            'employee_number' => 'nullable|string|max:50',
-            'employment_type' => 'nullable|string',
-            'position' => 'nullable|string',
-            'salary_grade' => 'nullable|string',
-            'division' => 'nullable|string',
-            'section' => 'nullable|string',
-            'date_hired' => 'nullable|date',
-        ]);
-
-        // A raw Builder::update() bypasses EmployeeProfile's normalizing
-        // mutator, so lowercase employment_type explicitly here.
-        if (array_key_exists('employment_type', $data) && $data['employment_type'] !== null) {
-            $data['employment_type'] = strtolower(trim($data['employment_type']));
+        // Lowercased before the check, and because the raw update() below bypasses EmployeeProfile's mutator.
+        if (is_string($request->input('employment_type'))) {
+            $request->merge(['employment_type' => strtolower(trim($request->input('employment_type')))]);
         }
+
+        $data = $request->validate([
+            // Same limit as the PDS box, which gets a copy of this number.
+            'employee_number' => ['nullable', 'string', 'max:30', Rule::unique('employee_profiles', 'employee_number')->ignore($userId, 'user_id')],
+            'employment_type' => ['nullable', 'string', Rule::in(EmployeeProfile::EMPLOYMENT_TYPES)],
+            'position' => 'nullable|string|max:255',
+            'salary_grade' => 'nullable|string|max:10',
+            'division' => 'nullable|string|max:255',
+            'section' => 'nullable|string|max:255',
+            'date_hired' => 'nullable|date',
+        ], [
+            'employee_number.unique' => 'This Agency Employee No. is already registered.',
+            'employment_type.in' => 'Employment type must be one of the choices listed.',
+        ]);
 
         EmployeeProfile::where('user_id', $userId)->update($data);
 

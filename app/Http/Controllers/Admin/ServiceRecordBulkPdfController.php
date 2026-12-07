@@ -10,7 +10,7 @@ use ZipArchive;
 
 class ServiceRecordBulkPdfController extends Controller
 {
-    private const MAX_EMPLOYEES = 50;
+    private const MAX_EMPLOYEES = 20;
 
     public function __construct(private ServiceRecordPdfService $pdfService)
     {

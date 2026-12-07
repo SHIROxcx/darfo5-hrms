@@ -131,6 +131,13 @@ export function AppSidebarHeader({
                 setUnreadCount(function(prev) { return prev + 1; });
                 window.dispatchEvent(new CustomEvent('notif:new-notification', { detail: { message: data.message, url: data.url } }));
                 window.dispatchEvent(new CustomEvent('notif:leave-request-reviewed', { detail: data }));
+            })
+            // An ID request was sent (to HR) or moved on (to the employee) — drawer entry + badge, and the
+            // ID pages reload their own lists.
+            .listen('.id-request-updated', function(data: { message: string; url: string }) {
+                setUnreadCount(function(prev) { return prev + 1; });
+                window.dispatchEvent(new CustomEvent('notif:new-notification', { detail: data }));
+                window.dispatchEvent(new CustomEvent('notif:id-request-updated'));
             });
 
         return function() {

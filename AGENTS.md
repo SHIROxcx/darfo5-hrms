@@ -1,37 +1,38 @@
 # AGENTS.md
 
-DARFO5 HRMS: Laravel 12 + Inertia + React 19 + TypeScript. `CLAUDE.md` holds the core project rules; `DOCUMENTATION.md` is a long generated reference (dated 2026-09-30, stale in places — verify against code). Task playbooks live in `.claude/skills/*/SKILL.md` and are exposed as OpenCode skills.
+DARFO5 HRMS: Laravel 12 + Inertia + React 19 + TypeScript. `CLAUDE.md` holds the core project rules; `DOCUMENTATION.md` is a generated reference dated 2026-09-30 (stale in places — verify against code). Task playbooks live in `.claude/skills/*/SKILL.md` and are exposed as OpenCode skills.
 
 ## Commands
-- `composer dev` — server, queue worker, Vite, Reverb and scheduler together. Use this instead of starting pieces by hand. `composer dev:ssr` skips Reverb and the scheduler; `npm run start` skips the queue worker.
-- `composer test` — clears config, runs Pint in check mode, then Pest. Single test: `php artisan test --filter=Name`.
-- `composer lint` — Pint fix. `npm run lint` — ESLint with `--fix` (there is no check-only script). `npm run types` — `tsc --noEmit`.
-- `npm run format` — Prettier over `resources/`; it also sorts Tailwind classes.
-- Before finishing: `composer test` and `npm run types`.
+- `composer dev` — server, queue worker, Vite, Reverb and scheduler together. `composer dev:ssr` skips Reverb and the scheduler; `npm run start` skips the queue worker.
+- Before type-checking or running page tests on a fresh clone, run `npm run build` (or keep `npm run dev` running): `public/build` and `resources/js/{routes,actions,wayfinder}` are gitignored and generated. CI builds before checking.
+- Tests: `php artisan test`; single test: `php artisan test --filter=Name`. `composer test` also runs a repo-wide Pint check that currently fails on legacy files before Pest runs — don't use it as your gate.
+- Style: `vendor/bin/pint <paths>` (fix) / `--test` (check), `npx eslint <paths> --fix`, `npx prettier --write <paths>`. The repo-wide `composer lint` / `npm run lint` / `npm run format` scripts rewrite many legacy files.
+- `npm run types` — `tsc --noEmit`.
+- Before finishing: `npm run build` if you added or renamed a page, then `php artisan test`, `npm run types`, and scoped style fixes.
+- CI (`.github/workflows/ci.yml`) must be green: build → types → Pest. Pint/ESLint only warn on changed files. Work on a branch and PR into `main`. Deploy is a manual Actions workflow; never run `deploy.ps1` (production IIS, requires `APP_ENV=production`, restarts the queue/Reverb services).
 
 ## Setup and environment
-- The dev database is MySQL (`darfo5_hrms`), not SQLite. Some code is MySQL-only (`TIMESTAMPDIFF`/`CURDATE` in `DashboardController`, `SET FOREIGN_KEY_CHECKS` in the PH location seeders).
-- `composer setup` does not create the MySQL database and does not seed. Use `php artisan migrate:fresh --seed` after creating it; seeds roles, admin accounts, reference data, locations, leave types and 10 demo employees (all passwords `password`).
-- Run `php artisan storage:link`; uploads are served from `/storage/...`.
-- Tests do not need MySQL: `phpunit.xml` forces SQLite `:memory:`, sync queue, array mail and null broadcasts. Feature tests use `RefreshDatabase` (`tests/Pest.php`).
-- PDF tests mock the PDF service because there is no headless Chrome in CI. Do the same; don't render real PDFs in tests.
-- PDFs need Node + Puppeteer's Chrome. `.env.example` omits the optional `BROWSERSHOT_NODE_BINARY` / `_NPM_BINARY` / `_CHROME_PATH` keys.
+- Dev DB is MySQL (`darfo5_hrms`). `composer setup` neither creates it nor seeds; create it, then `php artisan migrate:fresh --seed` — roles, `superadmin@darfo5.hris.com` and `admin@darfo5.hris.com`, reference data, PH locations, leave types and 10 demo employees (all passwords `password`).
+- Tests use SQLite `:memory:` (`phpunit.xml`), sync queue, array mail, null broadcasts, no CAPTCHA/2FA, and fake `local`/`public` disks. Never call `$this->seed()` in a test: `DatabaseSeeder` runs the PH location/barangay seeders, which use MySQL-only `SET FOREIGN_KEY_CHECKS`. Seed individual seeders, as existing tests do.
+- Profile photos and announcement attachments are public (`php artisan storage:link`, `/storage/...`); PDS and memo files are on the private `local` disk and served by controllers after an ownership check.
+- PDFs need Node + Puppeteer's Chrome; `.env.example` omits the optional `BROWSERSHOT_*` binary keys. Never render a real PDF in tests — call `buildHtml()` or mock the PDF service.
 - Vite is pinned to `127.0.0.1:5173` with `strictPort`; `composer dev` fails if that port is taken.
-- Never run `deploy.ps1`: it targets production IIS, requires `APP_ENV=production`, and restarts the `LaravelQueueWorker` / `LaravelReverb` services.
+- Logins require a picture CAPTCHA (`CAPTCHA_ENABLED`, default true) and admins/superadmins must enroll 2FA (`REQUIRE_ADMIN_2FA`, default true); tests turn both off. Set them false locally when scripting a login.
 
 ## Architecture
-- `Inertia::render('x/y')` maps exactly to `resources/js/pages/x/y.tsx`. Casing is inconsistent on purpose: `pds/`, `auth/`, `settings/` are lowercase; new feature pages use `Admin/…`, `SuperAdmin/…`, `Employee/…` with `Index.tsx`/`Show.tsx`. Don't "fix" it.
-- All routes, including JSON endpoints, are in `routes/web.php`. There is no `routes/api.php` and no Sanctum; "API" means session-authenticated web routes.
+- `Inertia::render('x/y')` maps exactly to `resources/js/pages/x/y.tsx`. New pages mirror controller namespaces (`Admin/Memos/Index.tsx`, `Employee/Leave/Apply.tsx`); older `pds/`, `auth/`, `settings/` stay lowercase. Don't "fix" the casing.
+- App and JSON routes are all in `routes/web.php` (which requires `routes/settings.php`); there is no `routes/api.php` or Sanctum — "API" means session-authenticated web routes.
 - Spatie roles are separate: `role:admin` does not admit a superadmin. Use `role:admin|superadmin` when both should pass.
 - PDS is one table per section (`pds_personal_info`, `pds_education`, …), keyed by `user_id`; list sections order by `sort_order`.
-- New business logic goes in `app/Services/` or `app/Actions/`, not route closures/controllers. Existing route closures are known deviations; don't copy them. Reuse `BuildsPdsData` and existing services instead of re-assembling PDS data.
-- Approval uses two fields: `is_approved` and `access_revoked_at`. Use `User::isPendingApproval()`, `isRevoked()` and `scopePendingApproval()`; a revoked user is not pending. The login gate is in `FortifyServiceProvider`.
+- PDS/memo length limits are mirrored by hand: server rules, `tests/Pest.php::pdsTextLimits()` / `config/memos.php`, and `resources/js/lib/{pds,memo}-limits.ts`. The parity tests fail when they drift.
+- New business logic goes in `app/Services/` or `app/Actions/`, not route closures/controllers. Reuse `App\Http\Controllers\Concerns\BuildsPdsData` and existing services instead of re-assembling PDS data.
+- Approval uses `is_approved` + `access_revoked_at`: use `User::isPendingApproval()`, `isRevoked()`, `scopePendingApproval()` (revoked is not pending). Employees with `employeeProfile.is_active === false` are blocked at login and signed out on the next request by `EnsureAccountIsActive`; a missing profile is not inactive. Admins/superadmins bypass approval checks; the login gate is in `FortifyServiceProvider`.
 - Broadcasts are `ShouldBroadcastNow` events, channels in `routes/channels.php`, client config from `VITE_REVERB_*` in `resources/js/echo.ts`.
-- PDF HTML is built in Blade/services and rendered through `App\Support\PdfBrowsershot::make()` — it adds no-sandbox and binary paths. `ArtaIdController` bypasses it (known gap, don't copy).
-- In `local`, the `/{pds,service-records,leave}/html-preview/...` routes return the same HTML as the PDF; use them to iterate on layout instead of generating a PDF each time.
+- PDF HTML is built in Blade/services and rendered through `App\Support\PdfBrowsershot::make()` (no-sandbox + binary paths). The ARTA ID goes through `IdCardPdfService`, which uses it too.
+- In `local`, the `/{pds,service-records,leave}/html-preview/...` routes return the same HTML as the PDF; use them to iterate on layout instead of generating a PDF.
 
 ## Frontend
-- Never edit `resources/js/routes/**`, `resources/js/actions/**` or `resources/js/wayfinder/**`. Wayfinder generates them from `routes/*.php` during Vite dev/build and they are gitignored. Missing imports → `npm run dev`/`npm run build` or `php artisan wayfinder:generate`.
+- Never edit `resources/js/routes/**`, `resources/js/actions/**` or `resources/js/wayfinder/**`. Wayfinder generates them from `routes/*.php` during Vite dev/build and they are gitignored.
 - `@/` resolves to `resources/js/`. TypeScript is strict.
 - Tailwind is v4 CSS-first: theme tokens and `@source` are in `resources/css/app.css`; there is no `tailwind.config.js`.
 - ESLint enforces `import/order` and type-only imports; Prettier owns formatting. Use `resources/js/components/ui` primitives and the existing `cn()`/`cva` pattern; don't add another UI kit.
