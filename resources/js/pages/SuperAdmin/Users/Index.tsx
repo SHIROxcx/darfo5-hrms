@@ -52,7 +52,7 @@ function getInitials(user: User): string {
 
 const roleBadgeColor: Record<string, string> = {
     admin:    'bg-green-50 text-green-700',
-    employee: 'bg-blue-50 text-[#116ebb]',
+    employee: 'bg-blue-50 text-[#116ebb] dark:text-blue-300',
 };
 
 // SweetAlert Toast

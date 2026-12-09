@@ -3,7 +3,7 @@ import AppLogoIcon from './app-logo-icon';
 export default function AppLogo() {
     return (
         <>
-            <div className="flex aspect-square size-9 shrink-0 items-center justify-center rounded-full bg-white p-0.5 group-data-[collapsible=icon]:size-8">
+            <div className="flex aspect-square size-9 shrink-0 items-center justify-center rounded-full bg-[#fff] p-0.5 group-data-[collapsible=icon]:size-8">
                 {/* <AppLogoIcon className="size-5 fill-current text-white dark:text-black" /> */}
                 <img src="/images/da-masarig-logo.png" alt="DA Masarig Logo" className="size-full object-contain" />
             </div>

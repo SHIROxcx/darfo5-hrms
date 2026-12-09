@@ -1,5 +1,5 @@
 import { usePage } from '@inertiajs/react';
-import { Bell } from 'lucide-react';
+import { Bell, Moon, Sun } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Breadcrumbs } from '@/components/breadcrumbs';
 import { SidebarTrigger } from '@/components/ui/sidebar';
@@ -10,6 +10,7 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { UserMenuContent } from '@/components/user-menu-content';
+import { useAppearance } from '@/hooks/use-appearance';
 import { useInitials } from '@/hooks/use-initials';
 import { NotificationDrawer } from '@/components/notification-drawer';
 import type { BreadcrumbItem as BreadcrumbItemType } from '@/types';
@@ -57,6 +58,9 @@ export function AppSidebarHeader({
     const isAdmin = roles.includes('admin') || roles.includes('superadmin');
 
     const getInitials = useInitials();
+    const { resolvedAppearance, updateAppearance } = useAppearance();
+    const isDark = resolvedAppearance === 'dark';
+    const themeLabel = isDark ? 'Switch to light mode' : 'Switch to dark mode';
 
     const [drawerOpen, setDrawerOpen]   = useState(false);
     const [unreadCount, setUnreadCount] = useState<number>(unreadNotificationsCount ?? 0);
@@ -217,6 +221,17 @@ export function AppSidebarHeader({
 
                 <div className="ml-auto flex items-center gap-2 md:gap-3">
                     {actions}
+
+                    {/* Phones switch from the account menu: a third button here would cut off the page title. */}
+                    <button
+                        type="button"
+                        onClick={() => updateAppearance(isDark ? 'light' : 'dark')}
+                        aria-label={themeLabel}
+                        title={themeLabel}
+                        className="hidden size-10 shrink-0 cursor-pointer items-center justify-center rounded-md border border-gray-200 text-gray-700 transition hover:border-gray-400 sm:flex"
+                    >
+                        {isDark ? <Sun className="size-5" aria-hidden /> : <Moon className="size-5" aria-hidden />}
+                    </button>
 
                     <button
                         type="button"

@@ -1,7 +1,7 @@
 // resources/js/components/user-menu-content.tsx
 
 import { Link, router } from '@inertiajs/react';
-import { Bolt, LogOut, UserRound } from 'lucide-react';
+import { Bolt, LogOut, Moon, Sun, UserRound } from 'lucide-react';
 import {
     DropdownMenuGroup,
     DropdownMenuItem,
@@ -9,6 +9,7 @@ import {
     DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
 import { UserInfo } from '@/components/user-info';
+import { useAppearance } from '@/hooks/use-appearance';
 import { useMobileNavigation } from '@/hooks/use-mobile-navigation';
 import type { User } from '@/types';
 import { logout } from '@/routes';
@@ -20,6 +21,8 @@ type Props = {
 
 export function UserMenuContent({ user }: Props) {
     const cleanup = useMobileNavigation();
+    const { resolvedAppearance, updateAppearance } = useAppearance();
+    const isDark = resolvedAppearance === 'dark';
 
     const handleLogout = () => {
         cleanup();
@@ -62,6 +65,11 @@ export function UserMenuContent({ user }: Props) {
                         <Bolt className="mr-2 h-4 w-4" />
                         Settings
                     </Link>
+                </DropdownMenuItem>
+
+                <DropdownMenuItem className="cursor-pointer" onSelect={() => updateAppearance(isDark ? 'light' : 'dark')}>
+                    {isDark ? <Sun className="mr-2 h-4 w-4" /> : <Moon className="mr-2 h-4 w-4" />}
+                    {isDark ? 'Light mode' : 'Dark mode'}
                 </DropdownMenuItem>
             </DropdownMenuGroup>
 

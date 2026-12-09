@@ -139,39 +139,208 @@
     color-scheme: light only;
 }
 
-.dark {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.145 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.145 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.985 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.396 0.141 25.723);
-    --destructive-foreground: oklch(0.637 0.237 25.331);
-    --border: oklch(0.269 0 0);
-    --input: oklch(0.269 0 0);
-    --ring: oklch(0.439 0 0);
-    --chart-1: oklch(0.488 0.243 264.376);
-    --chart-2: oklch(0.696 0.17 162.48);
-    --chart-3: oklch(0.769 0.188 70.08);
-    --chart-4: oklch(0.627 0.265 303.9);
-    --chart-5: oklch(0.645 0.246 16.439);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.985 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(0.269 0 0);
-    --sidebar-ring: oklch(0.439 0 0);
+/*
+ * Dark mode.
+ *
+ * Screens use fixed Tailwind colours (bg-white, text-gray-700 ...), so dark mode recolours those classes here instead of
+ * editing every screen. Backgrounds, text and borders are set apart, so text-white on a green button stays white.
+ * The @theme block repeats the normal colour for light mode; a screen that starts using a new shade needs a line in both.
+ * `screen` only: printing a page always comes out light.
+ */
+@theme {
+    --background-color-gray-50: var(--color-gray-50);
+    --background-color-gray-100: var(--color-gray-100);
+    --background-color-gray-200: var(--color-gray-200);
+    --background-color-gray-300: var(--color-gray-300);
+    --background-color-green-50: var(--color-green-50);
+    --background-color-green-100: var(--color-green-100);
+    --background-color-green-200: var(--color-green-200);
+    --background-color-red-50: var(--color-red-50);
+    --background-color-red-100: var(--color-red-100);
+    --background-color-amber-50: var(--color-amber-50);
+    --background-color-yellow-50: var(--color-yellow-50);
+    --background-color-orange-50: var(--color-orange-50);
+    --background-color-orange-100: var(--color-orange-100);
+    --background-color-blue-50: var(--color-blue-50);
+    --background-color-blue-100: var(--color-blue-100);
+    --background-color-gold-50: var(--color-gold-50);
+
+    --text-color-black: var(--color-black);
+    --text-color-gray-400: var(--color-gray-400);
+    --text-color-gray-500: var(--color-gray-500);
+    --text-color-gray-600: var(--color-gray-600);
+    --text-color-gray-700: var(--color-gray-700);
+    --text-color-gray-800: var(--color-gray-800);
+    --text-color-gray-900: var(--color-gray-900);
+    --text-color-green-600: var(--color-green-600);
+    --text-color-green-700: var(--color-green-700);
+    --text-color-green-800: var(--color-green-800);
+    --text-color-green-900: var(--color-green-900);
+    --text-color-red-600: var(--color-red-600);
+    --text-color-red-700: var(--color-red-700);
+    --text-color-red-800: var(--color-red-800);
+    --text-color-amber-600: var(--color-amber-600);
+    --text-color-amber-700: var(--color-amber-700);
+    --text-color-amber-800: var(--color-amber-800);
+    --text-color-yellow-600: var(--color-yellow-600);
+    --text-color-yellow-700: var(--color-yellow-700);
+    --text-color-orange-600: var(--color-orange-600);
+    --text-color-orange-700: var(--color-orange-700);
+    --text-color-orange-800: var(--color-orange-800);
+    --text-color-blue-600: var(--color-blue-600);
+    --text-color-blue-700: var(--color-blue-700);
+    --text-color-gold-800: var(--color-gold-800);
+    --text-color-sky-700: var(--color-sky-700);
+    --text-color-pink-700: var(--color-pink-700);
+    --text-color-emerald-700: var(--color-emerald-700);
+    --text-color-slate-700: var(--color-slate-700);
+    --text-color-purple-700: var(--color-purple-700);
+    --text-color-teal-700: var(--color-teal-700);
+    --text-color-rose-700: var(--color-rose-700);
+    --text-color-cyan-700: var(--color-cyan-700);
+    --text-color-lime-700: var(--color-lime-700);
+
+    --border-color-gray-50: var(--color-gray-50);
+    --border-color-gray-100: var(--color-gray-100);
+    --border-color-gray-200: var(--color-gray-200);
+    --border-color-gray-300: var(--color-gray-300);
+    --border-color-green-100: var(--color-green-100);
+    --border-color-green-200: var(--color-green-200);
+    --border-color-green-300: var(--color-green-300);
+    --border-color-red-100: var(--color-red-100);
+    --border-color-red-200: var(--color-red-200);
+    --border-color-amber-100: var(--color-amber-100);
+    --border-color-amber-200: var(--color-amber-200);
+    --border-color-orange-100: var(--color-orange-100);
+    --border-color-orange-200: var(--color-orange-200);
+    --border-color-gold-200: var(--color-gold-200);
+}
+
+@media screen {
+    .dark {
+        color-scheme: dark;
+
+        --background: #08080a;
+        --foreground: #ececee;
+        --card: #131316;
+        --card-foreground: #ececee;
+        --popover: #19191d;
+        --popover-foreground: #ececee;
+        --primary: #15803d;
+        --primary-foreground: #ffffff;
+        --secondary: #212126;
+        --secondary-foreground: #ececee;
+        --muted: #212126;
+        --muted-foreground: #a7aab0;
+        --accent: #1d3427;
+        --accent-foreground: #c8f2d6;
+        --destructive-foreground: #fca5a5;
+        --border: #29292e;
+        --input: #3f3f46;
+        --ring: #e0a100;
+        --sidebar: #0e0e10;
+        --sidebar-accent: #212126;
+        --sidebar-border: #29292e;
+        --sidebar-primary: #15803d;
+        --sidebar-primary-foreground: #ffffff;
+
+        --background-color-gray-50: #1a1a1e;
+        --background-color-gray-100: #212126;
+        --background-color-gray-200: #2c2c32;
+        --background-color-gray-300: #3f3f46;
+        --background-color-green-50: color-mix(in oklab, var(--color-green-500) 14%, var(--card));
+        --background-color-green-100: color-mix(in oklab, var(--color-green-500) 24%, var(--card));
+        --background-color-green-200: color-mix(in oklab, var(--color-green-500) 34%, var(--card));
+        --background-color-red-50: color-mix(in oklab, var(--color-red-500) 12%, var(--card));
+        --background-color-red-100: color-mix(in oklab, var(--color-red-500) 22%, var(--card));
+        --background-color-amber-50: color-mix(in oklab, var(--color-amber-500) 12%, var(--card));
+        --background-color-yellow-50: color-mix(in oklab, var(--color-yellow-500) 12%, var(--card));
+        --background-color-orange-50: color-mix(in oklab, var(--color-orange-500) 12%, var(--card));
+        --background-color-orange-100: color-mix(in oklab, var(--color-orange-500) 22%, var(--card));
+        --background-color-blue-50: color-mix(in oklab, var(--color-blue-500) 14%, var(--card));
+        --background-color-blue-100: color-mix(in oklab, var(--color-blue-500) 24%, var(--card));
+        --background-color-gold-50: color-mix(in oklab, var(--color-gold-500) 12%, var(--card));
+
+        --text-color-black: var(--foreground);
+        --text-color-gray-400: #92959c;
+        --text-color-gray-500: #a7aab0;
+        --text-color-gray-600: #c3c5ca;
+        --text-color-gray-700: #d9dade;
+        --text-color-gray-800: #f0f0f2;
+        --text-color-gray-900: #f0f0f2;
+        --text-color-green-600: var(--color-green-400);
+        --text-color-green-700: var(--color-green-300);
+        --text-color-green-800: var(--color-green-200);
+        --text-color-green-900: var(--color-green-100);
+        --text-color-red-600: var(--color-red-400);
+        --text-color-red-700: var(--color-red-300);
+        --text-color-red-800: var(--color-red-200);
+        --text-color-amber-600: var(--color-amber-400);
+        --text-color-amber-700: var(--color-amber-300);
+        --text-color-amber-800: var(--color-amber-200);
+        --text-color-yellow-600: var(--color-yellow-400);
+        --text-color-yellow-700: var(--color-yellow-300);
+        --text-color-orange-600: var(--color-orange-400);
+        --text-color-orange-700: var(--color-orange-300);
+        --text-color-orange-800: var(--color-orange-200);
+        --text-color-blue-600: var(--color-blue-400);
+        --text-color-blue-700: var(--color-blue-300);
+        --text-color-gold-800: var(--color-gold-200);
+        --text-color-sky-700: var(--color-sky-300);
+        --text-color-pink-700: var(--color-pink-300);
+        --text-color-emerald-700: var(--color-emerald-300);
+        --text-color-slate-700: var(--color-slate-300);
+        --text-color-purple-700: var(--color-purple-300);
+        --text-color-teal-700: var(--color-teal-300);
+        --text-color-rose-700: var(--color-rose-300);
+        --text-color-cyan-700: var(--color-cyan-300);
+        --text-color-lime-700: var(--color-lime-300);
+
+        --border-color-gray-50: #212126;
+        --border-color-gray-100: #212126;
+        --border-color-gray-200: #29292e;
+        --border-color-gray-300: #3f3f46;
+        --border-color-green-100: color-mix(in oklab, var(--color-green-500) 35%, var(--card));
+        --border-color-green-200: color-mix(in oklab, var(--color-green-500) 35%, var(--card));
+        --border-color-green-300: color-mix(in oklab, var(--color-green-500) 55%, var(--card));
+        --border-color-red-100: color-mix(in oklab, var(--color-red-500) 35%, var(--card));
+        --border-color-red-200: color-mix(in oklab, var(--color-red-500) 35%, var(--card));
+        --border-color-amber-100: color-mix(in oklab, var(--color-amber-500) 35%, var(--card));
+        --border-color-amber-200: color-mix(in oklab, var(--color-amber-500) 35%, var(--card));
+        --border-color-orange-100: color-mix(in oklab, var(--color-orange-500) 35%, var(--card));
+        --border-color-orange-200: color-mix(in oklab, var(--color-orange-500) 35%, var(--card));
+        --border-color-gold-200: color-mix(in oklab, var(--color-gold-500) 35%, var(--card));
+    }
+
+    /* Pop-ups (SweetAlert2) set these on :root, so html.dark is needed to win. */
+    html.dark {
+        --swal2-background: var(--card);
+        --swal2-color: var(--foreground);
+        --swal2-input-background: var(--background);
+        --swal2-footer-border-color: var(--border);
+    }
+}
+
+@layer utilities {
+    @media screen {
+        /* Only the solid class: bg-white/10 on a dark toolbar stays white. Use bg-[#fff] for what must stay white. */
+        :where(.dark) .bg-white {
+            background-color: var(--card);
+        }
+
+        /* Titles are white on black, so green only marks what can be used or what is selected. */
+        :where(.dark) h1[class*='text-green-'],
+        :where(.dark) :is(h2, h3):is(.text-green-800, .text-green-900) {
+            color: var(--foreground);
+        }
+
+        /* The DA logo has black lettering. */
+        :where(.dark) img[src$='da-masarig-logo.png'] {
+            background-color: #fff;
+            border-radius: 9999px;
+            padding: 3px;
+        }
+    }
 }
 
 @layer base {

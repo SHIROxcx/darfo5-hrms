@@ -42,7 +42,7 @@ export function StatTile({
                     className={cn(
                         'hidden size-9 shrink-0 items-center justify-center rounded-lg sm:flex',
                         waiting
-                            ? 'bg-gold-500 text-gray-900'
+                            ? 'bg-gold-500 text-(--color-gray-900)'
                             : 'bg-green-100 text-green-900',
                     )}
                 >
@@ -69,7 +69,7 @@ export function StatTile({
                     className="my-1.5 flex h-2 overflow-hidden rounded bg-gray-100"
                 >
                     <span
-                        className="h-full bg-green-900"
+                        className="h-full bg-green-900 dark:bg-green-500"
                         style={{ width: share(meter.used) }}
                     />
                     <span

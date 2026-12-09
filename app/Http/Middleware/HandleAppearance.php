@@ -16,7 +16,8 @@ class HandleAppearance
      */
     public function handle(Request $request, Closure $next): Response
     {
-        View::share('appearance', $request->cookie('appearance') ?? 'system');
+        // Light until chosen, the same default as resources/js/hooks/use-appearance.tsx.
+        View::share('appearance', $request->cookie('appearance') ?? 'light');
 
         return $next($request);
     }

@@ -109,7 +109,7 @@ export default function MemoForm({ memo }: Props) {
                 {error && <p role="alert" className="mt-1 text-xs text-red-500">{error}</p>}
             </section>
 
-            <div className="sticky bottom-0 -mx-1 flex items-center justify-end gap-3 border-t border-gray-100 bg-white/95 px-1 py-3 backdrop-blur">
+            <div className="sticky bottom-0 -mx-1 flex items-center justify-end gap-3 border-t border-gray-100 bg-white/95 px-1 py-3 backdrop-blur dark:bg-card/95">
                 {isEdit && (
                     <Link href={show(memo.id).url} title="Save your changes first: an unsaved file is not kept"
                         className="shrink-0 rounded-lg border border-green-600 px-4 py-2 text-sm font-medium text-green-700 transition hover:bg-green-50">

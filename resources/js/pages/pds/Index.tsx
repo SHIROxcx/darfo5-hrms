@@ -394,7 +394,7 @@ export default function PdsIndex({ user, pdsData }: Props) {
                                             rounded-lg text-left text-sm cursor-pointer transition-all group
                                             ${isActive
                                                 ? 'bg-green-600 text-white shadow-sm'
-                                                : 'text-gray-600 hover:bg-white hover:text-gray-900 hover:shadow-sm'
+                                                : 'text-gray-600 hover:bg-white hover:text-gray-900 dark:hover:bg-card hover:shadow-sm'
                                             }
                                         `}
                                     >

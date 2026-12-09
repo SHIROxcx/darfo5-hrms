@@ -38,13 +38,13 @@ export function Panel({
             )}
         >
             <header className="flex min-h-14 flex-wrap items-center justify-between gap-2 border-b border-gray-200 bg-gray-50 px-4 py-2">
-                <div className="flex items-center gap-2.5 text-green-900">
+                <div className="flex items-center gap-2.5 text-green-900 dark:text-foreground">
                     {Icon && <Icon className="size-5 shrink-0" aria-hidden />}
                     <h2 className="text-base leading-tight font-bold">
                         {title}
                     </h2>
                     {!!count && (
-                        <span className="rounded-full bg-gold-500 px-2 text-sm font-bold text-gray-900">
+                        <span className="rounded-full bg-gold-500 px-2 text-sm font-bold text-(--color-gray-900)">
                             {count}
                         </span>
                     )}

@@ -180,7 +180,7 @@ export default function SignaturePadModal({ onSave, onClose }: { onSave: (blob: 
                 </div>
 
                 <div className="px-5 py-4">
-                    <div className="relative w-full aspect-5/2 rounded-xl border-2 border-dashed border-gray-300 bg-white overflow-hidden">
+                    <div className="relative w-full aspect-5/2 rounded-xl border-2 border-dashed border-gray-300 bg-[#fff] overflow-hidden">
                         {!hasInk && (
                             <span className="pointer-events-none absolute inset-0 flex items-center justify-center text-sm text-gray-300 select-none">
                                 Sign here

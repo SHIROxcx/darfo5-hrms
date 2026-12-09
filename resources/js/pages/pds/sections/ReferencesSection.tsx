@@ -348,7 +348,7 @@ function SignatureUploadBox({
                     error
                         ? 'border-red-400 bg-red-50'
                         : preview
-                        ? 'border-green-400 bg-white'
+                        ? 'border-green-400 bg-[#fff]'
                         : 'border-dashed border-gray-300 bg-gray-50 hover:border-green-400 hover:bg-green-50/30'
                 }`}
             >
