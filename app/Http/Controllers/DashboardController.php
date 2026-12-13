@@ -25,13 +25,12 @@ class DashboardController extends Controller
                 'waiting' => fn () => $dashboard->waiting(),
                 'onLeaveToday' => fn () => $dashboard->onLeaveToday(),
                 'workforce' => fn () => $dashboard->workforce(),
-                'announcements' => fn () => AnnouncementController::latest(30),
+                'posts' => fn () => $dashboard->posts($user),
             ]);
         }
 
         return Inertia::render('Dashboards/EmployeeDashboard', [
             'user' => $user,
-            'announcements' => AnnouncementController::latest(30),
             ...$dashboard->employee($user),
         ]);
     }

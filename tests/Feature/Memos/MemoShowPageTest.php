@@ -36,6 +36,7 @@ test("the page's props carry the memo and its events newest first with plain-wor
             'memo_date' => '2026-06-15',
             'file_name' => 'A better title.pdf',
             'has_file' => true,
+            'publish_at' => null,
             'published_at' => '2026-06-15T10:10:00+00:00',
             'published_by_name' => $admin->name,
             'withdrawn_reason' => null,

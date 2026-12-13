@@ -18,7 +18,13 @@ class DashboardService
 
     private const EMPLOYMENT_TYPES = ['permanent' => 'Permanent', 'jo' => 'Job Order', 'cos' => 'Contract of Service', 'pakyaw' => 'Pakyaw'];
 
-    public function __construct(private LeaveService $leaveService) {}
+    public function __construct(private LeaveService $leaveService, private PostFeedService $postFeed) {}
+
+    /** The newest memos and announcements this account may read. */
+    public function posts(User $user): array
+    {
+        return $this->postFeed->latest(5, Gate::forUser($user)->allows('viewAny', Memo::class));
+    }
 
     /** New accounts and leave requests HR still has to act on, oldest first. */
     public function waiting(): array
@@ -136,14 +142,7 @@ class DashboardService
                 'count' => $pending->count(),
                 'next' => $next ? $this->leaveRow($next) : null,
             ],
-            'memos' => Gate::forUser($user)->allows('viewAny', Memo::class)
-                ? Memo::published()->orderByDesc('memo_date')->orderByDesc('id')->limit(3)->get()
-                    ->map(fn (Memo $memo) => [
-                        'id' => $memo->id,
-                        'subject' => $memo->subject,
-                        'memo_date' => $memo->memo_date->toDateString(),
-                    ])
-                : [],
+            'posts' => $this->posts($user),
         ];
     }
 

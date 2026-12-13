@@ -6,22 +6,19 @@ import {
     Clock,
     FileText,
     Plus,
-    ScrollText,
     X,
 } from 'lucide-react';
-import { AnnouncementPanel } from '@/components/announcements/announcement-panel';
-import { DateBlock } from '@/components/dashboard/date-block';
 import { Panel, PanelEmpty, panelButton } from '@/components/dashboard/panel';
 import { StatTile } from '@/components/dashboard/stat-tile';
+import { PostPanel } from '@/components/posts/post-panel';
 import { Button } from '@/components/ui/button';
 import { useReloadOn } from '@/hooks/use-reload-on';
 import AppLayout from '@/layouts/app-layout';
 import { formatDateRange, formatDays, longToday } from '@/lib/dashboard-format';
 import { cn } from '@/lib/utils';
 import { apply, my } from '@/routes/leave';
-import { index as memosIndex, show as showMemo } from '@/routes/memos';
 import { index as pdsIndex } from '@/routes/pds';
-import type { Announcement } from '@/types/announcement';
+import type { PostItem } from '@/types/post';
 
 interface LeaveCredit {
     leave_type: string;
@@ -42,14 +39,13 @@ interface LeaveRow {
 }
 
 interface Props {
-    announcements: Announcement[];
     year: number;
     /** Permanent employees file CSC Form 6; everyone else files Wellness Leave on My Leave. The server enforces this. */
     canFileCscForm: boolean;
     leaveCredits: LeaveCredit[];
     leaveRequests: LeaveRow[];
     pendingLeave: { count: number; next: LeaveRow | null };
-    memos: { id: number; subject: string; memo_date: string }[];
+    posts: PostItem[];
 }
 
 // Each status has its own icon and words, so color is never the only sign.
@@ -93,17 +89,22 @@ function Status({ status }: { status: LeaveRow['status'] }) {
 }
 
 export default function EmployeeDashboard({
-    announcements,
     year,
     canFileCscForm,
     leaveCredits,
     leaveRequests,
     pendingLeave,
-    memos,
+    posts,
 }: Props) {
     useReloadOn(
-        ['notif:leave-request-reviewed', 'notif:new-notification'],
-        ['leaveCredits', 'leaveRequests', 'pendingLeave', 'memos'],
+        [
+            'notif:leave-request-reviewed',
+            'notif:new-notification',
+            'announcement:new',
+            'announcement:updated',
+            'announcement:deleted',
+        ],
+        ['leaveCredits', 'leaveRequests', 'pendingLeave', 'posts'],
     );
 
     const fileLabel = canFileCscForm
@@ -261,46 +262,7 @@ export default function EmployeeDashboard({
                     </div>
 
                     <div className="flex min-w-0 flex-col gap-4">
-                        <AnnouncementPanel announcements={announcements} />
-
-                        <Panel
-                            title="Latest memos"
-                            icon={ScrollText}
-                            action={
-                                <Link
-                                    href={memosIndex()}
-                                    className={panelButton}
-                                >
-                                    View all
-                                </Link>
-                            }
-                        >
-                            {memos.length === 0 ? (
-                                <PanelEmpty>No memos yet.</PanelEmpty>
-                            ) : (
-                                <ul className="divide-y divide-gray-200">
-                                    {memos.map((memo) => (
-                                        <li key={memo.id}>
-                                            <Link
-                                                href={showMemo(memo.id)}
-                                                className="flex items-center gap-3 px-4 py-3 hover:bg-gray-50"
-                                            >
-                                                <DateBlock
-                                                    date={
-                                                        new Date(
-                                                            `${memo.memo_date}T00:00:00`,
-                                                        )
-                                                    }
-                                                />
-                                                <span className="min-w-0 font-bold break-words text-green-700">
-                                                    {memo.subject}
-                                                </span>
-                                            </Link>
-                                        </li>
-                                    ))}
-                                </ul>
-                            )}
-                        </Panel>
+                        <PostPanel posts={posts} />
                     </div>
                 </div>
             </div>

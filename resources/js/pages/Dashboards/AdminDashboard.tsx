@@ -1,15 +1,5 @@
-import { Head, Link, router } from '@inertiajs/react';
-import {
-    CalendarDays,
-    Clock,
-    History,
-    Megaphone,
-    UserPlus,
-    Users,
-} from 'lucide-react';
-import { useState } from 'react';
-import Swal from 'sweetalert2';
-import { AnnouncementPanel } from '@/components/announcements/announcement-panel';
+import { Head, Link } from '@inertiajs/react';
+import { CalendarDays, Clock, Plus, UserPlus, Users } from 'lucide-react';
 import {
     BarList,
     ColumnChart,
@@ -17,6 +7,7 @@ import {
 } from '@/components/dashboard/charts';
 import { Panel, PanelEmpty, panelButton } from '@/components/dashboard/panel';
 import { StatTile } from '@/components/dashboard/stat-tile';
+import { PostPanel } from '@/components/posts/post-panel';
 import { Button } from '@/components/ui/button';
 import { useInitials } from '@/hooks/use-initials';
 import { useReloadOn } from '@/hooks/use-reload-on';
@@ -28,11 +19,10 @@ import {
     formatWaiting,
     longToday,
 } from '@/lib/dashboard-format';
-import { history as announcementHistory } from '@/routes/admin/announcements';
 import { index as employeesIndex } from '@/routes/admin/employees';
 import { index as leaveIndex } from '@/routes/admin/leave';
-import type { Announcement } from '@/types/announcement';
-import AnnouncementFormModal from './AnnouncementFormModal';
+import { create as newPost } from '@/routes/admin/memos';
+import type { PostItem } from '@/types/post';
 
 interface LeaveRow {
     id: number;
@@ -63,7 +53,7 @@ interface Props {
         sex: CountRow[];
         age: CountRow[];
     };
-    announcements: Announcement[];
+    posts: PostItem[];
 }
 
 function Person({ name }: { name: string }) {
@@ -175,12 +165,8 @@ export default function AdminDashboard({
     waiting,
     onLeaveToday,
     workforce,
-    announcements,
+    posts,
 }: Props) {
-    // undefined: closed. null: posting a new one.
-    const [editing, setEditing] = useState<Announcement | null | undefined>(
-        undefined,
-    );
     const withoutType = workforce.types.find((row) => row.missing)?.value ?? 0;
 
     useReloadOn(
@@ -194,49 +180,30 @@ export default function AdminDashboard({
         ],
         ['waiting', 'onLeaveToday', 'workforce'],
     );
-
-    function remove(announcement: Announcement) {
-        const text = document.createElement('p');
-        text.textContent = `You are about to delete: ${announcement.title}`;
-        Swal.fire({
-            title: 'Delete this announcement?',
-            html: text,
-            icon: 'warning',
-            showCancelButton: true,
-            confirmButtonColor: '#b91c1c',
-            cancelButtonColor: '#555c57',
-            confirmButtonText: 'Delete',
-        }).then((result) => {
-            if (result.isConfirmed)
-                router.delete(`/announcements/${announcement.id}`, {
-                    preserveScroll: true,
-                });
-        });
-    }
+    useReloadOn(
+        [
+            'notif:new-notification',
+            'announcement:new',
+            'announcement:updated',
+            'announcement:deleted',
+        ],
+        ['posts'],
+    );
 
     return (
         <AppLayout
             title="Dashboard"
             subtitle={longToday()}
             actions={
-                <Button
-                    onClick={() => setEditing(null)}
-                    className="h-11 cursor-pointer font-bold md:h-10"
-                    aria-label="Post announcement"
-                >
-                    <Megaphone />
-                    <span className="hidden sm:inline">Post announcement</span>
+                <Button asChild className="h-11 font-bold md:h-10">
+                    <Link href={newPost()} aria-label="New post">
+                        <Plus />
+                        <span className="hidden sm:inline">New post</span>
+                    </Link>
                 </Button>
             }
         >
             <Head title="HR Admin Dashboard" />
-
-            {editing !== undefined && (
-                <AnnouncementFormModal
-                    editing={editing ?? undefined}
-                    onClose={() => setEditing(undefined)}
-                />
-            )}
 
             <div className="flex w-full flex-col gap-4 p-3 md:p-5">
                 <div className="grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4">
@@ -317,20 +284,7 @@ export default function AdminDashboard({
                             )}
                         </Panel>
 
-                        <AnnouncementPanel
-                            announcements={announcements}
-                            onEdit={setEditing}
-                            onDelete={remove}
-                            action={
-                                <Link
-                                    href={announcementHistory()}
-                                    className={panelButton}
-                                >
-                                    <History className="size-4" aria-hidden />{' '}
-                                    History
-                                </Link>
-                            }
-                        />
+                        <PostPanel posts={posts} forHr />
                     </div>
                 </div>
 

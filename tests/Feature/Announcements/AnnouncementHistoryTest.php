@@ -1,12 +1,11 @@
 <?php
 
-use App\Http\Controllers\AnnouncementController;
 use App\Models\Announcement;
 use App\Models\RecordEvent;
 use App\Models\User;
 use App\Notifications\AnnouncementNotification;
+use App\Services\PostFeedService;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
@@ -95,7 +94,7 @@ test('a deleted announcement no longer appears in the lists employees and the da
 
     $this->actingAs($admin)->delete("/announcements/{$gone->id}");
 
-    expect(collect(AnnouncementController::latest())->pluck('title')->all())->toBe(['Current news']);
+    expect(array_column(app(PostFeedService::class)->latest(10, true), 'title'))->toBe(['Current news']);
 });
 
 test('the expiry command archives instead of deleting, and records "expired" with nobody as the user', function () {
@@ -104,9 +103,9 @@ test('the expiry command archives instead of deleting, and records "expired" wit
     $expired = archivableAnnouncement($admin, [
         'attachments' => ['announcements/attachments/old.pdf'],
         'auto_delete' => true,
-        'delete_after' => Carbon::yesterday()->toDateString(),
+        'delete_after' => now(config('memos.timezone'))->subDay()->toDateString(),
     ]);
-    $stays = archivableAnnouncement($admin, ['title' => 'Still current', 'auto_delete' => true, 'delete_after' => Carbon::tomorrow()->toDateString()]);
+    $stays = archivableAnnouncement($admin, ['title' => 'Still current', 'auto_delete' => true, 'delete_after' => now(config('memos.timezone'))->addDay()->toDateString()]);
 
     $this->artisan('announcements:delete-expired')->assertSuccessful();
 
@@ -160,7 +159,7 @@ test('an announcement that is only a file archives with its file and shows in th
 test('the history page lists archived announcements with who removed them and why, for admins only', function () {
     $admin = historyUser('admin');
     $removedByHand = archivableAnnouncement($admin, ['title' => 'Removed by HR']);
-    $expired = archivableAnnouncement($admin, ['title' => 'Ran out', 'auto_delete' => true, 'delete_after' => Carbon::yesterday()->toDateString()]);
+    $expired = archivableAnnouncement($admin, ['title' => 'Ran out', 'auto_delete' => true, 'delete_after' => now(config('memos.timezone'))->subDay()->toDateString()]);
     archivableAnnouncement($admin, ['title' => 'Still posted']);
 
     $this->actingAs($admin)->delete("/announcements/{$removedByHand->id}");

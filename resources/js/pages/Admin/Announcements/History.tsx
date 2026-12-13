@@ -32,7 +32,7 @@ interface Props {
     };
 }
 
-const breadcrumbs: BreadcrumbItem[] = [{ title: 'Announcement History', href: history().url }];
+const breadcrumbs: BreadcrumbItem[] = [{ title: 'Removed announcements', href: history().url }];
 
 const formatDate = (value: string | null) =>
     value ? new Date(value).toLocaleDateString('en-PH', { year: 'numeric', month: 'short', day: 'numeric' }) : '—';
@@ -43,11 +43,11 @@ export default function AnnouncementHistory({ announcements }: Props) {
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Announcement History" />
+            <Head title="Removed announcements" />
 
             <div className="mx-auto w-full px-4 py-6 sm:px-6 lg:px-8">
                 <div className="mb-6">
-                    <h1 className="text-2xl font-bold text-gray-900">Announcement History</h1>
+                    <h1 className="text-2xl font-bold text-gray-900">Removed announcements</h1>
                     <p className="mt-1 text-sm text-gray-500">
                         Announcements that were removed or reached their auto-delete date. The record is kept here, and employees no longer see them.
                     </p>

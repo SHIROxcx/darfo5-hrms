@@ -2,7 +2,7 @@
 
 namespace App\Events;
 
-use Illuminate\Broadcasting\Channel;
+use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
@@ -13,9 +13,9 @@ class AnnouncementUpdated implements ShouldBroadcastNow
 
     public function __construct(public array $payload) {}
 
-    public function broadcastOn(): Channel
+    public function broadcastOn(): array
     {
-        return new Channel('announcements');
+        return [new PrivateChannel('memos')];
     }
 
     public function broadcastAs(): string

@@ -2,20 +2,20 @@ import { usePage } from '@inertiajs/react';
 import { Bell, Moon, Sun } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Breadcrumbs } from '@/components/breadcrumbs';
-import { SidebarTrigger } from '@/components/ui/sidebar';
+import { NotificationDrawer } from '@/components/notification-drawer';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { SidebarTrigger } from '@/components/ui/sidebar';
 import { UserMenuContent } from '@/components/user-menu-content';
+import echo from '@/echo';
 import { useAppearance } from '@/hooks/use-appearance';
 import { useInitials } from '@/hooks/use-initials';
-import { NotificationDrawer } from '@/components/notification-drawer';
 import type { BreadcrumbItem as BreadcrumbItemType } from '@/types';
 import type { PendingUser } from '@/types/notification';
-import echo from '@/echo';
 
 type Announcement = {
     id: number;
@@ -150,9 +150,9 @@ export function AppSidebarHeader({
         };
     }, [userId, isAdmin]);
 
-    // A memo was published — drawer entry + badge. The payload is only {message, url};
-    // the memo itself is read on its own page. Everyone signed in listens (the server
-    // lets only approved, verified accounts and HR join the channel).
+    // Memos and announcements. A published memo gives a drawer entry + badge (the payload is only {message, url}; the memo is
+    // read on its own page). Announcements also tell open pages to refresh. Everyone signed in listens; the server lets
+    // only approved, verified accounts and HR join the channel.
     useEffect(() => {
         if (!userId) return;
 
@@ -161,20 +161,11 @@ export function AppSidebarHeader({
             .listen('.memo-published', function(data: { message: string; url: string }) {
                 setUnreadCount(function(prev) { return prev + 1; });
                 window.dispatchEvent(new CustomEvent('notif:new-notification', { detail: { message: data.message, url: data.url } }));
-            });
-
-        return function() {
-            echo.leave('memos');
-        };
-    }, [userId]);
-
-    useEffect(() => {
-        echo
-            .channel('announcements')
+            })
             .listen('.AnnouncementPosted', function(data: { announcement: {
                 id: number; title: string; body: string | null; date: string; tag: string; tagColor: string;
             }}) {
-                // Update dashboard announcement lists
+                // Update dashboard lists
                 window.dispatchEvent(new CustomEvent('announcement:new', { detail: data.announcement }));
 
                 // Push a notification into the drawer + bump the badge
@@ -187,11 +178,11 @@ export function AppSidebarHeader({
             .listen('.announcement.updated', (e: { payload: Announcement }) => {
                 window.dispatchEvent(new CustomEvent('announcement:updated', { detail: e.payload }));
             });
-            
+
         return function() {
-            echo.leaveChannel('announcements');
+            echo.leave('memos');
         };
-    }, []); 
+    }, [userId]);
 
     useEffect(() => {
         function onDecrement() {

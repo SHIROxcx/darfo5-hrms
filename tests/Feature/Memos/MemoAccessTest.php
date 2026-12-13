@@ -33,20 +33,20 @@ test("an employee's list holds only published memos, newest first, with search a
 
     $this->actingAs($employee)->get('/memos')->assertOk()->assertInertia(fn (Assert $page) => $page
         ->component('Memos/Index')
-        ->where('memos.data', fn ($rows) => $rows->pluck('id')->all() === [$newest->id, $middle->id, $old->id])
+        ->where('posts.data', fn ($rows) => $rows->pluck('id')->all() === [$newest->id, $middle->id, $old->id])
         ->where('years', [2026, 2025])
-        ->where('filters', ['search' => null, 'year' => null]));
+        ->where('filters', ['type' => null, 'search' => null, 'year' => null]));
 
     $this->actingAs($employee)->get('/memos?search=leave')->assertInertia(fn (Assert $page) => $page
-        ->where('memos.data', fn ($rows) => $rows->pluck('id')->all() === [$newest->id, $old->id])
+        ->where('posts.data', fn ($rows) => $rows->pluck('id')->all() === [$newest->id, $old->id])
         ->where('filters.search', 'leave'));
 
     $this->actingAs($employee)->get('/memos?year=2025')->assertInertia(fn (Assert $page) => $page
-        ->where('memos.data', fn ($rows) => $rows->pluck('id')->all() === [$old->id])
+        ->where('posts.data', fn ($rows) => $rows->pluck('id')->all() === [$old->id])
         ->where('filters.year', 2025));
 
     $this->actingAs($employee)->get('/memos?search=leave&year=2026')->assertInertia(fn (Assert $page) => $page
-        ->where('memos.data', fn ($rows) => $rows->pluck('id')->all() === [$newest->id]));
+        ->where('posts.data', fn ($rows) => $rows->pluck('id')->all() === [$newest->id]));
 });
 
 test('a search with percent or underscore signs and a nonsense year are handled as plain text', function () {
@@ -54,9 +54,9 @@ test('a search with percent or underscore signs and a nonsense year are handled 
     Memo::factory()->published()->create(['subject' => 'Plain subject']);
     Memo::factory()->published()->create(['subject' => '100% attendance_rule']);
 
-    $this->actingAs($employee)->get('/memos?search=100%25')->assertInertia(fn (Assert $page) => $page->has('memos.data', 1));
-    $this->actingAs($employee)->get('/memos?search=%25')->assertInertia(fn (Assert $page) => $page->has('memos.data', 1));
-    $this->actingAs($employee)->get('/memos?year=abc')->assertOk()->assertInertia(fn (Assert $page) => $page->has('memos.data', 2)->where('filters.year', null));
+    $this->actingAs($employee)->get('/memos?search=100%25')->assertInertia(fn (Assert $page) => $page->has('posts.data', 1));
+    $this->actingAs($employee)->get('/memos?search=%25')->assertInertia(fn (Assert $page) => $page->has('posts.data', 1));
+    $this->actingAs($employee)->get('/memos?year=abc')->assertOk()->assertInertia(fn (Assert $page) => $page->has('posts.data', 2)->where('filters.year', null));
     $this->actingAs($employee)->get('/memos?year[]=2026&search[]=x')->assertOk();
 });
 
@@ -66,10 +66,10 @@ test('the list is paginated by 15 and sends only what the list shows', function 
     Memo::factory()->published()->create(['file_path' => 'memos/1/file/a.pdf']);
 
     $this->actingAs($employee)->get('/memos')->assertInertia(fn (Assert $page) => $page
-        ->has('memos.data', 15)
-        ->where('memos.total', 18)
-        ->has('memos.data.0', fn (Assert $row) => $row
-            ->hasAll(['id', 'subject', 'memo_date', 'file_name', 'file_url'])));
+        ->has('posts.data', 15)
+        ->where('posts.total', 18)
+        ->has('posts.data.0', fn (Assert $row) => $row
+            ->hasAll(['type', 'id', 'title', 'date', 'file_name', 'file_url'])));
 });
 
 test('the list gives each memo the address its preview loads, none for a memo without a file, and never the stored path', function () {
@@ -78,10 +78,10 @@ test('the list gives each memo the address its preview loads, none for a memo wi
     Memo::factory()->published()->create(['memo_date' => '2026-11-01', 'file_path' => null, 'file_name' => null]);
 
     $this->actingAs($employee)->get('/memos')->assertInertia(fn (Assert $page) => $page
-        ->where('memos.data.0.file_url', "/memos/{$with->id}/file")
-        ->where('memos.data.0.file_name', 'Circular 7.pdf')
-        ->where('memos.data.1.file_url', null)
-        ->missing('memos.data.0.file_path'));
+        ->where('posts.data.0.file_url', "/memos/{$with->id}/file")
+        ->where('posts.data.0.file_name', 'Circular 7.pdf')
+        ->where('posts.data.1.file_url', null)
+        ->missing('posts.data.0.file_path'));
 });
 
 test('the show page sends the memo and the file address', function () {
@@ -130,7 +130,7 @@ test('the employee pages show published memos to admins too, and nothing else', 
 
     foreach (['admin', 'superadmin'] as $role) {
         $user = memoAdmin($role);
-        $this->actingAs($user)->get('/memos')->assertOk()->assertInertia(fn (Assert $page) => $page->where('memos.data', fn ($rows) => $rows->pluck('id')->all() === [$published->id]));
+        $this->actingAs($user)->get('/memos')->assertOk()->assertInertia(fn (Assert $page) => $page->where('posts.data', fn ($rows) => $rows->pluck('id')->all() === [$published->id]));
         $this->actingAs($user)->get("/memos/{$draft->id}")->assertNotFound();
         $this->actingAs($user)->get("/memos/{$published->id}")->assertOk();
     }

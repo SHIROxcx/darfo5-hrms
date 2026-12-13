@@ -12,4 +12,5 @@ Artisan::command('inspire', function () {
 // for everyone — via the AnnouncementDeleted broadcast — within a minute of
 // its auto-delete date arriving, instead of sitting until the next 00:05 run.
 Schedule::command('announcements:delete-expired')->everyMinute();
+Schedule::command('posts:publish-due')->everyMinute();
 Schedule::command('notifications:prune')->dailyAt('00:10');

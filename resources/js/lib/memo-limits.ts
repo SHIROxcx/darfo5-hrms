@@ -8,3 +8,7 @@ export const MEMO_MAX = {
 
 export const MEMO_FILE_MAX_MB = 10;
 export const MEMO_FILE_EXTENSIONS = ['pdf', 'jpg', 'jpeg', 'png', 'doc', 'docx'];
+
+/** AnnouncementController holds the same two; PostFormPagesTest fails if they ever differ. */
+export const ANNOUNCEMENT_FILE_MAX_MB = 10;
+export const ANNOUNCEMENT_FILE_EXTENSIONS = ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'jpg', 'jpeg', 'png', 'gif', 'zip'];

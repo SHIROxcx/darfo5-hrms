@@ -20,6 +20,7 @@ class AnnouncementEmailNotification extends Notification implements ShouldQueue
         private readonly string $title,
         private readonly ?string $body,
         private readonly string $date,
+        private readonly ?int $announcementId = null,
     ) {}
 
     public function via(object $notifiable): array
@@ -40,7 +41,8 @@ class AnnouncementEmailNotification extends Notification implements ShouldQueue
         }
 
         return $mail
-            ->action('View Announcement', url('/dashboard#announcements-panel'))
+            // isset: an email queued before this property existed has no value for it.
+            ->action('View Announcement', isset($this->announcementId) ? route('announcements.show', $this->announcementId) : url('/dashboard'))
             ->salutation('DA RFO 5 - HRIS');
     }
 }

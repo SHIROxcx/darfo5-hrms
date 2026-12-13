@@ -27,7 +27,7 @@ const primaryBtn = 'inline-flex items-center gap-1.5 rounded-lg bg-green-600 px-
 export default function MemosShow({ memo, events, can }: Props) {
     const [busy, setBusy] = useState(false);
     const breadcrumbs: BreadcrumbItem[] = [
-        { title: 'Memos', href: index().url },
+        { title: 'Memos & Announcements', href: index().url },
         { title: memo.subject, href: show(memo.id).url },
     ];
 
@@ -45,12 +45,12 @@ export default function MemosShow({ memo, events, can }: Props) {
     const publishMemo = async () => {
         const result = await Swal.fire({
             icon: 'question',
-            title: 'Publish this memo?',
+            title: memo.publish_at ? 'Publish this memo now?' : 'Publish this memo?',
             text: 'Employees are told by a bell notice and an email. After publishing it cannot be edited: to correct it, withdraw it and publish a new memo.',
             showCancelButton: true,
             confirmButtonColor: '#16a34a',
             cancelButtonColor: '#6b7280',
-            confirmButtonText: 'Publish',
+            confirmButtonText: memo.publish_at ? 'Publish now' : 'Publish',
         });
         if (!result.isConfirmed) return;
         send(options => router.post(publish(memo.id).url, {}, options), 'Could not publish', 'Memo published. Employees have been notified.');
@@ -113,13 +113,13 @@ export default function MemosShow({ memo, events, can }: Props) {
 
             <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 lg:px-8">
                 <Link href={index().url} className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-gray-600 transition hover:text-green-700">
-                    <ArrowLeft className="h-4 w-4" /> Back to memos
+                    <ArrowLeft className="h-4 w-4" /> Back to all posts
                 </Link>
 
                 <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
                     <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                            <StatusBadge status={memo.status} />
+                            <StatusBadge status={memo.publish_at ? 'scheduled' : memo.status} />
                         </div>
                         <h1 className="mt-2 break-words text-2xl font-bold text-gray-900">{memo.subject}</h1>
                     </div>
@@ -137,7 +137,7 @@ export default function MemosShow({ memo, events, can }: Props) {
                         )}
                         {can.publish && (
                             <button type="button" onClick={publishMemo} disabled={busy} className={`cursor-pointer ${primaryBtn}`}>
-                                Publish
+                                {memo.publish_at ? 'Publish now' : 'Publish'}
                             </button>
                         )}
                         {can.restore && (
@@ -159,6 +159,13 @@ export default function MemosShow({ memo, events, can }: Props) {
                         )}
                     </div>
                 </div>
+
+                {memo.publish_at && (
+                    <div role="status" className="mb-6 rounded-xl border border-gray-200 bg-blue-50 px-4 py-3 text-sm text-blue-700">
+                        <p className="font-semibold">Scheduled to publish on {formatMemoDateTime(memo.publish_at)}.</p>
+                        <p className="mt-0.5">Employees cannot see it yet.</p>
+                    </div>
+                )}
 
                 {memo.status === 'withdrawn' && (
                     <div role="status" className="mb-6 rounded-xl border border-orange-200 bg-orange-50 px-4 py-3 text-sm text-orange-800">

@@ -124,7 +124,7 @@ test('the employee dashboard shows only their own requests and published memos, 
         ->where('leaveRequests', fn ($rows) => $rows->pluck('id')->doesntContain($theirs->id))
         ->where('pendingLeave.count', 1)
         ->where('pendingLeave.next.id', $pending->id)
-        ->has('memos', 1)
-        ->where('memos.0.id', $memo->id)
+        ->has('posts', 1)
+        ->where('posts.0.id', $memo->id)
         ->missing('waiting')->missing('onLeaveToday')->missing('workforce'));
 });

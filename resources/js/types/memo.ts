@@ -2,52 +2,10 @@
 
 export type MemoStatus = 'draft' | 'published' | 'withdrawn';
 
-/** One line of the admin memo list. */
-export interface MemoRow {
-    id: number;
-    subject: string;
-    memo_date: string;
-    status: MemoStatus;
-    published_at: string | null;
-    created_by_name: string | null;
-}
-
-export interface MemoCounts {
-    draft: number;
-    published: number;
-    withdrawn: number;
-}
-
-export interface MemoFilters {
-    status: MemoStatus | null;
-    search: string | null;
-}
-
 export interface PageLink {
     url: string | null;
     label: string;
     active: boolean;
-}
-
-/** A draft as the edit form receives it. */
-export interface MemoFormData {
-    id: number;
-    subject: string;
-    file_name: string | null;
-}
-
-/** One line of the employee memo list. */
-export interface EmployeeMemoRow {
-    id: number;
-    subject: string;
-    memo_date: string;
-    file_name: string | null;
-    file_url: string | null;
-}
-
-export interface EmployeeMemoFilters {
-    search: string | null;
-    year: number | null;
 }
 
 /** A published memo as the employee page shows it. */
@@ -67,6 +25,8 @@ export interface MemoDetail {
     memo_date: string;
     file_name: string | null;
     has_file: boolean;
+    /** Set while the memo waits for its time. */
+    publish_at: string | null;
     published_at: string | null;
     published_by_name: string | null;
     withdrawn_reason: string | null;

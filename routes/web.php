@@ -186,6 +186,7 @@ Route::middleware(['auth', 'verified', 'role:admin|superadmin'])
     ->name('admin.')
     ->group(function () {
         Route::get('/announcements/history', [AnnouncementHistoryController::class, 'index'])->name('announcements.history');
+        Route::get('/announcements/{announcement}/edit', [AnnouncementController::class, 'edit'])->name('announcements.edit');
 
         // Memos. Fixed paths (create here) stay above any /memos/{memo} route.
         Route::get('/memos', [AdminMemoController::class, 'index'])->name('memos.index');
@@ -232,6 +233,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/notifications/{id}/read', [NotificationController::class, 'markAsRead'])->name('notifications.read');
 
     // Announcement Routes
+    Route::get('/announcements/{announcement}', [AnnouncementController::class, 'show'])->name('announcements.show');
     Route::post('/announcements', [AnnouncementController::class, 'store'])->name('announcements.store');
     Route::put('/announcements/{announcement}', [AnnouncementController::class, 'update'])->name('announcements.update');
     Route::delete('/announcements/{announcement}', [AnnouncementController::class, 'destroy'])->name('announcements.destroy');

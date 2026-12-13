@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
 import { router, usePage } from '@inertiajs/react';
 import axios from 'axios';
-import Swal from 'sweetalert2';
 import { Check, X, UserCheck, Clock, Bell, Megaphone } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import Swal from 'sweetalert2';
 import { StatusDot } from '@/components/status-dot';
 import { employmentTypeLabel } from '@/lib/employment-type';
+import { show as showAnnouncement } from '@/routes/announcements';
 import { readAll } from '@/routes/notifications';
 import type { AppNotification, PendingUser, AnnouncementNotifData } from '@/types/notification';
 
@@ -209,8 +210,7 @@ function AnnouncementNotifRow({ notif, onClick, onClose  }: {
     function handleClick() {
         onClick(notif);
         onClose();
-        const d = notif.data as AnnouncementNotifData;
-        router.visit('/dashboard#announcements-panel');
+        router.visit(showAnnouncement(d.announcement_id).url);
     }
 
     return (

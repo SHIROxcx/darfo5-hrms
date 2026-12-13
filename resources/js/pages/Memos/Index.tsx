@@ -5,28 +5,41 @@ import MemoFilePreview from '@/components/memo-file-preview';
 import PageLinks from '@/components/page-links';
 import AppLayout from '@/layouts/app-layout';
 import { formatMemoDate } from '@/lib/memo-format';
+import { show as showAnnouncement } from '@/routes/announcements';
 import { index, show } from '@/routes/memos';
 import type { BreadcrumbItem } from '@/types';
-import type {
-    EmployeeMemoFilters,
-    EmployeeMemoRow,
-    PageLink,
-} from '@/types/memo';
+import type { PageLink } from '@/types/memo';
+import {
+    POST_TYPE_LABELS,
+    type PostFilters,
+    type PostRow,
+    type PostType,
+} from '@/types/post';
 
 interface Props {
-    memos: { data: EmployeeMemoRow[]; links: PageLink[]; total: number };
-    filters: EmployeeMemoFilters;
+    posts: { data: PostRow[]; links: PageLink[]; total: number };
+    filters: PostFilters;
     years: number[];
 }
 
-const breadcrumbs: BreadcrumbItem[] = [{ title: 'Memos', href: index().url }];
+const breadcrumbs: BreadcrumbItem[] = [
+    { title: 'Memos & Announcements', href: index().url },
+];
 
-export default function MemosIndex({ memos, filters, years }: Props) {
+// A memo and an announcement can have the same number.
+const keyOf = (post: PostRow) => `${post.type}-${post.id}`;
+const pageOf = (post: PostRow) =>
+    post.type === 'memo' ? show(post.id).url : showAnnouncement(post.id).url;
+
+const selectCls =
+    'min-h-11 rounded-md border border-gray-300 bg-white px-3 text-sm outline-none focus:ring-2 focus:ring-green-500 md:min-h-10';
+
+export default function MemosIndex({ posts, filters, years }: Props) {
     const [search, setSearch] = useState(filters.search ?? '');
-    // The memo shown beside the list: the one picked, otherwise the newest on this page (also after a search or a new page).
-    const [pickedId, setPickedId] = useState<number | null>(null);
+    // The one shown beside the list: the one picked, otherwise the newest on this page (also after a search or a new page).
+    const [picked, setPicked] = useState<string | null>(null);
     const preview =
-        memos.data.find((memo) => memo.id === pickedId) ?? memos.data[0];
+        posts.data.find((post) => keyOf(post) === picked) ?? posts.data[0];
 
     // Search as you type, a moment after you stop. Nothing is sent when the box already matches the list on screen: that covers
     // the first render, and React runs effects twice in development, so a "first render" flag cannot be trusted here.
@@ -38,7 +51,7 @@ export default function MemosIndex({ memos, filters, years }: Props) {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [search]);
 
-    const go = (change: Partial<EmployeeMemoFilters>) => {
+    const go = (change: Partial<PostFilters>) => {
         const next = { ...filters, ...change };
         const query = Object.fromEntries(
             Object.entries(next).filter(([, value]) => value),
@@ -51,18 +64,31 @@ export default function MemosIndex({ memos, filters, years }: Props) {
     };
 
     return (
-        <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Memos" />
+        <AppLayout
+            breadcrumbs={breadcrumbs}
+            title="Memos & Announcements"
+            subtitle="Official memos and notices from HR."
+        >
+            <Head title="Memos & Announcements" />
 
-            <div className="mx-auto w-full px-4 py-6 sm:px-6 lg:px-8">
-                <div className="mb-6">
-                    <h1 className="text-2xl font-bold text-gray-900">Memos</h1>
-                    <p className="mt-1 text-sm text-gray-500">
-                        Official memos from HR.
-                    </p>
-                </div>
+            <div className="flex w-full flex-col gap-4 p-3 md:p-5">
+                <div className="flex flex-wrap items-center gap-3">
+                    <select
+                        aria-label="Filter by type"
+                        value={filters.type ?? ''}
+                        onChange={(e) =>
+                            go({
+                                type: (e.target.value ||
+                                    null) as PostType | null,
+                            })
+                        }
+                        className={selectCls}
+                    >
+                        <option value="">All types</option>
+                        <option value="memo">Memos</option>
+                        <option value="announcement">Announcements</option>
+                    </select>
 
-                <div className="mb-4 flex flex-wrap items-center gap-3">
                     <select
                         aria-label="Filter by year"
                         value={filters.year ?? ''}
@@ -73,7 +99,7 @@ export default function MemosIndex({ memos, filters, years }: Props) {
                                     : null,
                             })
                         }
-                        className="rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-green-500"
+                        className={selectCls}
                     >
                         <option value="">All years</option>
                         {years.map((year) => (
@@ -84,138 +110,155 @@ export default function MemosIndex({ memos, filters, years }: Props) {
                     </select>
 
                     <div className="relative w-full max-w-xs">
-                        <Search className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-gray-400" />
+                        <Search
+                            className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-gray-400"
+                            aria-hidden
+                        />
                         <input
                             type="text"
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
-                            placeholder="Search by subject..."
-                            aria-label="Search memos by subject"
-                            className="w-full rounded-lg border border-gray-300 py-2 pr-4 pl-10 text-sm focus:ring-2 focus:ring-green-500 focus:outline-none"
+                            placeholder="Search by title..."
+                            aria-label="Search by title"
+                            className="min-h-11 w-full rounded-md border border-gray-300 bg-white pr-4 pl-10 text-sm focus:ring-2 focus:ring-green-500 focus:outline-none md:min-h-10"
                         />
                     </div>
                 </div>
 
-                {/* Wide screens: the list on the left, the chosen memo's file on the right. Narrow ones: the list only. */}
-                <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+                {/* Wide screens: the list on the left, the chosen file on the right. Narrow ones: the list only. */}
+                <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
                     <div className="min-w-0">
-                        <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+                        <div className="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm">
                             <div className="overflow-auto">
                                 <table className="w-full text-sm">
-                                    <thead className="sticky top-0 z-10 border-b border-gray-100 bg-gray-50 text-xs tracking-wider text-gray-600 uppercase">
+                                    <thead className="border-b border-gray-200 bg-gray-50 text-gray-500">
                                         <tr>
-                                            <th className="px-4 py-5 text-left">
-                                                Subject
+                                            <th className="px-4 py-2.5 text-left">
+                                                Title
                                             </th>
-                                            <th className="px-4 py-5 text-left">
+                                            <th className="px-4 py-2.5 text-left">
                                                 Date
                                             </th>
-                                            <th className="hidden px-4 py-5 text-right lg:table-cell">
+                                            <th className="hidden px-4 py-2.5 text-right lg:table-cell">
                                                 Preview
                                             </th>
                                         </tr>
                                     </thead>
-                                    <tbody className="divide-y divide-gray-100">
-                                        {memos.data.length === 0 ? (
+                                    <tbody className="divide-y divide-gray-200">
+                                        {posts.data.length === 0 ? (
                                             <tr>
                                                 <td
                                                     colSpan={3}
-                                                    className="py-12 text-center text-gray-400 italic"
+                                                    className="py-12 text-center text-gray-500"
                                                 >
-                                                    No memos found.
+                                                    Nothing found.
                                                 </td>
                                             </tr>
                                         ) : (
-                                            memos.data.map((memo) => (
-                                                <tr
-                                                    key={memo.id}
-                                                    className={`transition hover:bg-gray-50 ${memo.id === preview?.id ? 'lg:bg-green-50' : ''}`}
-                                                >
-                                                    <td className="px-4 py-3">
-                                                        <Link
-                                                            href={
-                                                                show(memo.id)
-                                                                    .url
-                                                            }
-                                                            className="font-medium text-gray-800 hover:text-green-700 hover:underline"
-                                                        >
-                                                            {memo.subject}
-                                                        </Link>
-                                                    </td>
-                                                    <td className="px-4 py-3 whitespace-nowrap text-gray-700">
-                                                        {formatMemoDate(
-                                                            memo.memo_date,
-                                                        )}
-                                                    </td>
-                                                    <td className="hidden px-4 py-3 text-right lg:table-cell">
-                                                        <button
-                                                            type="button"
-                                                            onClick={() =>
-                                                                setPickedId(
-                                                                    memo.id,
-                                                                )
-                                                            }
-                                                            aria-pressed={
-                                                                memo.id ===
-                                                                preview?.id
-                                                            }
-                                                            aria-label={`Preview ${memo.subject}`}
-                                                            className={`cursor-pointer rounded-lg border px-3 py-1 text-xs font-medium transition ${
-                                                                memo.id ===
-                                                                preview?.id
-                                                                    ? 'border-green-600 bg-green-600 text-white'
-                                                                    : 'border-gray-300 text-gray-700 hover:bg-gray-50'
-                                                            }`}
-                                                        >
-                                                            {memo.id ===
-                                                            preview?.id
-                                                                ? 'Showing'
-                                                                : 'Show'}
-                                                        </button>
-                                                    </td>
-                                                </tr>
-                                            ))
+                                            posts.data.map((post) => {
+                                                const shown =
+                                                    preview &&
+                                                    keyOf(post) ===
+                                                        keyOf(preview);
+
+                                                return (
+                                                    <tr
+                                                        key={keyOf(post)}
+                                                        className={`hover:bg-gray-50 ${shown ? 'lg:bg-green-50' : ''}`}
+                                                    >
+                                                        <td className="px-4 py-3">
+                                                            <Link
+                                                                href={pageOf(
+                                                                    post,
+                                                                )}
+                                                                className="font-bold break-words text-green-700 hover:underline"
+                                                            >
+                                                                {post.title}
+                                                            </Link>
+                                                            <span className="block text-gray-500">
+                                                                {
+                                                                    POST_TYPE_LABELS[
+                                                                        post
+                                                                            .type
+                                                                    ]
+                                                                }
+                                                            </span>
+                                                        </td>
+                                                        <td className="px-4 py-3 whitespace-nowrap text-gray-700">
+                                                            {formatMemoDate(
+                                                                post.date,
+                                                            )}
+                                                        </td>
+                                                        <td className="hidden px-4 py-3 text-right lg:table-cell">
+                                                            <button
+                                                                type="button"
+                                                                onClick={() =>
+                                                                    setPicked(
+                                                                        keyOf(
+                                                                            post,
+                                                                        ),
+                                                                    )
+                                                                }
+                                                                aria-pressed={
+                                                                    !!shown
+                                                                }
+                                                                aria-label={`Preview ${post.title}`}
+                                                                className={`min-h-9 cursor-pointer rounded-md border px-3 text-sm font-bold transition ${
+                                                                    shown
+                                                                        ? 'border-green-600 bg-green-600 text-white'
+                                                                        : 'border-gray-200 text-gray-900 hover:border-gray-400'
+                                                                }`}
+                                                            >
+                                                                {shown
+                                                                    ? 'Showing'
+                                                                    : 'Show'}
+                                                            </button>
+                                                        </td>
+                                                    </tr>
+                                                );
+                                            })
                                         )}
                                     </tbody>
                                 </table>
                             </div>
                         </div>
 
-                        <PageLinks links={memos.links} />
+                        <PageLinks links={posts.links} />
                     </div>
 
                     {preview && (
                         <section
-                            aria-label="Memo preview"
-                            className="sticky top-4 hidden min-w-0 rounded-xl border border-gray-200 bg-white p-4 shadow-sm lg:block"
+                            aria-label="Preview"
+                            className="sticky top-20 hidden min-w-0 rounded-lg border border-gray-200 bg-white p-4 shadow-sm lg:block"
                         >
                             <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
                                 <div className="min-w-0">
-                                    <h2 className="text-base font-semibold break-words text-gray-900">
-                                        {preview.subject}
+                                    <h2 className="text-base font-bold break-words text-gray-900">
+                                        {preview.title}
                                     </h2>
                                     <p className="text-sm text-gray-500">
-                                        {formatMemoDate(preview.memo_date)}
+                                        {POST_TYPE_LABELS[preview.type]},{' '}
+                                        {formatMemoDate(preview.date)}
                                     </p>
                                 </div>
                                 <Link
-                                    href={show(preview.id).url}
-                                    className="shrink-0 text-sm font-medium text-green-700 hover:underline"
+                                    href={pageOf(preview)}
+                                    className="shrink-0 text-sm font-bold text-green-700 hover:underline"
                                 >
-                                    Open memo
+                                    Open
                                 </Link>
                             </div>
                             {preview.file_url ? (
-                                // Keyed on the memo, so the viewer loads afresh when another one is picked.
+                                // Keyed, so the viewer loads afresh when another one is picked.
                                 <MemoFilePreview
-                                    key={preview.id}
+                                    key={keyOf(preview)}
                                     url={preview.file_url}
                                     fileName={preview.file_name}
-                                    subject={preview.subject}
+                                    subject={preview.title}
                                 />
                             ) : (
                                 <p className="rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-600">
-                                    This memo has no file.
+                                    This one has no file.
                                 </p>
                             )}
                         </section>

@@ -14,7 +14,7 @@ interface Props {
 
 export default function MemosShow({ memo, file_url }: Props) {
     const breadcrumbs: BreadcrumbItem[] = [
-        { title: 'Memos', href: index().url },
+        { title: 'Memos & Announcements', href: index().url },
         { title: memo.subject, href: show(memo.id).url },
     ];
 
@@ -24,7 +24,7 @@ export default function MemosShow({ memo, file_url }: Props) {
 
             <div className="mx-auto w-full max-w-4xl px-4 py-6 sm:px-6 lg:px-8">
                 <Link href={index().url} className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-gray-600 transition hover:text-green-700">
-                    <ArrowLeft className="h-4 w-4" /> Back to memos
+                    <ArrowLeft className="h-4 w-4" /> Back to the list
                 </Link>
 
                 <article className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm sm:p-8">

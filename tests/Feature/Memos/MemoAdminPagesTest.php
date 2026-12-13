@@ -31,10 +31,10 @@ test('the list shows memos newest first, 15 to a page, with the counts by status
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('Admin/Memos/Index')
-            ->has('memos.data', 15)
-            ->where('memos.total', 20)
-            ->where('memos.data.0.subject', 'Withdrawn one')
-            ->where('counts', ['draft' => 18, 'published' => 1, 'withdrawn' => 1])
+            ->has('posts.data', 15)
+            ->where('posts.total', 20)
+            ->where('posts.data.0.title', 'Withdrawn one')
+            ->where('counts', ['draft' => 18, 'scheduled' => 0, 'published' => 1, 'withdrawn' => 1])
             ->where('filters', ['status' => null, 'search' => null])
             ->missing('types'));
 });
@@ -43,18 +43,18 @@ test('a list row carries only what the list shows', function () {
     Memo::factory()->published()->create(['subject' => 'Leave rules']);
 
     $this->actingAs(memoAdmin())->get('/admin/memos')->assertInertia(fn (Assert $page) => $page
-        ->has('memos.data.0', fn (Assert $row) => $row
-            ->hasAll(['id', 'subject', 'memo_date', 'status', 'published_at', 'created_by_name'])
-            ->where('subject', 'Leave rules')));
+        ->has('posts.data.0', fn (Assert $row) => $row
+            ->hasAll(['type', 'id', 'title', 'date', 'status', 'publish_at', 'created_by_name'])
+            ->where('title', 'Leave rules')));
 });
 
-test('the list can be filtered by status and searched by subject', function () {
+test('the list can be filtered by status and searched by title', function () {
     $admin = memoAdmin();
     Memo::factory()->create(['subject' => 'Leave filing reminder']);
     Memo::factory()->create(['subject' => 'Office hours']);
     Memo::factory()->published()->create(['subject' => 'Leave rules']);
 
-    $subjects = fn (string $query) => collect($this->actingAs($admin)->get("/admin/memos{$query}")->viewData('page')['props']['memos']['data'])->pluck('subject')->sort()->values()->all();
+    $subjects = fn (string $query) => collect($this->actingAs($admin)->get("/admin/memos{$query}")->viewData('page')['props']['posts']['data'])->pluck('title')->sort()->values()->all();
 
     expect($subjects('?status=published'))->toBe(['Leave rules'])
         ->and($subjects('?status=draft'))->toBe(['Leave filing reminder', 'Office hours'])
@@ -62,7 +62,7 @@ test('the list can be filtered by status and searched by subject', function () {
         ->and($subjects('?search=leave&status=draft'))->toBe(['Leave filing reminder']);
 });
 
-test('the create form has nothing to fill in but the file', function () {
+test('the create form is given nothing but the kind of post', function () {
     $this->actingAs(memoAdmin())->get('/admin/memos/create')
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
@@ -87,10 +87,16 @@ test('the edit form gets the draft as saved, and a published memo cannot be edit
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('Admin/Memos/Edit')
-            ->where('memo', [
+            ->where('post', [
+                'type' => 'memo',
                 'id' => $draft->id,
-                'subject' => 'Memorandum Circular 58',
+                'title' => 'Memorandum Circular 58',
                 'file_name' => 'Memorandum Circular 58.pdf',
+                'file_url' => route('admin.memos.file', $draft, false),
+                'publish_at' => null,
+                'status' => 'draft',
+                'auto_delete' => false,
+                'delete_after' => null,
             ]));
 
     $this->actingAs($admin)->get('/admin/memos/'.Memo::factory()->published()->create()->id.'/edit')->assertForbidden();
@@ -106,8 +112,8 @@ test('the list treats array values and percent signs in the filters as plain tex
     Memo::factory()->create(['subject' => '100% attendance_rule']);
 
     $this->actingAs($admin)->get('/admin/memos?search[]=x&status[]=draft')->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->has('memos.data', 2));
+        ->assertInertia(fn (Assert $page) => $page->has('posts.data', 2));
 
     $this->actingAs($admin)->get('/admin/memos?search=%25')->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->has('memos.data', 1)->where('memos.data.0.subject', '100% attendance_rule'));
+        ->assertInertia(fn (Assert $page) => $page->has('posts.data', 1)->where('posts.data.0.title', '100% attendance_rule'));
 });

@@ -7,11 +7,15 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreMemoRequest;
 use App\Http\Requests\Admin\UpdateMemoRequest;
 use App\Models\Memo;
+use App\Models\User;
 use App\Services\MemoService;
+use App\Services\PostFeedService;
 use App\Support\MemoEventLabels;
 use App\Support\MemoFiles;
+use App\Support\PublishTime;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -22,54 +26,55 @@ class MemoController extends Controller
 
     public function __construct(private MemoService $memos) {}
 
-    public function index(Request $request): Response
+    /** HR's one list of memos and announcements. */
+    public function index(Request $request, PostFeedService $feed): Response
     {
         $status = $this->queryText($request, 'status');
         $search = $this->queryText($request, 'search');
+        $statuses = ['draft', 'scheduled', 'published', 'withdrawn'];
 
-        $memos = Memo::query()
-            ->with('creator:id,name')
-            ->when(in_array($status, [Memo::STATUS_DRAFT, Memo::STATUS_PUBLISHED, Memo::STATUS_WITHDRAWN], true), fn ($query) => $query->where('status', $status))
-            ->when($search !== '', fn ($query) => $query->subjectContains($search))
-            ->orderByDesc('memo_date')
-            ->orderByDesc('id')
-            ->paginate(15)
-            ->withQueryString()
-            ->through(fn (Memo $memo) => [
-                'id' => $memo->id,
-                'subject' => $memo->subject,
-                'memo_date' => $memo->memo_date->toDateString(),
-                'status' => $memo->status,
-                'published_at' => $memo->published_at?->toIso8601String(),
-                'created_by_name' => $memo->creator?->name,
-            ]);
+        $query = $feed->all()->when(in_array($status, $statuses, true), fn ($posts) => $posts->where('status', $status));
+        if ($search !== '') {
+            PostFeedService::titleContains($query, $search);
+        }
+        $page = $query->paginate(15)->withQueryString();
 
-        $counts = Memo::query()->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
+        $names = User::whereIn('id', $page->getCollection()->pluck('created_by')->filter())->pluck('name', 'id');
+        $page->through(fn (object $post) => [
+            'type' => $post->type,
+            'id' => (int) $post->id,
+            'title' => $post->title,
+            'date' => $post->date,
+            'status' => $post->status,
+            'publish_at' => $post->publish_at ? Carbon::parse($post->publish_at, 'UTC')->toIso8601String() : null,
+            'created_by_name' => $names[$post->created_by] ?? null,
+        ]);
+
+        $counts = $feed->all()->reorder()->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
 
         return Inertia::render('Admin/Memos/Index', [
-            'memos' => $memos,
+            'posts' => $page,
             'filters' => [
                 'status' => $status !== '' ? $status : null,
                 'search' => $search !== '' ? $search : null,
             ],
-            'counts' => [
-                'draft' => (int) ($counts[Memo::STATUS_DRAFT] ?? 0),
-                'published' => (int) ($counts[Memo::STATUS_PUBLISHED] ?? 0),
-                'withdrawn' => (int) ($counts[Memo::STATUS_WITHDRAWN] ?? 0),
-            ],
+            'counts' => collect($statuses)->mapWithKeys(fn (string $name) => [$name => (int) ($counts[$name] ?? 0)])->all(),
         ]);
     }
 
-    public function create(): Response
+    /** The new post screen. `?type=announcement` opens it on that kind; anything else opens it on a memo. */
+    public function create(Request $request): Response
     {
-        return Inertia::render('Admin/Memos/Create');
+        return Inertia::render('Admin/Memos/Create', [
+            'type' => $this->queryText($request, 'type') === 'announcement' ? 'announcement' : 'memo',
+        ]);
     }
 
     public function store(StoreMemoRequest $request): RedirectResponse
     {
-        $memo = $this->memos->saveDraft($request->file('file'), $request->user());
+        $memo = $this->memos->saveDraft($request->file('file'), $request->user(), title: $request->validated('title'));
 
-        return redirect()->route('admin.memos.edit', $memo)->with('success', 'Draft saved.');
+        return $this->sendOut($request, $memo) ?? redirect()->route('admin.memos.edit', $memo)->with('success', 'Draft saved.');
     }
 
     /** One memo as saved, its history, and what HR may do with it now. */
@@ -86,6 +91,7 @@ class MemoController extends Controller
                 'memo_date' => $memo->memo_date->toDateString(),
                 'file_name' => $memo->file_name,
                 'has_file' => MemoFiles::fileOf($memo) !== null,
+                'publish_at' => $memo->isScheduled() ? $memo->publish_at->toIso8601String() : null,
                 'published_at' => $memo->published_at?->toIso8601String(),
                 'published_by_name' => $memo->publisher?->name,
                 'withdrawn_reason' => $memo->withdrawn_reason,
@@ -117,20 +123,27 @@ class MemoController extends Controller
     {
         abort_unless($memo->isDraft(), 403, 'Only a draft can be edited.');
 
+        // The same shape the announcement edit screen sends (AnnouncementController::edit).
         return Inertia::render('Admin/Memos/Edit', [
-            'memo' => [
+            'post' => [
+                'type' => 'memo',
                 'id' => $memo->id,
-                'subject' => $memo->subject,
+                'title' => $memo->subject,
                 'file_name' => $memo->file_name,
+                'file_url' => MemoFiles::fileOf($memo) !== null ? route('admin.memos.file', $memo, false) : null,
+                'publish_at' => PublishTime::local($memo->publish_at),
+                'status' => $memo->isScheduled() ? 'scheduled' : 'draft',
+                'auto_delete' => false,
+                'delete_after' => null,
             ],
         ]);
     }
 
     public function update(UpdateMemoRequest $request, Memo $memo): RedirectResponse
     {
-        $this->memos->saveDraft($request->file('file'), $request->user(), $memo);
+        $memo = $this->memos->saveDraft($request->file('file'), $request->user(), $memo, $request->validated('title'));
 
-        return back()->with('success', 'Draft saved.');
+        return $this->sendOut($request, $memo) ?? back()->with('success', 'Draft saved.');
     }
 
     public function destroy(Request $request, Memo $memo): RedirectResponse
@@ -166,5 +179,21 @@ class MemoController extends Controller
         $this->memos->restore($memo, $request->user());
 
         return back()->with('success', 'Memo restored. Employees can see it again.');
+    }
+
+    /** What the form asked for after saving: publish now, or set or clear the time. Null when it stays a plain draft. */
+    private function sendOut(Request $request, Memo $memo): ?RedirectResponse
+    {
+        if ($request->boolean('publish_now')) {
+            $this->memos->publish($memo, $request->user());
+
+            return redirect()->route('admin.memos.show', $memo)->with('success', 'Memo published. Employees have been notified.');
+        }
+
+        if ($request->has('publish_at') && $this->memos->schedule($memo, PublishTime::parse($request->input('publish_at')), $request->user())->isScheduled()) {
+            return redirect()->route('admin.memos.show', $memo)->with('success', 'Memo scheduled.');
+        }
+
+        return null;
     }
 }

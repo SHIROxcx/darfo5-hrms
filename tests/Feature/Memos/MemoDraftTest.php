@@ -149,14 +149,14 @@ test('a file with the same name changes only the file in the history', function 
     expect(RecordEvent::for($memo)->where('action', 'updated')->firstOrFail()->details['changed'])->toBe(['file']);
 });
 
-test('an update needs a file, and without one nothing changes', function () {
+test('an update without a file keeps the file and writes no history', function () {
     $admin = memoAdmin();
     $memo = uploadedDraft(by: $admin);
     $path = $memo->file_path;
 
-    $this->actingAs($admin)->put("/admin/memos/{$memo->id}", [])->assertSessionHasErrors(['file' => 'Attach the memo file.']);
+    $this->actingAs($admin)->put("/admin/memos/{$memo->id}", [])->assertSessionHasNoErrors();
 
-    expect($memo->fresh()->file_path)->toBe($path);
+    expect($memo->fresh()->file_path)->toBe($path)->and($memo->fresh()->subject)->toBe('Memorandum Circular 58');
     Storage::disk('local')->assertExists($path);
     expect(RecordEvent::for($memo)->pluck('action')->all())->toBe(['created']);
 });

@@ -8,6 +8,8 @@ use App\Models\User;
 use App\Notifications\MemoPublishedNotification;
 use App\Support\FileTitle;
 use App\Support\MemoFiles;
+use App\Support\PublishTime;
+use Carbon\CarbonInterface;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Arr;
@@ -23,12 +25,12 @@ class MemoService
     public function __construct(private MemoNotifier $notifier) {}
 
     /**
-     * Create a draft from a file, or replace the file of an existing draft. The subject is the file's name, and a new memo is
-     * dated today (a memo is dated again with the day it is published).
+     * Create a draft from a file, or change an existing draft. The subject is the typed title, else the new file's name, else
+     * unchanged. A new memo is dated today (a memo is dated again with the day it is published).
      */
-    public function saveDraft(UploadedFile $file, User $by, ?Memo $memo = null): Memo
+    public function saveDraft(?UploadedFile $file, User $by, ?Memo $memo = null, ?string $title = null): Memo
     {
-        return DB::transaction(function () use ($file, $by, $memo) {
+        return DB::transaction(function () use ($file, $by, $memo, $title) {
             $isNew = $memo === null;
             if (! $isNew) {
                 // Look at the memo as it is now, not as this request loaded it: it may have been published in between.
@@ -36,19 +38,43 @@ class MemoService
             }
             $memo ??= new Memo(['status' => Memo::STATUS_DRAFT, 'created_by' => $by->id, 'memo_date' => $this->today()]);
 
-            $memo->fill(['subject' => FileTitle::from($file, 'Memo'), 'updated_by' => $by->id]);
+            $title = trim((string) $title);
+            $memo->fill(['subject' => $title !== '' ? $title : ($file ? FileTitle::from($file, 'Memo') : $memo->subject)]);
 
             $changed = $isNew ? [] : array_keys(Arr::except($memo->getDirty(), ['updated_by', 'updated_at']));
+            if (! $isNew && ! $file && $changed === []) {
+                return $memo;
+            }
+
+            $memo->updated_by = $by->id;
             $memo->save();
 
-            $this->storeFile($memo, $file);
-            $changed[] = 'file';
+            if ($file) {
+                $this->storeFile($memo, $file);
+                $changed[] = 'file';
+            }
 
             if ($isNew) {
                 RecordEvent::record($memo, 'created', ['subject' => $memo->subject], $by);
             } else {
                 RecordEvent::record($memo, 'updated', ['changed' => array_values(array_unique($changed))], $by);
             }
+
+            return $memo;
+        });
+    }
+
+    /** Set, move or clear the time a draft publishes itself. */
+    public function schedule(Memo $memo, ?CarbonInterface $at, User $by): Memo
+    {
+        return DB::transaction(function () use ($memo, $at, $by) {
+            $memo = $this->lockedDraft($memo, 'form', 'This memo is no longer a draft, so your changes were not saved.');
+            if ($memo->publish_at?->getTimestamp() === $at?->getTimestamp()) {
+                return $memo;
+            }
+
+            $memo->update(['publish_at' => $at, 'updated_by' => $by->id]);
+            RecordEvent::record($memo, $at ? 'scheduled' : 'unscheduled', $at ? ['publish_at' => PublishTime::local($at)] : [], $by);
 
             return $memo;
         });
@@ -69,14 +95,20 @@ class MemoService
     /**
      * Publish a draft, then tell the employees. Nothing is published unless the memo has its file.
      *
+     * With `$scheduled` (the minute job) the memo is published only if its time is still set and has come; otherwise null.
+     *
      * @throws ValidationException when the memo has no file (the message says so)
      * @throws HttpException 409 when the memo is not a draft
      */
-    public function publish(Memo $memo, User $by): Memo
+    public function publish(Memo $memo, ?User $by, bool $scheduled = false): ?Memo
     {
-        $published = DB::transaction(function () use ($memo, $by) {
+        $published = DB::transaction(function () use ($memo, $by, $scheduled) {
             // The row is locked first, so two admins cannot publish the same draft twice.
             $locked = Memo::lockForUpdate()->findOrFail($memo->id);
+            // HR may have moved or cleared the time, or published it, since the job picked it up.
+            if ($scheduled && ! ($locked->isScheduled() && $locked->publish_at->lte(now()))) {
+                return null;
+            }
             if (! $locked->isDraft()) {
                 throw new HttpException(409, 'Only a draft can be published.');
             }
@@ -86,11 +118,15 @@ class MemoService
             }
 
             // The memo is dated with the day it goes out, not the day its file was first saved.
-            $locked->update(['status' => Memo::STATUS_PUBLISHED, 'memo_date' => $this->today(), 'published_at' => now(), 'published_by' => $by->id, 'updated_by' => $by->id]);
+            $locked->update(['status' => Memo::STATUS_PUBLISHED, 'memo_date' => $this->today(), 'published_at' => now(), 'publish_at' => null, 'published_by' => $by?->id, 'updated_by' => $by?->id]);
             RecordEvent::record($locked, 'published', [], $by);
 
             return $locked;
         });
+
+        if ($published === null) {
+            return null;
+        }
 
         // The memo is published and saved. A failure to tell people must not turn that into an error for the publisher.
         try {

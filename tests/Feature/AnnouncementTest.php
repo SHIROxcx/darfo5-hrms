@@ -1,11 +1,11 @@
 <?php
 
-use App\Http\Controllers\AnnouncementController;
 use App\Models\Announcement;
 use App\Models\RecordEvent;
 use App\Models\User;
 use App\Notifications\AnnouncementEmailNotification;
 use App\Notifications\AnnouncementNotification;
+use App\Services\AnnouncementService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Notification;
@@ -93,7 +93,6 @@ test('an announcement needs its file, and nothing is posted or sent without one'
 
 test('only one file is taken, and the written fields of the old form are ignored', function () {
     $this->actingAs(announcementUser('admin'))->post('/announcements', announcementInput([
-        'title' => 'A title nobody asked for',
         'body' => 'Some text that is no longer part of an announcement.',
         'date' => '2020-01-01',
         'tag' => 'Policy',
@@ -104,6 +103,16 @@ test('only one file is taken, and the written fields of the old form are ignored
         ->and($announcement->body)->toBeNull()
         ->and($announcement->tag)->toBe('General')
         ->and(Carbon::parse($announcement->date)->toDateString())->toBe(now(config('memos.timezone'))->toDateString());
+});
+
+test('a typed title is used instead of the file name, and can be changed on its own', function () {
+    $admin = announcementUser('admin');
+
+    $announcement = postedAnnouncement($admin, ['title' => 'Closed on Friday']);
+    expect($announcement->title)->toBe('Closed on Friday');
+
+    $this->actingAs($admin)->put("/announcements/{$announcement->id}", ['title' => 'Closed on Monday'])->assertSessionHasNoErrors();
+    expect($announcement->fresh()->title)->toBe('Closed on Monday');
 });
 
 test('the title is made from the file name: underscores become spaces, long names are cut, a bare extension gets a plain title', function () {
@@ -204,13 +213,13 @@ test('a list of files instead of one file is refused', function () {
 
 test('auto-delete needs a future date, and keeps the date only when it is switched on', function () {
     $admin = announcementUser('admin');
-    $tomorrow = Carbon::tomorrow()->toDateString();
+    $tomorrow = now(config('memos.timezone'))->addDay()->toDateString();
 
     $this->actingAs($admin)->post('/announcements', announcementInput(['auto_delete' => true]))
         ->assertSessionHasErrors('delete_after');
-    $this->actingAs($admin)->post('/announcements', announcementInput(['auto_delete' => true, 'delete_after' => Carbon::today()->toDateString()]))
+    $this->actingAs($admin)->post('/announcements', announcementInput(['auto_delete' => true, 'delete_after' => now(config('memos.timezone'))->toDateString()]))
         ->assertSessionHasErrors(['delete_after' => 'The auto-delete date must be a future date — today or a past date is not allowed.']);
-    $this->actingAs($admin)->post('/announcements', announcementInput(['auto_delete' => true, 'delete_after' => Carbon::yesterday()->toDateString()]))
+    $this->actingAs($admin)->post('/announcements', announcementInput(['auto_delete' => true, 'delete_after' => now(config('memos.timezone'))->subDay()->toDateString()]))
         ->assertSessionHasErrors('delete_after');
     expect(Announcement::count())->toBe(0);
 
@@ -260,7 +269,7 @@ test('saving without a new file keeps the file and the title, and an unchanged s
 test('the auto-delete choice can be changed on its own', function () {
     $admin = announcementUser('admin');
     $announcement = postedAnnouncement($admin);
-    $tomorrow = Carbon::tomorrow()->toDateString();
+    $tomorrow = now(config('memos.timezone'))->addDay()->toDateString();
 
     $this->actingAs($admin)->put("/announcements/{$announcement->id}", ['auto_delete' => true, 'delete_after' => $tomorrow])->assertSessionHasNoErrors();
 
@@ -315,7 +324,7 @@ test('employees cannot edit an announcement', function () {
 test('the announcement as the dashboards receive it has a readable file name and no written text', function () {
     $announcement = postedAnnouncement(announcementUser('admin'));
 
-    $row = collect(AnnouncementController::latest())->firstWhere('id', $announcement->id);
+    $row = AnnouncementService::payload($announcement);
 
     expect($row['title'])->toBe('Office closure notice')
         ->and($row['body'])->toBeNull()
@@ -326,14 +335,14 @@ test('the announcement as the dashboards receive it has a readable file name and
 
 // The notices.
 
-test('the email names the announcement and points to the announcements panel, and carries no text when there is none', function () {
+test('the email names the announcement and points to its page, and carries no text when there is none', function () {
     $employee = announcementUser('employee', ['first_name' => 'Maria']);
 
-    $mail = (new AnnouncementEmailNotification('Office closure notice', null, 'Nov 20, 2026'))->toMail($employee);
+    $mail = (new AnnouncementEmailNotification('Office closure notice', null, 'Nov 20, 2026', 7))->toMail($employee);
 
     expect($mail->subject)->toBe('New announcement: Office closure notice')
         ->and($mail->greeting)->toBe('Hello, Maria!')
-        ->and($mail->actionUrl)->toEndWith('/dashboard#announcements-panel')
+        ->and($mail->actionUrl)->toEndWith('/announcements/7')
         ->and($mail->introLines)->toBe([
             'A new announcement was posted on Nov 20, 2026.',
             '**Office closure notice**',

@@ -17,7 +17,7 @@ class UpdateMemoRequest extends FormRequest
 
     public function rules(): array
     {
-        return $this->memoRules();
+        return $this->memoRules(fileRequired: false);
     }
 
     public function messages(): array

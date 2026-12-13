@@ -1,5 +1,7 @@
-// A memo's file shown right on the page, so nobody has to open or download it first. PDFs and pictures can be shown by
-// the browser (App\Http\Controllers\MemoFileController sends them "inline"); Word files can only be downloaded.
+// A memo or announcement file shown right on the page, so nobody has to open or download it first. PDFs and pictures can
+// be shown by the browser (memo files are sent "inline" by MemoFileController); other kinds can only be downloaded.
+
+export const PREVIEWABLE_EXTENSIONS = ['pdf', 'png', 'jpg', 'jpeg', 'gif'];
 
 interface Props {
     url: string;
@@ -16,17 +18,17 @@ export default function MemoFilePreview({ url, fileName, subject }: Props) {
                 // No thumbnail side panel, and the page fitted to the width of the box. The viewer's own toolbar still
                 // offers zoom, print and download.
                 src={`${url}#navpanes=0&view=FitH`}
-                title={`Memo file: ${subject}`}
+                title={`File: ${subject}`}
                 className="h-[80vh] w-full rounded-lg border border-gray-200 bg-gray-100"
             />
         );
     }
 
-    if (['png', 'jpg', 'jpeg'].includes(extension)) {
+    if (PREVIEWABLE_EXTENSIONS.includes(extension)) {
         return (
             <img
                 src={url}
-                alt={`Memo file: ${subject}`}
+                alt={`File: ${subject}`}
                 className="max-h-[80vh] w-full rounded-lg border border-gray-200 bg-gray-50 object-contain"
             />
         );

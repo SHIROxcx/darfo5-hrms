@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\RecordEvent;
+use Illuminate\Support\Carbon;
 
 /** The history of a memo in plain words, one line per event. */
 final class MemoEventLabels
@@ -21,6 +22,8 @@ final class MemoEventLabels
             'created' => 'Draft created',
             'updated' => self::withList('Edited', self::fields($details['changed'] ?? [])),
             'published' => 'Published',
+            'scheduled' => self::withList('Scheduled for', Carbon::parse($details['publish_at'] ?? null)->format('M j, Y g:i A')),
+            'unscheduled' => 'Schedule cleared',
             'withdrawn' => self::withList('Withdrawn', (string) ($details['reason'] ?? '')),
             'restored' => 'Restored',
             'deleted' => 'Draft deleted',

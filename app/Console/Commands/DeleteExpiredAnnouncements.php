@@ -7,7 +7,6 @@ use App\Models\Announcement;
 use App\Models\RecordEvent;
 use App\Support\AnnouncementFiles;
 use Illuminate\Console\Command;
-use Illuminate\Support\Carbon;
 
 class DeleteExpiredAnnouncements extends Command
 {
@@ -19,7 +18,8 @@ class DeleteExpiredAnnouncements extends Command
     {
         $expired = Announcement::where('auto_delete', true)
             ->whereNotNull('delete_after')
-            ->whereDate('delete_after', '<=', Carbon::today())
+            // The date HR picked is a date in the office's time zone.
+            ->whereDate('delete_after', '<=', now(config('memos.timezone'))->toDateString())
             ->get();
 
         $archived = 0;

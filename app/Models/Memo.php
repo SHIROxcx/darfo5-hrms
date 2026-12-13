@@ -26,7 +26,7 @@ class Memo extends Model
 
     protected $fillable = [
         'subject', 'memo_date', 'file_path', 'file_name',
-        'status', 'published_at', 'published_by', 'withdrawn_reason', 'created_by', 'updated_by',
+        'status', 'published_at', 'published_by', 'publish_at', 'withdrawn_reason', 'created_by', 'updated_by',
     ];
 
     protected function casts(): array
@@ -34,6 +34,7 @@ class Memo extends Model
         return [
             'memo_date' => 'date:Y-m-d',
             'published_at' => 'datetime',
+            'publish_at' => 'datetime',
         ];
     }
 
@@ -75,6 +76,12 @@ class Memo extends Model
     public function isDraft(): bool
     {
         return $this->status === self::STATUS_DRAFT;
+    }
+
+    /** A draft that publishes itself at `publish_at`. */
+    public function isScheduled(): bool
+    {
+        return $this->isDraft() && $this->publish_at !== null;
     }
 
     public function isPublished(): bool

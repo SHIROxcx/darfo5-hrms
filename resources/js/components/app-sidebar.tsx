@@ -10,13 +10,13 @@ import {
     SidebarMenuItem,
     useSidebar,
 } from '@/components/ui/sidebar';
+import { dashboard } from '@/routes';
 import { index as idRequestsIndex } from '@/routes/admin/id-requests';
 import { index as memosIndex } from '@/routes/admin/memos';
 import { my as myId } from '@/routes/id-requests';
 import { index as myMemosIndex } from '@/routes/memos';
 import type { NavItem } from '@/types';
 import AppLogo from './app-logo';
-import { dashboard } from '@/routes';
 
 const commonNavItems: NavItem[] = [
     { title: 'Dashboard', href: dashboard(), icon: LayoutGrid },
@@ -39,7 +39,7 @@ const referenceDataNavItem: NavItem = {
 const superAdminNavItems: NavItem[] = [
     { title: 'User Management', href: '/superadmin/users', icon: ShieldCheck },
     { title: 'Leave Management', href: '/admin/leave', icon: Calendar },
-    { title: 'Memos', href: memosIndex(), icon: ScrollText },
+    { title: 'Memos & Announcements', href: memosIndex(), icon: ScrollText },
     referenceDataNavItem,
 ];
 
@@ -48,7 +48,7 @@ const adminNavItems: NavItem[] = [
     { title: 'Employee Management', href: '/admin/employees', icon: Users },
     { title: 'ID Requests', href: idRequestsIndex(), icon: IdCard },
     { title: 'Leave Management', href: '/admin/leave', icon: Calendar },
-    { title: 'Memos', href: memosIndex(), icon: ScrollText },
+    { title: 'Memos & Announcements', href: memosIndex(), icon: ScrollText },
     referenceDataNavItem,
 ];
 
@@ -56,7 +56,7 @@ const employeeNavItems: NavItem[] = [
     { title: 'Personal Data Sheet', href: '/pds', icon: FileText },
     { title: 'My ID', href: myId(), icon: IdCard },
     { title: 'My Leave', href: '/my-leave', icon: Calendar },
-    { title: 'Memos', href: myMemosIndex(), icon: ScrollText },
+    { title: 'Memos & Announcements', href: myMemosIndex(), icon: ScrollText },
 ];
 
 interface AuthUser {
