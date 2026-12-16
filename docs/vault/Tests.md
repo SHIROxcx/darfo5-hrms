@@ -1,7 +1,7 @@
 ---
 tags: [tests]
 status: current
-last_updated: 2026-12-09
+last_updated: 2026-12-16
 related_files:
   - tests
   - phpunit.xml
@@ -10,7 +10,7 @@ related_files:
 
 # Tests
 
-77 test files, 512 test names (a test with a data set runs more than once). Last full run: 2026-12-09, **1103 passed, 5 skipped**, with the uncommitted memos and announcements work in the folder.
+77 test files, 512 test names (a test with a data set runs more than once). Last full run: 2026-12-16, **1103 passed, 5 skipped**, after the style cleanup.
 Run: `php artisan test`, one file or name: `php artisan test --filter=Name`. Setup rules: [[Conventions]].
 
 Read from the test source, not from a run. **No tests exist** for [[Service-Records]], [[Reference-Data]] or [[Roles]].

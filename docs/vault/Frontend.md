@@ -1,7 +1,7 @@
 ---
 tags: [frontend, react, inertia]
 status: current
-last_updated: 2026-12-09
+last_updated: 2026-12-16
 related_files:
   - resources/js/app.tsx
   - resources/js/echo.ts
@@ -80,7 +80,7 @@ The top bar (`app-sidebar-header.tsx`) is where live channels are subscribed. A 
 - Prefer the generated route helpers over typed-out addresses. Some older screens still hardcode them (for example the PDS page).
 
 ## Checks
-`npm run types`, `npx eslint <paths>`, `npx prettier --write <paths>`.
+`npm run types`, `npx eslint <paths>`, `npx prettier --write <paths>`. Lines that a parity test reads as one line carry `// prettier-ignore` (`resources/js/lib/memo-limits.ts`, `pds-formats.ts`). An `eslint-disable` comment must give its reason after `--`. A React component is never defined inside another component (it is remounted on every render and loses focus); define it at module level.
 
 ## Open items
 - `axios` is used directly but not listed in `package.json` (it arrives with Inertia). Add it before any Inertia upgrade.

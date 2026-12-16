@@ -1,7 +1,7 @@
 ---
 tags: [conventions]
 status: current
-last_updated: 2026-12-08
+last_updated: 2026-12-16
 related_files:
   - .claude/skills/architecture-guard/SKILL.md
   - .claude/skills
@@ -47,11 +47,13 @@ Full rules: `.claude/skills/architecture-guard/SKILL.md`.
 | Command | Does |
 |---|---|
 | `composer dev` | server, queue, Vite, Reverb, scheduler |
-| `php artisan test` (`--filter=Name`) | tests. Use this, not `composer test` (its repo-wide style check fails on old files) |
+| `php artisan test` (`--filter=Name`) | tests |
+| `composer test` | Pint check, then the tests. The Pint step passes since 2026-12-16 |
 | `npm run types` | TypeScript check |
 | `npm run build` | production build (also regenerates route helpers) |
 | `vendor/bin/pint <paths>` | PHP format, changed files only |
-| `npx eslint <paths> --fix`, `npx prettier --write <paths>` | JS format, changed files only |
+| `npx eslint <paths> --fix`, `npx prettier --write <paths>` | JS format, changed files only. Never run `npm run lint` or `npm run format` on the whole repo: they also rewrite the generated folders `resources/js/routes`, `actions` and `wayfinder` |
+| `npx eslint . --max-warnings 0` with `--ignore-pattern` for those three folders | whole-repo JS check (0 problems on 2026-12-16) |
 | `php artisan route:list` | routes |
 | `php artisan migrate:fresh --seed` | **erases** and rebuilds the development database |
 | `php artisan mail:test <address>` | test email settings |

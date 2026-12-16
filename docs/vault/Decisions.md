@@ -1,7 +1,7 @@
 ---
 tags: [decisions]
 status: current
-last_updated: 2026-12-09
+last_updated: 2026-12-16
 related_files:
   - docs/superpowers/specs
 ---
@@ -12,6 +12,9 @@ Newest first. Entries before the vault were taken from commits, design notes and
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-12-16 | Effects that load data or copy saved values into form state keep their pattern, marked `eslint-disable ... -- reason`, instead of being rewritten | there is no browser test suite and these effects drive PDS data entry; a blind rewrite risks lost input |
+| 2026-12-16 | Lines a parity test reads as one line carry `// prettier-ignore` | the tests read the TypeScript source, so wrapping them would fail the tests |
+| 2026-12-16 | `AppLogoIcon` takes no props | its `className` was never applied; forwarding it would recolour one outline path |
 | 2026-12-09 | Memos and announcements keep their own tables; one read-only joined query feeds the lists and panels | no data moved, each keeps its rules |
 | 2026-12-09 | Publish times are typed in Manila time, stored in UTC, published by a command every minute | works without a queue delay and survives restarts |
 | 2026-12-09 | **Save draft** shows only beside **Now** | saving can never cancel a schedule by surprise |
