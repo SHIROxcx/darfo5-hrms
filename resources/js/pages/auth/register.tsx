@@ -260,6 +260,7 @@ export default function Register({
     useEffect(() => {
         const messages = Object.keys(errors);
         if (messages.length > 0) {
+            // eslint-disable-next-line react-hooks/set-state-in-effect -- reacts to errors coming back from the server
             setStep(messages.length === 1 && messages[0] === 'captcha' ? 3 : 2);
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }

@@ -458,6 +458,7 @@ export function NotificationDrawer({ open, onClose, onUnreadChange }: Props) {
                 onUnreadChange?.(unread);
             })
             .finally(() => setLoading(false));
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- refetch only when the drawer opens, not when the parent passes a new callback
     }, [open]);
 
     // Real-time window events

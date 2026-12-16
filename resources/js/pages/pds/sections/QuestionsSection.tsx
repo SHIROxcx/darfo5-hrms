@@ -175,15 +175,7 @@ export default function QuestionsSection({ pdsData, onSave, saving }: Props) {
         ) : null;
 
     // Radio group with error highlight on the wrapper
-    const RadioGroup = ({
-        qKey,
-        onTrue,
-        onFalse,
-    }: {
-        qKey: keyof PdsQuestion;
-        onTrue?: () => void;
-        onFalse?: () => void;
-    }) => (
+    const radioGroup = (qKey: keyof PdsQuestion) => (
         <div id={`field-${qKey}`}>
             <div
                 className={`flex gap-6 ${errors[qKey] ? 'rounded-lg border border-red-300 bg-red-50 p-2' : ''}`}
@@ -198,8 +190,6 @@ export default function QuestionsSection({ pdsData, onSave, saving }: Props) {
                             checked={form[qKey] === v}
                             onChange={() => {
                                 set(qKey, v);
-                                if (v === true) onTrue?.();
-                                if (v === false) onFalse?.();
                             }}
                             className="accent-green-600"
                         />
@@ -249,7 +239,7 @@ export default function QuestionsSection({ pdsData, onSave, saving }: Props) {
                                 a. within the third degree?{' '}
                                 <span className="text-red-500">*</span>
                             </p>
-                            <RadioGroup qKey="q34_a" />
+                            {radioGroup('q34_a')}
                         </div>
                         <div>
                             <p className="mb-2 text-xs text-gray-500">
@@ -257,7 +247,7 @@ export default function QuestionsSection({ pdsData, onSave, saving }: Props) {
                                 Employees)?{' '}
                                 <span className="text-red-500">*</span>
                             </p>
-                            <RadioGroup qKey="q34_b" />
+                            {radioGroup('q34_b')}
                         </div>
                     </div>
                     {(form.q34_a === true || form.q34_b === true) && (
@@ -291,7 +281,7 @@ export default function QuestionsSection({ pdsData, onSave, saving }: Props) {
                                 administrative offense?{' '}
                                 <span className="text-red-500">*</span>
                             </p>
-                            <RadioGroup qKey="q35_a" />
+                            {radioGroup('q35_a')}
                             {form.q35_a === true && (
                                 <div id="field-q35_a_details" className="mt-2">
                                     <label className="mb-1 block text-xs text-gray-500">
@@ -315,7 +305,7 @@ export default function QuestionsSection({ pdsData, onSave, saving }: Props) {
                                 b. Have you been criminally charged before any
                                 court? <span className="text-red-500">*</span>
                             </p>
-                            <RadioGroup qKey="q35_b" />
+                            {radioGroup('q35_b')}
                             {form.q35_b === true && (
                                 <div className="mt-2 grid grid-cols-2 gap-3">
                                     <div id="field-q35_b_date">
@@ -372,7 +362,7 @@ export default function QuestionsSection({ pdsData, onSave, saving }: Props) {
                         any court or tribunal?{' '}
                         <span className="text-red-500">*</span>
                     </p>
-                    <RadioGroup qKey="q36" />
+                    {radioGroup('q36')}
                     {form.q36 === true && (
                         <div id="field-q36_details" className="mt-2">
                             <label className="mb-1 block text-xs text-gray-500">
@@ -402,7 +392,7 @@ export default function QuestionsSection({ pdsData, onSave, saving }: Props) {
                         public or private sector?{' '}
                         <span className="text-red-500">*</span>
                     </p>
-                    <RadioGroup qKey="q37" />
+                    {radioGroup('q37')}
                     {form.q37 === true && (
                         <div id="field-q37" className="mt-2">
                             <label className="mb-1 block text-xs text-gray-500">
@@ -432,7 +422,7 @@ export default function QuestionsSection({ pdsData, onSave, saving }: Props) {
                     </p>
                     <div className="space-y-4">
                         <div>
-                            <RadioGroup qKey="q38_a" />
+                            {radioGroup('q38_a')}
                             {form.q38_a === true && (
                                 <div id="field-q38_a_details" className="mt-2">
                                     <label className="mb-1 block text-xs text-gray-500">
@@ -459,7 +449,7 @@ export default function QuestionsSection({ pdsData, onSave, saving }: Props) {
                                 national or local candidate?{' '}
                                 <span className="text-red-500">*</span>
                             </p>
-                            <RadioGroup qKey="q38_b" />
+                            {radioGroup('q38_b')}
                             {form.q38_b === true && (
                                 <div id="field-q38_b_details" className="mt-2">
                                     <label className="mb-1 block text-xs text-gray-500">
@@ -488,7 +478,7 @@ export default function QuestionsSection({ pdsData, onSave, saving }: Props) {
                         permanent resident of another country?{' '}
                         <span className="text-red-500">*</span>
                     </p>
-                    <RadioGroup qKey="q39" />
+                    {radioGroup('q39')}
                     {form.q39 === true && (
                         <div id="field-q39_details" className="mt-2">
                             <label className="mb-1 block text-xs text-gray-500">
@@ -546,7 +536,7 @@ export default function QuestionsSection({ pdsData, onSave, saving }: Props) {
                                     {label}{' '}
                                     <span className="text-red-500">*</span>
                                 </p>
-                                <RadioGroup qKey={qKey} />
+                                {radioGroup(qKey)}
                                 {form[qKey] === true && (
                                     <div
                                         id={`field-${detailKey}`}

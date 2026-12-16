@@ -428,6 +428,7 @@ export default function WorkExperienceSheetModal({
         .map(({ id }) => id!)
         .filter(Boolean);
 
+    /* eslint-disable react-hooks/set-state-in-effect, react-hooks/exhaustive-deps -- takes a fresh snapshot of the entries each time the modal opens */
     // Reset on open
     useEffect(() => {
         if (open) {
@@ -436,6 +437,7 @@ export default function WorkExperienceSheetModal({
             setStage('select');
         }
     }, [open]);
+    /* eslint-enable react-hooks/set-state-in-effect, react-hooks/exhaustive-deps */
 
     useEffect(() => {
         if (open && stage === 'select') document.body.style.overflow = 'hidden';

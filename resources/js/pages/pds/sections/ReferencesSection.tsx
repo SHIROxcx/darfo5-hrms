@@ -497,9 +497,11 @@ function SignatureUploadBox({
     const [padOpen, setPadOpen] = useState(false);
 
     // Reset the loaded flag whenever the src changes (new upload or clear + re-upload)
-    useEffect(() => {
+    const [shownPreview, setShownPreview] = useState(preview);
+    if (preview !== shownPreview) {
+        setShownPreview(preview);
         setImgLoaded(false);
-    }, [preview]);
+    }
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
@@ -622,9 +624,11 @@ function PassportPhotoUploadBox({
     const [imgLoaded, setImgLoaded] = useState(false);
 
     // Reset the loaded flag whenever the src changes
-    useEffect(() => {
+    const [shownPreview, setShownPreview] = useState(preview);
+    if (preview !== shownPreview) {
+        setShownPreview(preview);
         setImgLoaded(false);
-    }, [preview]);
+    }
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];

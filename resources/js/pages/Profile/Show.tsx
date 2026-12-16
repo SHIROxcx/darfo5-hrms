@@ -13,7 +13,14 @@ import {
     Download,
     EllipsisVertical,
 } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+    useCallback,
+    useEffect,
+    useRef,
+    useState,
+    type ChangeEvent,
+    type RefObject,
+} from 'react';
 import Swal from 'sweetalert2';
 import ArtaIdPreviewModal from '@/components/arta-id-preview-modal';
 import { Spinner } from '@/components/ui/spinner';
@@ -786,6 +793,70 @@ function EditPersonalModal({
     );
 }
 
+function Spin() {
+    return (
+        <svg
+            className="h-4 w-4 animate-spin text-green-600"
+            viewBox="0 0 24 24"
+            fill="none"
+        >
+            <circle
+                className="opacity-25"
+                cx="12"
+                cy="12"
+                r="10"
+                stroke="currentColor"
+                strokeWidth="4"
+            />
+            <path
+                className="opacity-75"
+                fill="currentColor"
+                d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"
+            />
+        </svg>
+    );
+}
+
+interface SearchInputProps {
+    refEl: RefObject<HTMLInputElement | null>;
+    value: string;
+    disabled: boolean;
+    loading: boolean;
+    placeholder: string;
+    onChange: (e: ChangeEvent<HTMLInputElement>) => void;
+    onFocus: () => void;
+}
+
+function SearchInput({
+    refEl,
+    value,
+    disabled,
+    onChange,
+    onFocus,
+    loading,
+    placeholder,
+}: SearchInputProps) {
+    return (
+        <div className="relative">
+            {loading && (
+                <div className="pointer-events-none absolute inset-y-0 right-3 flex items-center">
+                    <Spin />
+                </div>
+            )}
+            <input
+                ref={refEl}
+                value={value}
+                disabled={disabled}
+                onChange={onChange}
+                onFocus={onFocus}
+                className={`${inputCls} ${disabled ? 'cursor-not-allowed bg-gray-50 text-gray-400' : ''}`}
+                placeholder={placeholder}
+                autoComplete="off"
+            />
+        </div>
+    );
+}
+
 function EditCompanyModal({
     user,
     onClose,
@@ -920,55 +991,6 @@ function EditCompanyModal({
         setSecOpen(false);
     }
 
-    const Spin = () => (
-        <svg
-            className="h-4 w-4 animate-spin text-green-600"
-            viewBox="0 0 24 24"
-            fill="none"
-        >
-            <circle
-                className="opacity-25"
-                cx="12"
-                cy="12"
-                r="10"
-                stroke="currentColor"
-                strokeWidth="4"
-            />
-            <path
-                className="opacity-75"
-                fill="currentColor"
-                d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"
-            />
-        </svg>
-    );
-    const SearchInput = ({
-        refEl,
-        value,
-        disabled,
-        onChange,
-        onFocus,
-        loading,
-        placeholder,
-    }: any) => (
-        <div className="relative">
-            {loading && (
-                <div className="pointer-events-none absolute inset-y-0 right-3 flex items-center">
-                    <Spin />
-                </div>
-            )}
-            <input
-                ref={refEl}
-                value={value}
-                disabled={disabled}
-                onChange={onChange}
-                onFocus={onFocus}
-                className={`${inputCls} ${disabled ? 'cursor-not-allowed bg-gray-50 text-gray-400' : ''}`}
-                placeholder={placeholder}
-                autoComplete="off"
-            />
-        </div>
-    );
-
     function save() {
         setSaving(true);
         router.post('/profile/' + user.id + '/company', form, {
@@ -1040,7 +1062,7 @@ function EditCompanyModal({
                     value={posSearch}
                     disabled={loadingPos}
                     loading={loadingPos}
-                    onChange={(e: any) => {
+                    onChange={(e) => {
                         setPosSearch(e.target.value);
                         openPos();
                         setForm((f) => ({ ...f, position: e.target.value }));
@@ -1093,7 +1115,7 @@ function EditCompanyModal({
                     value={divSearch}
                     disabled={loadingDivs}
                     loading={loadingDivs}
-                    onChange={(e: any) => {
+                    onChange={(e) => {
                         setDivSearch(e.target.value);
                         openDiv();
                         setForm((f) => ({
@@ -1140,7 +1162,7 @@ function EditCompanyModal({
                     value={secSearch}
                     disabled={loadingDivs || !form.division}
                     loading={false}
-                    onChange={(e: any) => {
+                    onChange={(e) => {
                         setSecSearch(e.target.value);
                         openSec();
                         setForm((f) => ({ ...f, section: e.target.value }));

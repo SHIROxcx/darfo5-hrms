@@ -199,8 +199,10 @@ export default function PersonalInfoSection({
 
     useEffect(() => {
         onDirtyChange?.(isDirty);
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- tell the page only when the dirty flag changes
     }, [isDirty]);
 
+    /* eslint-disable react-hooks/exhaustive-deps -- these six effects turn the saved address names into location ids once each list has loaded; they must run only when that list arrives */
     // RESIDENTIAL
     useEffect(() => {
         if (
@@ -306,6 +308,7 @@ export default function PersonalInfoSection({
             }));
         }
     }, [perm.barangays]);
+    /* eslint-enable react-hooks/exhaustive-deps */
 
     const RES_TO_PERM: Partial<Record<keyof PersonalForm, keyof PersonalForm>> =
         {

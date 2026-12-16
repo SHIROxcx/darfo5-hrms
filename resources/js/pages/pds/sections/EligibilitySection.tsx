@@ -141,6 +141,7 @@ function EligibilityCombobox({ value, onChange, error }: ComboboxProps) {
 
     useEffect(() => {
         if (_cache) {
+            // eslint-disable-next-line react-hooks/set-state-in-effect -- fills the list from the shared cache on mount
             setOptions(_cache);
             setLoading(false);
             return;
@@ -936,6 +937,7 @@ export default function EligibilitySection({ pdsData, onSave, saving }: Props) {
                 if (rf.preview) URL.revokeObjectURL(rf.preview);
             });
         };
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- cleanup that runs once, on unmount
     }, []);
 
     const openAdd = () => {

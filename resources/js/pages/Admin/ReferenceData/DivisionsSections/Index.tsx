@@ -644,6 +644,7 @@ export default function DivisionsSectionsIndex({ divisions }: Props) {
         ) {
             setSelectedId(divisions[0]?.id ?? null);
         }
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- runs when the list changes; selectedId is only read to check it is still valid
     }, [divisions]);
 
     const filteredDivisions = divisions.filter(

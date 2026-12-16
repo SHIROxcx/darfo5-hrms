@@ -40,7 +40,6 @@ export function usePhLocations(): UsePhLocationsReturn {
 
     // Fetch provinces once on mount
     useEffect(() => {
-        setLoadingProvinces(true);
         fetch('/api/locations/provinces')
             .then((r) => r.json())
             .then(
@@ -58,6 +57,7 @@ export function usePhLocations(): UsePhLocationsReturn {
             .finally(() => setLoadingProvinces(false));
     }, []);
 
+    /* eslint-disable react-hooks/set-state-in-effect -- the next two effects clear and reload the lists when the chosen province or city changes */
     // Fetch cities whenever province changes
     useEffect(() => {
         if (provinceId === null) {
@@ -116,6 +116,7 @@ export function usePhLocations(): UsePhLocationsReturn {
             .catch(console.error)
             .finally(() => setLoadingBarangays(false));
     }, [cityId]);
+    /* eslint-enable react-hooks/set-state-in-effect */
 
     const setProvinceId = (id: number | null) => {
         setProvinceIdState(id);

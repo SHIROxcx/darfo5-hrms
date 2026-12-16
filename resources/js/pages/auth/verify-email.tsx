@@ -184,6 +184,7 @@ export default function VerifyEmail() {
             hasSentRef.current = true;
             sendOtp(email);
         }
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- sends the code once, guarded by hasSentRef
     }, [email]);
 
     return (

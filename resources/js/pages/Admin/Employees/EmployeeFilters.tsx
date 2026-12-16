@@ -1,5 +1,5 @@
 import { SlidersHorizontal } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Combobox } from '@/components/combobox';
 import {
     Sheet,
@@ -89,11 +89,12 @@ export default function EmployeeFilters({
     const [open, setOpen] = useState(false);
     const [draft, setDraft] = useState<FilterValues>(values);
 
-    // Keep the draft in sync whenever the sheet (re)opens, so it reflects
-    // whatever was last applied (e.g. after a desktop change or a Clear).
-    useEffect(() => {
-        if (open) setDraft(values);
-    }, [open, values]);
+    // Each time the sheet opens, start from whatever was last applied
+    // (e.g. after a desktop change or a Clear).
+    function handleOpenChange(next: boolean) {
+        if (next) setDraft(values);
+        setOpen(next);
+    }
 
     function applyDraft() {
         onChange(draft);
@@ -122,7 +123,7 @@ export default function EmployeeFilters({
 
             {/* Mobile/tablet — Filters button + bottom sheet */}
             <div className="lg:hidden">
-                <Sheet open={open} onOpenChange={setOpen}>
+                <Sheet open={open} onOpenChange={handleOpenChange}>
                     <SheetTrigger asChild>
                         <button
                             type="button"
