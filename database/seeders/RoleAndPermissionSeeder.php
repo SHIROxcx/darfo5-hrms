@@ -37,24 +37,24 @@ class RoleAndPermissionSeeder extends Seeder
 
         // create default users
         $user = User::create([
-            'name'              => 'Super Admin User',
-            'first_name'        => 'Super Admin',
-            'last_name'         => 'User',
-            'email'             => 'superadmin@darfo5.hris.com',
-            'password'          => Hash::make('password'),
+            'name' => 'Super Admin User',
+            'first_name' => 'Super Admin',
+            'last_name' => 'User',
+            'email' => 'superadmin@darfo5.hris.com',
+            'password' => Hash::make('password'),
             'email_verified_at' => now(),
-            'is_approved'       => true,
+            'is_approved' => true,
         ]);
         $user->assignRole('superadmin');
 
         $user = User::create([
-            'name'              => 'HR Admin User',
-            'first_name'        => 'HR Admin',
-            'last_name'         => 'User',
-            'email'             => 'admin@darfo5.hris.com',
-            'password'          => Hash::make('password'),
+            'name' => 'HR Admin User',
+            'first_name' => 'HR Admin',
+            'last_name' => 'User',
+            'email' => 'admin@darfo5.hris.com',
+            'password' => Hash::make('password'),
             'email_verified_at' => now(),
-            'is_approved'       => true,
+            'is_approved' => true,
         ]);
         $user->assignRole('admin');
     }

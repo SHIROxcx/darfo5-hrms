@@ -16,7 +16,7 @@ class SectionController extends Controller
     public function store(Request $request, Division $division)
     {
         $data = $request->validate([
-            'name'         => [
+            'name' => [
                 'required', 'string', 'max:255',
                 Rule::unique('sections', 'name')->where('division_id', $division->id),
             ],
@@ -31,7 +31,7 @@ class SectionController extends Controller
     public function update(Request $request, Section $section)
     {
         $data = $request->validate([
-            'name'         => [
+            'name' => [
                 'required', 'string', 'max:255',
                 Rule::unique('sections', 'name')->where('division_id', $section->division_id)->ignore($section->id),
             ],
@@ -85,7 +85,7 @@ class SectionController extends Controller
 
         if ($nameConflict) {
             throw ValidationException::withMessages([
-                'division_id' => 'The target division already has a section named "' . $section->name . '".',
+                'division_id' => 'The target division already has a section named "'.$section->name.'".',
             ]);
         }
 
@@ -108,7 +108,7 @@ class SectionController extends Controller
 
         return response()->json([
             'message' => $affectedCount > 0
-                ? "Section moved. {$affectedCount} employee record" . ($affectedCount === 1 ? '' : 's') . ' updated.'
+                ? "Section moved. {$affectedCount} employee record".($affectedCount === 1 ? '' : 's').' updated.'
                 : 'Section moved.',
             'affected_count' => $affectedCount,
         ]);
@@ -118,7 +118,7 @@ class SectionController extends Controller
     {
         if (EmployeeProfile::where('section', $section->name)->exists()) {
             throw ValidationException::withMessages([
-                'section' => 'Cannot delete "' . $section->name . '" — it is still assigned to one or more employees.',
+                'section' => 'Cannot delete "'.$section->name.'" — it is still assigned to one or more employees.',
             ]);
         }
 

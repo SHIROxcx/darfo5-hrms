@@ -36,7 +36,8 @@ export default function MemoFilePreview({ url, fileName, subject }: Props) {
 
     return (
         <p className="rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-600">
-            This kind of file cannot be shown on the page. Open it with the button to download and read it.
+            This kind of file cannot be shown on the page. Open it with the
+            button to download and read it.
         </p>
     );
 }

@@ -9,7 +9,7 @@ class Section extends Model
     protected $fillable = [
         'division_id',
         'name',
-        'abbreviation'
+        'abbreviation',
     ];
 
     public function division()

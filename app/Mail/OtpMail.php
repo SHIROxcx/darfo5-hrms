@@ -20,7 +20,7 @@ class OtpMail extends Mailable
         public string $otp,
         public string $firstName,
         public ?string $verifyUrl = null, // the one-click "Verify my email" button, when given
-    ){}
+    ) {}
 
     /**
      * Get the message envelope.
@@ -29,7 +29,7 @@ class OtpMail extends Mailable
     {
         return new Envelope(
             subject: 'DA RFO 5 HRIS Verification Code'
-            );
+        );
     }
 
     /**

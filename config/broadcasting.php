@@ -70,7 +70,7 @@ return [
             'key' => env('ABLY_KEY'),
         ],
 
-         'redis' => [
+        'redis' => [
             'driver' => 'redis',
             'connection' => env('BROADCAST_REDIS_CONNECTION', 'default'),
         ],

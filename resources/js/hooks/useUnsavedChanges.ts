@@ -3,8 +3,8 @@ import { useState, useCallback, useEffect } from 'react';
 export function useUnsavedChanges() {
     const [isDirty, setIsDirty] = useState(false);
 
-    const markDirty  = useCallback(() => setIsDirty(true),  []);
-    const markClean  = useCallback(() => setIsDirty(false), []);
+    const markDirty = useCallback(() => setIsDirty(true), []);
+    const markClean = useCallback(() => setIsDirty(false), []);
 
     // Warn on browser close / tab refresh
     useEffect(() => {

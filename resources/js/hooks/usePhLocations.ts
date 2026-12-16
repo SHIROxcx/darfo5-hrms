@@ -42,16 +42,18 @@ export function usePhLocations(): UsePhLocationsReturn {
     useEffect(() => {
         setLoadingProvinces(true);
         fetch('/api/locations/provinces')
-            .then(r => r.json())
-            .then((data: Array<{ id: number; name: string; region: string }>) => {
-                setProvinces(
-                    data.map(p => ({
-                        value: p.id,
-                        label: p.name,
-                        meta: p.region,
-                    }))
-                );
-            })
+            .then((r) => r.json())
+            .then(
+                (data: Array<{ id: number; name: string; region: string }>) => {
+                    setProvinces(
+                        data.map((p) => ({
+                            value: p.id,
+                            label: p.name,
+                            meta: p.region,
+                        })),
+                    );
+                },
+            )
             .catch(console.error)
             .finally(() => setLoadingProvinces(false));
     }, []);
@@ -69,24 +71,24 @@ export function usePhLocations(): UsePhLocationsReturn {
         setCityMap({});
         setBarangays([]);
         fetch(`/api/locations/cities/${provinceId}`)
-            .then(r => r.json())
+            .then((r) => r.json())
             .then((data: PhCity[]) => {
                 const map: Record<number, PhCity> = {};
-                data.forEach(c => {
+                data.forEach((c) => {
                     map[c.id] = c;
                 });
                 setCityMap(map);
                 setCities(
-                    data.map(c => ({
+                    data.map((c) => ({
                         value: c.id,
                         // Avoid double "City of City of"
                         label: c.name.toLowerCase().startsWith('city of')
                             ? c.name
                             : c.is_city
-                            ? `${c.name} (City)`
-                            : c.name,
+                              ? `${c.name} (City)`
+                              : c.name,
                         meta: c.zip_code ?? undefined,
-                    }))
+                    })),
                 );
             })
             .catch(console.error)
@@ -102,13 +104,13 @@ export function usePhLocations(): UsePhLocationsReturn {
         setLoadingBarangays(true);
         setBarangays([]);
         fetch(`/api/locations/barangays/${cityId}`)
-            .then(r => r.json())
+            .then((r) => r.json())
             .then((data: PhBarangay[]) => {
                 setBarangays(
-                    data.map(b => ({
+                    data.map((b) => ({
                         value: b.id,
                         label: b.name,
-                    }))
+                    })),
                 );
             })
             .catch(console.error)

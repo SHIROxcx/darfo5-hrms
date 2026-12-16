@@ -155,11 +155,11 @@ class PhilippineLocationSeeder extends Seeder
             ['code' => '157000000', 'name' => 'Tawi-Tawi',                 'region' => 'BARMM'],
         ];
 
-        DB::table('ph_provinces')->insert(array_map(fn($p) => array_merge($p, [
+        DB::table('ph_provinces')->insert(array_map(fn ($p) => array_merge($p, [
             'created_at' => now(), 'updated_at' => now(),
         ]), $provinces));
 
-        $this->command->info('Provinces seeded: ' . count($provinces));
+        $this->command->info('Provinces seeded: '.count($provinces));
     }
 
     // =========================================================================
@@ -168,17 +168,17 @@ class PhilippineLocationSeeder extends Seeder
 
     private function seedCities(): void
     {
-        $pid = fn(string $code) => DB::table('ph_provinces')->where('code', $code)->value('id');
+        $pid = fn (string $code) => DB::table('ph_provinces')->where('code', $code)->value('id');
 
         $cities = [];
         $add = function (int $provinceId, array $lguList) use (&$cities) {
             foreach ($lguList as [$name, $zip, $isCity]) {
                 $cities[] = [
                     'province_id' => $provinceId,
-                    'name'        => $name,
-                    'zip_code'    => $zip,
-                    'is_city'     => $isCity,
-                    'code'        => md5($provinceId . $name),
+                    'name' => $name,
+                    'zip_code' => $zip,
+                    'is_city' => $isCity,
+                    'code' => md5($provinceId.$name),
                 ];
             }
         };
@@ -1431,7 +1431,7 @@ class PhilippineLocationSeeder extends Seeder
         // ─────────────────────────────────────────────────────────────
         $total = count($cities);
         foreach (array_chunk($cities, 100) as $chunk) {
-            DB::table('ph_cities')->insert(array_map(fn($c) => array_merge($c, [
+            DB::table('ph_cities')->insert(array_map(fn ($c) => array_merge($c, [
                 'created_at' => now(), 'updated_at' => now(),
             ]), $chunk));
         }

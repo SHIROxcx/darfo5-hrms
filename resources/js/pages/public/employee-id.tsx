@@ -18,15 +18,27 @@ type Props = {
 export default function EmployeeId({ found, employee }: Props) {
     return (
         <>
-            <Head title={found && employee ? `${employee.name} — Employee ID` : 'Employee Not Found'} />
+            <Head
+                title={
+                    found && employee
+                        ? `${employee.name} — Employee ID`
+                        : 'Employee Not Found'
+                }
+            />
 
             {/* min-h-dvh, not h-screen: on a phone this card is taller than the visible area above the browser
                 chrome, and a page with overflow-hidden would cut off the verification result. */}
             <div className="relative flex min-h-dvh w-full flex-col">
                 {/* ── Responsive Background Image (same as Welcome/Login) ── */}
                 <picture className="absolute inset-0 z-0 h-full w-full">
-                    <source media="(min-width: 1024px)" srcSet="/images/desktop-wallpaper.png" />
-                    <source media="(min-width: 640px)" srcSet="/images/tablet-wallpaper.png" />
+                    <source
+                        media="(min-width: 1024px)"
+                        srcSet="/images/desktop-wallpaper.png"
+                    />
+                    <source
+                        media="(min-width: 640px)"
+                        srcSet="/images/tablet-wallpaper.png"
+                    />
                     <img
                         src="/images/mobile-wallpaper.png"
                         alt=""
@@ -38,7 +50,6 @@ export default function EmployeeId({ found, employee }: Props) {
 
                 <main className="relative z-20 flex flex-1 items-center justify-center px-4 py-6 sm:px-6">
                     <div className="w-full max-w-sm rounded-xl border border-white/20 bg-white p-6 text-center shadow-2xl backdrop-blur-sm sm:p-8">
-
                         <div className="mb-4 flex justify-center">
                             <img
                                 src="/images/da-masarig-logo.png"
@@ -63,7 +74,7 @@ export default function EmployeeId({ found, employee }: Props) {
                                     )}
                                 </div>
 
-                                <h1 className="text-xl font-bold uppercase tracking-wide text-green-700">
+                                <h1 className="text-xl font-bold tracking-wide text-green-700 uppercase">
                                     {employee.name}
                                 </h1>
 
@@ -80,8 +91,12 @@ export default function EmployeeId({ found, employee }: Props) {
                                 )}
 
                                 <div className="mt-4 border-t border-gray-100 pt-4">
-                                    <p className="text-xs text-gray-400">Employee No.</p>
-                                    <p className="font-mono text-sm text-gray-600">{employee.employee_number}</p>
+                                    <p className="text-xs text-gray-400">
+                                        Employee No.
+                                    </p>
+                                    <p className="font-mono text-sm text-gray-600">
+                                        {employee.employee_number}
+                                    </p>
                                 </div>
 
                                 <div
@@ -101,14 +116,18 @@ export default function EmployeeId({ found, employee }: Props) {
                                         <ShieldX className="h-10 w-10 text-red-400" />
                                     </div>
                                 </div>
-                                <h1 className="text-lg font-semibold text-gray-700">ID Not Found</h1>
+                                <h1 className="text-lg font-semibold text-gray-700">
+                                    ID Not Found
+                                </h1>
                                 <p className="mt-1 text-sm text-gray-500">
                                     This employee ID could not be verified.
                                 </p>
                             </>
                         )}
 
-                        <p className="mt-6 text-xs text-gray-400">DARFO 5 HRIS — Employee Verification</p>
+                        <p className="mt-6 text-xs text-gray-400">
+                            DARFO 5 HRIS — Employee Verification
+                        </p>
                     </div>
                 </main>
 

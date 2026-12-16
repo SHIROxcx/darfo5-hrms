@@ -4,8 +4,6 @@ namespace App\Listeners;
 
 use App\Events\NewUserRegistered;
 use Illuminate\Auth\Events\Verified;
-use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Queue\InteractsWithQueue;
 
 class NotifyAdminsOnVerification
 {

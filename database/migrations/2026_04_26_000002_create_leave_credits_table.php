@@ -13,8 +13,8 @@ return new class extends Migration
             $table->unsignedBigInteger('user_id');
             $table->unsignedBigInteger('leave_type_id');
             $table->unsignedSmallInteger('year');
-            $table->decimal('total_credits',   6, 2)->default(0);
-            $table->decimal('used_credits',    6, 2)->default(0);
+            $table->decimal('total_credits', 6, 2)->default(0);
+            $table->decimal('used_credits', 6, 2)->default(0);
             $table->decimal('pending_credits', 6, 2)->default(0);
             $table->timestamps();
 
@@ -22,12 +22,12 @@ return new class extends Migration
 
             // Add foreign keys after columns are defined
             $table->foreign('user_id')
-                  ->references('id')->on('users')
-                  ->cascadeOnDelete();
+                ->references('id')->on('users')
+                ->cascadeOnDelete();
 
             $table->foreign('leave_type_id')
-                  ->references('id')->on('leave_types')
-                  ->cascadeOnDelete();
+                ->references('id')->on('leave_types')
+                ->cascadeOnDelete();
         });
     }
 

@@ -20,10 +20,10 @@ class AccountApprovedNotification extends Notification implements ShouldQueue
     {
         return [
             'message' => 'Welcome to DA RFO 5 - HRIS!',
-            'url'     => '/profile',
+            'url' => '/profile',
         ];
     }
-    
+
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)

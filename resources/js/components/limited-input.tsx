@@ -12,7 +12,10 @@ export function useFocusTracking() {
 
     return {
         focused,
-        focusProps: { onFocus: () => setFocused(true), onBlur: () => setFocused(false) },
+        focusProps: {
+            onFocus: () => setFocused(true),
+            onBlur: () => setFocused(false),
+        },
     };
 }
 
@@ -37,20 +40,36 @@ export function CharCounter({ length, max, focused }: CharCounterProps) {
     const atLimit = length >= max;
 
     return (
-        <p aria-live="polite" className={`mt-1 text-right ${atLimit ? 'text-xs text-red-500' : 'text-[10px] text-gray-400'}`}>
+        <p
+            aria-live="polite"
+            className={`mt-1 text-right ${atLimit ? 'text-xs text-red-500' : 'text-[10px] text-gray-400'}`}
+        >
             {length}/{max}
-            {tooLong ? ' - too long, please shorten' : atLimit ? ' - limit reached' : ''}
+            {tooLong
+                ? ' - too long, please shorten'
+                : atLimit
+                  ? ' - limit reached'
+                  : ''}
         </p>
     );
 }
 
-type LimitedInputProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'maxLength' | 'value'> & {
+type LimitedInputProps = Omit<
+    InputHTMLAttributes<HTMLInputElement>,
+    'maxLength' | 'value'
+> & {
     maxLength: number;
     value?: string | null;
 };
 
 /** A text box that stops at `maxLength` and shows the counter while you type near the limit. Takes the usual input props. */
-export default function LimitedInput({ maxLength, value, onFocus, onBlur, ...rest }: LimitedInputProps) {
+export default function LimitedInput({
+    maxLength,
+    value,
+    onFocus,
+    onBlur,
+    ...rest
+}: LimitedInputProps) {
     const { focused, focusProps } = useFocusTracking();
 
     return (
@@ -69,7 +88,13 @@ export default function LimitedInput({ maxLength, value, onFocus, onBlur, ...res
                     onBlur?.(e);
                 }}
             />
-            {!rest.readOnly && <CharCounter length={(value ?? '').length} max={maxLength} focused={focused} />}
+            {!rest.readOnly && (
+                <CharCounter
+                    length={(value ?? '').length}
+                    max={maxLength}
+                    focused={focused}
+                />
+            )}
         </>
     );
 }

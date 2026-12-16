@@ -5,10 +5,10 @@ namespace App\Http\Controllers;
 use App\Models\PdsGovernmentId;
 use App\Models\PdsWorkExperience;
 use App\Models\User;
+use App\Support\PdfBrowsershot;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Spatie\Browsershot\Browsershot;
-use App\Support\PdfBrowsershot;
 
 class WesController extends Controller
 {
@@ -19,16 +19,16 @@ class WesController extends Controller
     {
         [$user, $workExperiences, $govId] = $this->resolveData($request, $userToken);
 
-        $html     = $this->buildHtml($user, $workExperiences, $govId);
+        $html = $this->buildHtml($user, $workExperiences, $govId);
         $pdfBytes = $this->buildBrowsershot($html)->pdf();
 
         $filename = 'Work_Experience_Sheet_'
-            . str_replace(' ', '_', strtoupper($user->last_name ?? 'EMPLOYEE'))
-            . '_' . now()->format('Ymd') . '.pdf';
+            .str_replace(' ', '_', strtoupper($user->last_name ?? 'EMPLOYEE'))
+            .'_'.now()->format('Ymd').'.pdf';
 
         return response($pdfBytes, 200, [
-            'Content-Type'        => 'application/pdf',
-            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="'.$filename.'"',
         ]);
     }
 
@@ -39,11 +39,11 @@ class WesController extends Controller
     {
         [$user, $workExperiences, $govId] = $this->resolveData($request, $userToken);
 
-        $html     = $this->buildHtml($user, $workExperiences, $govId);
+        $html = $this->buildHtml($user, $workExperiences, $govId);
         $pdfBytes = $this->buildBrowsershot($html)->pdf();
 
         return response($pdfBytes, 200, [
-            'Content-Type'        => 'application/pdf',
+            'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'inline; filename="wes-preview.pdf"',
         ]);
     }
@@ -53,7 +53,7 @@ class WesController extends Controller
     private function resolveData(Request $request, ?string $userToken): array
     {
         $authUser = Auth::user();
-        $user     = $userToken ? User::where('public_token', $userToken)->firstOrFail() : $authUser;
+        $user = $userToken ? User::where('public_token', $userToken)->firstOrFail() : $authUser;
         $targetId = $user->id;
 
         // Only admins / HR can view other users' WES
@@ -67,7 +67,7 @@ class WesController extends Controller
 
         // Filter to specific IDs when supplied
         $ids = $request->query('ids');
-        if (!empty($ids) && is_array($ids)) {
+        if (! empty($ids) && is_array($ids)) {
             $ids = array_map('intval', $ids);
             $query->whereIn('id', $ids);
 

@@ -15,5 +15,11 @@ const LABELS: Record<PostStatus, string> = {
 };
 
 export default function StatusBadge({ status }: { status: PostStatus }) {
-    return <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${STYLES[status]}`}>{LABELS[status]}</span>;
+    return (
+        <span
+            className={`rounded-full px-2 py-0.5 text-xs font-semibold ${STYLES[status]}`}
+        >
+            {LABELS[status]}
+        </span>
+    );
 }

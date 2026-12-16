@@ -240,7 +240,7 @@ class LeaveController extends Controller
             ? $request->validate($this->section7Rules($leaveRequest, approving: true))
             : [];
 
-        if ($section7 && $section7['approved_days_with_pay'] + $section7['approved_days_without_pay'] > $leaveRequest->days_requested) {
+        if ($section7 && $leaveRequest->days_requested < $section7['approved_days_with_pay'] + $section7['approved_days_without_pay']) {
             return back()->withErrors([
                 'approved_days_with_pay' => "Days with and without pay can't exceed the {$leaveRequest->days_requested} days applied for.",
             ]);

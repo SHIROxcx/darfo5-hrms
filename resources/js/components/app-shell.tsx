@@ -9,7 +9,7 @@ type Props = {
 function getCookieSidebarOpen(): boolean {
     if (typeof document === 'undefined') return true;
     const match = document.cookie.match(/(?:^|; )sidebar_state=([^;]*)/);
-    if (!match) return true; 
+    if (!match) return true;
     return match[1] === 'true';
 }
 

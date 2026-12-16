@@ -10,7 +10,7 @@ class AnnouncementNotification extends Notification
     use Queueable;
 
     public function __construct(
-        private readonly int    $announcementId,
+        private readonly int $announcementId,
         private readonly string $title,
         private readonly ?string $body,
         private readonly string $date,
@@ -30,13 +30,13 @@ class AnnouncementNotification extends Notification
     public function toDatabase(object $notifiable): array
     {
         return [
-            'type'             => 'announcement',
-            'announcement_id'  => $this->announcementId,
-            'title'            => $this->title,
-            'body'             => $this->body,
-            'date'             => $this->date,
-            'tag'              => $this->tag,
-            'tagColor'         => $this->tagColor,
+            'type' => 'announcement',
+            'announcement_id' => $this->announcementId,
+            'title' => $this->title,
+            'body' => $this->body,
+            'date' => $this->date,
+            'tag' => $this->tag,
+            'tagColor' => $this->tagColor,
         ];
     }
 }

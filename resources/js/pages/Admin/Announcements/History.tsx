@@ -32,10 +32,18 @@ interface Props {
     };
 }
 
-const breadcrumbs: BreadcrumbItem[] = [{ title: 'Removed announcements', href: history().url }];
+const breadcrumbs: BreadcrumbItem[] = [
+    { title: 'Removed announcements', href: history().url },
+];
 
 const formatDate = (value: string | null) =>
-    value ? new Date(value).toLocaleDateString('en-PH', { year: 'numeric', month: 'short', day: 'numeric' }) : '—';
+    value
+        ? new Date(value).toLocaleDateString('en-PH', {
+              year: 'numeric',
+              month: 'short',
+              day: 'numeric',
+          })
+        : '—';
 
 export default function AnnouncementHistory({ announcements }: Props) {
     const [openId, setOpenId] = useState<number | null>(null);
@@ -47,35 +55,65 @@ export default function AnnouncementHistory({ announcements }: Props) {
 
             <div className="mx-auto w-full px-4 py-6 sm:px-6 lg:px-8">
                 <div className="mb-6">
-                    <h1 className="text-2xl font-bold text-gray-900">Removed announcements</h1>
+                    <h1 className="text-2xl font-bold text-gray-900">
+                        Removed announcements
+                    </h1>
                     <p className="mt-1 text-sm text-gray-500">
-                        Announcements that were removed or reached their auto-delete date. The record is kept here, and employees no longer see them.
+                        Announcements that were removed or reached their
+                        auto-delete date. The record is kept here, and employees
+                        no longer see them.
                     </p>
                 </div>
 
                 <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
                     <div className="overflow-auto">
                         <table className="w-full text-sm">
-                            <thead className="sticky top-0 z-10 border-b border-gray-100 bg-gray-50 text-xs uppercase tracking-wider text-gray-600">
+                            <thead className="sticky top-0 z-10 border-b border-gray-100 bg-gray-50 text-xs tracking-wider text-gray-600 uppercase">
                                 <tr>
-                                    <th className="px-4 py-5 text-left">Title</th>
-                                    <th className="px-4 py-5 text-left">Category</th>
-                                    <th className="px-4 py-5 text-left">Posted by</th>
-                                    <th className="px-4 py-5 text-left">Removed on</th>
-                                    <th className="px-4 py-5 text-left">Removed by</th>
-                                    <th className="px-4 py-5 text-center">Details</th>
+                                    <th className="px-4 py-5 text-left">
+                                        Title
+                                    </th>
+                                    <th className="px-4 py-5 text-left">
+                                        Category
+                                    </th>
+                                    <th className="px-4 py-5 text-left">
+                                        Posted by
+                                    </th>
+                                    <th className="px-4 py-5 text-left">
+                                        Removed on
+                                    </th>
+                                    <th className="px-4 py-5 text-left">
+                                        Removed by
+                                    </th>
+                                    <th className="px-4 py-5 text-center">
+                                        Details
+                                    </th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-gray-100">
                                 {rows.length === 0 ? (
                                     <tr>
-                                        <td colSpan={6} className="py-12 text-center italic text-gray-400">
+                                        <td
+                                            colSpan={6}
+                                            className="py-12 text-center text-gray-400 italic"
+                                        >
                                             No removed announcements yet.
                                         </td>
                                     </tr>
                                 ) : (
-                                    rows.map(row => (
-                                        <FragmentRow key={row.id} row={row} open={openId === row.id} onToggle={() => setOpenId(openId === row.id ? null : row.id)} />
+                                    rows.map((row) => (
+                                        <FragmentRow
+                                            key={row.id}
+                                            row={row}
+                                            open={openId === row.id}
+                                            onToggle={() =>
+                                                setOpenId(
+                                                    openId === row.id
+                                                        ? null
+                                                        : row.id,
+                                                )
+                                            }
+                                        />
                                     ))
                                 )}
                             </tbody>
@@ -89,19 +127,39 @@ export default function AnnouncementHistory({ announcements }: Props) {
     );
 }
 
-function FragmentRow({ row, open, onToggle }: { row: RemovedAnnouncement; open: boolean; onToggle: () => void }) {
+function FragmentRow({
+    row,
+    open,
+    onToggle,
+}: {
+    row: RemovedAnnouncement;
+    open: boolean;
+    onToggle: () => void;
+}) {
     return (
         <>
             <tr className="transition hover:bg-gray-50">
-                <td className="px-4 py-3 font-medium text-gray-800">{row.title}</td>
+                <td className="px-4 py-3 font-medium text-gray-800">
+                    {row.title}
+                </td>
                 <td className="px-4 py-3 text-gray-700">{row.tag}</td>
-                <td className="px-4 py-3 text-gray-700">{row.created_by_name ?? <span className="italic text-gray-300">—</span>}</td>
-                <td className="px-4 py-3 text-gray-700">{formatDate(row.deleted_at)}</td>
+                <td className="px-4 py-3 text-gray-700">
+                    {row.created_by_name ?? (
+                        <span className="text-gray-300 italic">—</span>
+                    )}
+                </td>
+                <td className="px-4 py-3 text-gray-700">
+                    {formatDate(row.deleted_at)}
+                </td>
                 <td className="px-4 py-3 text-gray-700">
                     {row.reason === 'expired' ? (
-                        <span className="rounded-full bg-orange-100 px-2 py-0.5 text-xs font-semibold text-orange-700">Auto-deleted (expired)</span>
+                        <span className="rounded-full bg-orange-100 px-2 py-0.5 text-xs font-semibold text-orange-700">
+                            Auto-deleted (expired)
+                        </span>
                     ) : (
-                        row.removed_by ?? <span className="italic text-gray-300">—</span>
+                        (row.removed_by ?? (
+                            <span className="text-gray-300 italic">—</span>
+                        ))
                     )}
                 </td>
                 <td className="px-4 py-3 text-center">
@@ -127,11 +185,17 @@ function FragmentRow({ row, open, onToggle }: { row: RemovedAnnouncement; open: 
                 <tr className="bg-gray-50/60">
                     <td colSpan={6} className="px-4 py-4">
                         {row.body ? (
-                            <p className="whitespace-pre-wrap text-sm leading-relaxed text-gray-700">{row.body}</p>
+                            <p className="text-sm leading-relaxed whitespace-pre-wrap text-gray-700">
+                                {row.body}
+                            </p>
                         ) : (
-                            <p className="text-sm italic text-gray-400">This announcement was only a file.</p>
+                            <p className="text-sm text-gray-400 italic">
+                                This announcement was only a file.
+                            </p>
                         )}
-                        <p className="mt-2 text-xs text-gray-400">Announcement date: {formatDate(row.date)}</p>
+                        <p className="mt-2 text-xs text-gray-400">
+                            Announcement date: {formatDate(row.date)}
+                        </p>
                     </td>
                 </tr>
             )}

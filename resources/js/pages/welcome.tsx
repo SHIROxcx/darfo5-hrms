@@ -13,11 +13,16 @@ export default function Welcome({
             <Head title="Welcome" />
 
             <div className="relative flex h-screen w-screen flex-col overflow-hidden">
-
                 {/* ── Responsive Background Image ── */}
                 <picture className="absolute inset-0 z-0 h-full w-full">
-                    <source media="(min-width: 1024px)" srcSet="/images/desktop-wallpaper.png" />
-                    <source media="(min-width: 640px)"  srcSet="/images/tablet-wallpaper.png" />
+                    <source
+                        media="(min-width: 1024px)"
+                        srcSet="/images/desktop-wallpaper.png"
+                    />
+                    <source
+                        media="(min-width: 640px)"
+                        srcSet="/images/tablet-wallpaper.png"
+                    />
                     <img
                         src="/images/mobile-wallpaper.png"
                         alt=""
@@ -59,7 +64,7 @@ export default function Welcome({
 
                 {/* ── Centered Logo ── */}
                 <main className="relative z-20 flex flex-1 flex-col items-center justify-center gap-6 text-center">
-                    <div className='mt-60 sm:mt-96'>
+                    <div className="mt-60 sm:mt-96">
                         <h1 className="text-4xl font-bold tracking-widest text-white drop-shadow-lg sm:text-5xl md:text-7xl">
                             HRIS
                         </h1>

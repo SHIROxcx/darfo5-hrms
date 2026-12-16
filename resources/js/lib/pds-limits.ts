@@ -111,11 +111,22 @@ export const PDS_MAX = {
  * May the stored text change from `current` to `next`? An edit that would grow it past `max` is refused, so nothing
  * is ever cut off the end. Shrinking is always allowed, even for an old entry that is already over the limit.
  */
-export function acceptsEdit(next: string, current: string, max?: number): boolean {
+export function acceptsEdit(
+    next: string,
+    current: string,
+    max?: number,
+): boolean {
     return !max || next.length <= max || next.length <= current.length;
 }
 
 /** The part of pasted text that still fits once `replaced` selected characters are swapped out. */
-export function clipPaste(pasted: string, current: string, replaced: number, max?: number): string {
-    return max ? pasted.slice(0, Math.max(0, max - (current.length - replaced))) : pasted;
+export function clipPaste(
+    pasted: string,
+    current: string,
+    replaced: number,
+    max?: number,
+): string {
+    return max
+        ? pasted.slice(0, Math.max(0, max - (current.length - replaced)))
+        : pasted;
 }

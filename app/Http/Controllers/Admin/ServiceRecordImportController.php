@@ -12,6 +12,7 @@ use Illuminate\Validation\ValidationException;
 class ServiceRecordImportController extends Controller
 {
     private const CACHE_PREFIX = 'service-record-import:';
+
     private const CACHE_TTL_MINUTES = 15;
 
     public function template()
@@ -48,13 +49,13 @@ class ServiceRecordImportController extends Controller
         }
 
         $token = (string) Str::uuid();
-        Cache::put(self::CACHE_PREFIX . $token, [
-            'new_rows'       => $result['new_rows'],
+        Cache::put(self::CACHE_PREFIX.$token, [
+            'new_rows' => $result['new_rows'],
             'duplicate_rows' => $result['duplicate_rows'],
         ], now()->addMinutes(self::CACHE_TTL_MINUTES));
 
         return response()->json([
-            'token'   => $token,
+            'token' => $token,
             'summary' => $result['summary'],
         ]);
     }
@@ -65,7 +66,7 @@ class ServiceRecordImportController extends Controller
             'token' => 'required|string',
         ]);
 
-        $cacheKey = self::CACHE_PREFIX . $data['token'];
+        $cacheKey = self::CACHE_PREFIX.$data['token'];
         $validated = Cache::get($cacheKey);
 
         if ($validated === null) {

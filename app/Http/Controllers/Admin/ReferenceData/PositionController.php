@@ -21,7 +21,7 @@ class PositionController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate([
-            'title'        => 'required|string|max:255|unique:positions,title',
+            'title' => 'required|string|max:255|unique:positions,title',
             'salary_grade' => 'required|integer|min:1|max:33',
         ]);
 
@@ -33,7 +33,7 @@ class PositionController extends Controller
     public function update(Request $request, Position $position)
     {
         $data = $request->validate([
-            'title'        => 'required|string|max:255|unique:positions,title,' . $position->id,
+            'title' => 'required|string|max:255|unique:positions,title,'.$position->id,
             'salary_grade' => 'required|integer|min:1|max:33',
         ]);
 
@@ -46,7 +46,7 @@ class PositionController extends Controller
     {
         if (EmployeeProfile::where('position', $position->title)->exists()) {
             throw ValidationException::withMessages([
-                'title' => 'Cannot delete "' . $position->title . '" — it is still assigned to one or more employees.',
+                'title' => 'Cannot delete "'.$position->title.'" — it is still assigned to one or more employees.',
             ]);
         }
 

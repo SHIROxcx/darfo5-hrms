@@ -3,8 +3,8 @@
 namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 class EligibilitySeeder extends Seeder
 {
@@ -117,7 +117,7 @@ class EligibilitySeeder extends Seeder
 
             // Special Eligibilities (Sec. 9 of CSC MC)
             ['title' => 'Eligibility under RA 1080 (PRC Licensure)',                        'abbreviation' => 'RA1080-PRC'],
-            ['title' => 'Eligibility under PD 997 (Scientific & Technological Specialists)','abbreviation' => 'PD997'],
+            ['title' => 'Eligibility under PD 997 (Scientific & Technological Specialists)', 'abbreviation' => 'PD997'],
             ['title' => 'Eligibility under RA 7883 (Barangay Health Workers)',              'abbreviation' => 'RA7883'],
             ['title' => 'Eligibility under EO 290 (CHED Scholars)',                         'abbreviation' => 'EO290'],
             ['title' => 'Eligibility under RA 6040 (PNP)',                                  'abbreviation' => 'RA6040'],
@@ -147,7 +147,7 @@ class EligibilitySeeder extends Seeder
             ['title' => 'Not Applicable',                                                   'abbreviation' => 'N/A'],
         ];
 
-        $rows = array_map(fn($item) => array_merge($item, [
+        $rows = array_map(fn ($item) => array_merge($item, [
             'created_at' => $now,
             'updated_at' => $now,
         ]), $items);
@@ -155,7 +155,7 @@ class EligibilitySeeder extends Seeder
         foreach (array_chunk($rows, 50) as $chunk) {
             DB::table('eligibilities')->upsert(
                 $chunk,
-                ['abbreviation'],       
+                ['abbreviation'],
                 ['title', 'updated_at']
             );
         }

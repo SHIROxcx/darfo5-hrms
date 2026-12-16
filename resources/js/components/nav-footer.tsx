@@ -37,7 +37,9 @@ export function NavFooter({
                                     rel="noopener noreferrer"
                                     onClick={onNavClick}
                                 >
-                                    {item.icon && <item.icon className="h-5 w-5" />}
+                                    {item.icon && (
+                                        <item.icon className="h-5 w-5" />
+                                    )}
                                     <span>{item.title}</span>
                                 </a>
                             </SidebarMenuButton>

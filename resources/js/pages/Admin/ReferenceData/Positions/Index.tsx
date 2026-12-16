@@ -19,13 +19,27 @@ export default function PositionsIndex({ positions }: Props) {
             baseUrl="/admin/reference-data/positions"
             items={positions}
             fields={[
-                { key: 'title', label: 'Position Title', required: true, placeholder: 'e.g. Computer Programmer I' },
-                { key: 'salary_grade', label: 'Salary Grade', type: 'number', required: true, placeholder: 'e.g. 11' },
+                {
+                    key: 'title',
+                    label: 'Position Title',
+                    required: true,
+                    placeholder: 'e.g. Computer Programmer I',
+                },
+                {
+                    key: 'salary_grade',
+                    label: 'Salary Grade',
+                    type: 'number',
+                    required: true,
+                    placeholder: 'e.g. 11',
+                },
             ]}
-            getLabel={p => p.title}
+            getLabel={(p) => p.title}
             itemNoun="Position"
             breadcrumbs={[
-                { title: 'Reference Data', href: '/admin/reference-data/divisions' },
+                {
+                    title: 'Reference Data',
+                    href: '/admin/reference-data/divisions',
+                },
                 { title: 'Positions', href: '/admin/reference-data/positions' },
             ]}
         />

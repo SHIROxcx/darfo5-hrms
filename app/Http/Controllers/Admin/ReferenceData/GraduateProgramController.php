@@ -21,7 +21,7 @@ class GraduateProgramController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate([
-            'program'      => 'required|string|max:255|unique:graduate_programs,program',
+            'program' => 'required|string|max:255|unique:graduate_programs,program',
             'abbreviation' => 'nullable|string|max:50',
         ]);
 
@@ -33,7 +33,7 @@ class GraduateProgramController extends Controller
     public function update(Request $request, GraduateProgram $graduateProgram)
     {
         $data = $request->validate([
-            'program'      => 'required|string|max:255|unique:graduate_programs,program,' . $graduateProgram->id,
+            'program' => 'required|string|max:255|unique:graduate_programs,program,'.$graduateProgram->id,
             'abbreviation' => 'nullable|string|max:50',
         ]);
 
@@ -50,7 +50,7 @@ class GraduateProgramController extends Controller
 
         if ($inUse) {
             throw ValidationException::withMessages([
-                'program' => 'Cannot delete "' . $graduateProgram->program . '" — it is still referenced in one or more employee PDS records.',
+                'program' => 'Cannot delete "'.$graduateProgram->program.'" — it is still referenced in one or more employee PDS records.',
             ]);
         }
 

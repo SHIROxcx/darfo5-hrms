@@ -44,21 +44,21 @@ class LeaveRequest extends Model
     ];
 
     protected $casts = [
-        'start_date'    => 'date',
-        'end_date'      => 'date',
-        'reviewed_at'   => 'datetime',
-        'days_requested'=> 'float',
-        'applicant_snapshot'        => 'array',
-        'commutation_requested'     => 'boolean',
-        'attested_at'               => 'datetime',
-        'credits_as_of'             => 'date',
-        'vl_total_earned'           => 'float',
-        'vl_less_this'              => 'float',
-        'vl_balance'                => 'float',
-        'sl_total_earned'           => 'float',
-        'sl_less_this'              => 'float',
-        'sl_balance'                => 'float',
-        'approved_days_with_pay'    => 'float',
+        'start_date' => 'date',
+        'end_date' => 'date',
+        'reviewed_at' => 'datetime',
+        'days_requested' => 'float',
+        'applicant_snapshot' => 'array',
+        'commutation_requested' => 'boolean',
+        'attested_at' => 'datetime',
+        'credits_as_of' => 'date',
+        'vl_total_earned' => 'float',
+        'vl_less_this' => 'float',
+        'vl_balance' => 'float',
+        'sl_total_earned' => 'float',
+        'sl_less_this' => 'float',
+        'sl_balance' => 'float',
+        'approved_days_with_pay' => 'float',
         'approved_days_without_pay' => 'float',
     ];
 
@@ -77,11 +77,30 @@ class LeaveRequest extends Model
         return $this->belongsTo(User::class, 'reviewed_by');
     }
 
-    public function isPending(): bool   { return $this->status === 'pending'; }
-    public function isApproved(): bool  { return $this->status === 'approved'; }
-    public function isDenied(): bool    { return $this->status === 'denied'; }
-    public function isCancelled(): bool { return $this->status === 'cancelled'; }
-    public function isCscForm(): bool   { return $this->form_type === self::FORM_CSC6; }
+    public function isPending(): bool
+    {
+        return $this->status === 'pending';
+    }
+
+    public function isApproved(): bool
+    {
+        return $this->status === 'approved';
+    }
+
+    public function isDenied(): bool
+    {
+        return $this->status === 'denied';
+    }
+
+    public function isCancelled(): bool
+    {
+        return $this->status === 'cancelled';
+    }
+
+    public function isCscForm(): bool
+    {
+        return $this->form_type === self::FORM_CSC6;
+    }
 
     /**
      * Where an admin acts on this request: the CSC Form 6 review page, or

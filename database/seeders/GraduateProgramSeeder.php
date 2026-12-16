@@ -2,8 +2,8 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Seeder;
 use App\Models\GraduateProgram;
+use Illuminate\Database\Seeder;
 
 class GraduateProgramSeeder extends Seeder
 {
@@ -187,7 +187,7 @@ class GraduateProgramSeeder extends Seeder
             ['program' => 'Master of Fine Arts',                                                                 'abbreviation' => 'MFA'],
             ['program' => 'Master of Music',                                                                     'abbreviation' => 'MMus'],
 
-            //─ Master of Hospitality, Tourism & Sports
+            // ─ Master of Hospitality, Tourism & Sports
             ['program' => 'Master of Science in Hospitality Management',                                         'abbreviation' => 'MSHM'],
             ['program' => 'Master of Science in Tourism Management',                                             'abbreviation' => 'MSTM'],
             ['program' => 'Master of Science in Exercise and Sports Science',                                    'abbreviation' => 'MSESS'],

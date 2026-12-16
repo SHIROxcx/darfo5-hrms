@@ -11,14 +11,16 @@ export interface EmploymentTypeOption {
 }
 
 export const EMPLOYMENT_TYPE_OPTIONS: EmploymentTypeOption[] = [
-    { value: 'jo',        label: 'JO' },
-    { value: 'cos',       label: 'COS' },
-    { value: 'pakyaw',    label: 'Pakyaw' },
+    { value: 'jo', label: 'JO' },
+    { value: 'cos', label: 'COS' },
+    { value: 'pakyaw', label: 'Pakyaw' },
     { value: 'permanent', label: 'Permanent' },
 ];
 
 export function employmentTypeLabel(value?: string | null): string {
     if (!value) return '';
-    const match = EMPLOYMENT_TYPE_OPTIONS.find(t => t.value === value.toLowerCase());
+    const match = EMPLOYMENT_TYPE_OPTIONS.find(
+        (t) => t.value === value.toLowerCase(),
+    );
     return match?.label ?? value;
 }

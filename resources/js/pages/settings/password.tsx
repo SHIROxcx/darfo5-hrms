@@ -1,7 +1,8 @@
 import { Transition } from '@headlessui/react';
 import { Form, Head } from '@inertiajs/react';
-import { useRef, useState } from 'react';
 import { Check, Eye, EyeOff } from 'lucide-react';
+import { useRef, useState } from 'react';
+import PasswordController from '@/actions/App/Http/Controllers/Settings/PasswordController';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -9,50 +10,72 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
 import SettingsLayout from '@/layouts/settings/layout';
-import type { BreadcrumbItem } from '@/types';
-import PasswordController from '@/actions/App/Http/Controllers/Settings/PasswordController';
 import { edit } from '@/routes/user-password';
+import type { BreadcrumbItem } from '@/types';
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Password settings', href: edit().url },
 ];
 
 const PASSWORD_CHECKS = [
-    { label: 'At least 8 characters',      test: (p: string) => p.length >= 8 },
-    { label: 'At least 1 uppercase letter',  test: (p: string) => /[A-Z]/.test(p) },
-    { label: 'At least 1 lowercase letter',  test: (p: string) => /[a-z]/.test(p) },
-    { label: 'At least 1 number',            test: (p: string) => /[0-9]/.test(p) },
-    { label: 'At least 1 special character', test: (p: string) => /[^A-Za-z0-9]/.test(p) },
+    { label: 'At least 8 characters', test: (p: string) => p.length >= 8 },
+    {
+        label: 'At least 1 uppercase letter',
+        test: (p: string) => /[A-Z]/.test(p),
+    },
+    {
+        label: 'At least 1 lowercase letter',
+        test: (p: string) => /[a-z]/.test(p),
+    },
+    { label: 'At least 1 number', test: (p: string) => /[0-9]/.test(p) },
+    {
+        label: 'At least 1 special character',
+        test: (p: string) => /[^A-Za-z0-9]/.test(p),
+    },
 ];
 
 function PasswordChecklist({ password }: { password: string }) {
     if (!password) return null;
 
-    const checks = PASSWORD_CHECKS.map(c => ({ ...c, pass: c.test(password) }));
-    const allPassed = checks.every(c => c.pass);
+    const checks = PASSWORD_CHECKS.map((c) => ({
+        ...c,
+        pass: c.test(password),
+    }));
+    const allPassed = checks.every((c) => c.pass);
 
     return (
-        <div className="mt-2 p-3 bg-gray-50 dark:bg-neutral-900 border border-gray-200 dark:border-neutral-700 rounded-lg space-y-1.5">
+        <div className="mt-2 space-y-1.5 rounded-lg border border-gray-200 bg-gray-50 p-3 dark:border-neutral-700 dark:bg-neutral-900">
             {checks.map(({ label, pass }) => (
-                <div key={label}
-                    className={`flex items-center gap-2 text-xs transition-colors duration-200
-                        ${pass ? 'text-green-600' : 'text-gray-400 dark:text-neutral-500'}`}>
-                    <span className={`flex items-center justify-center w-4 h-4 rounded-full shrink-0 border transition-all duration-200
-                        ${pass ? 'bg-green-500 border-green-500 text-white' : 'border-gray-300 dark:border-neutral-600'}`}>
+                <div
+                    key={label}
+                    className={`flex items-center gap-2 text-xs transition-colors duration-200 ${pass ? 'text-green-600' : 'text-gray-400 dark:text-neutral-500'}`}
+                >
+                    <span
+                        className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition-all duration-200 ${pass ? 'border-green-500 bg-green-500 text-white' : 'border-gray-300 dark:border-neutral-600'}`}
+                    >
                         {pass && <Check className="h-2.5 w-2.5" />}
                     </span>
                     {label}
                 </div>
             ))}
             {allPassed && (
-                <p className="text-xs font-semibold text-green-600 pt-0.5">✓ Strong password</p>
+                <p className="pt-0.5 text-xs font-semibold text-green-600">
+                    ✓ Strong password
+                </p>
             )}
         </div>
     );
 }
- 
+
 function PasswordField({
-    id, name, label, placeholder, autoComplete, inputRef, error, onChange,
+    id,
+    name,
+    label,
+    placeholder,
+    autoComplete,
+    inputRef,
+    error,
+    onChange,
 }: {
     id: string;
     name: string;
@@ -81,12 +104,16 @@ function PasswordField({
                 />
                 <button
                     type="button"
-                    onClick={() => setShow(s => !s)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-neutral-300 transition-colors"
+                    onClick={() => setShow((s) => !s)}
+                    className="absolute top-1/2 right-3 -translate-y-1/2 text-gray-400 transition-colors hover:text-gray-600 dark:hover:text-neutral-300"
                     tabIndex={-1}
                     aria-label={show ? 'Hide password' : 'Show password'}
                 >
-                    {show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    {show ? (
+                        <EyeOff className="h-4 w-4" />
+                    ) : (
+                        <Eye className="h-4 w-4" />
+                    )}
                 </button>
             </div>
             <InputError message={error} />
@@ -115,11 +142,16 @@ export default function Password() {
                     <Form
                         {...PasswordController.update.form()}
                         options={{ preserveScroll: true }}
-                        resetOnError={['password', 'password_confirmation', 'current_password']}
+                        resetOnError={[
+                            'password',
+                            'password_confirmation',
+                            'current_password',
+                        ]}
                         resetOnSuccess
                         onError={(errors) => {
                             if (errors.password) passwordInput.current?.focus();
-                            if (errors.current_password) currentPasswordInput.current?.focus();
+                            if (errors.current_password)
+                                currentPasswordInput.current?.focus();
                         }}
                         onSuccess={() => setNewPassword('')}
                         className="space-y-6"
@@ -145,7 +177,9 @@ export default function Password() {
                                         autoComplete="new-password"
                                         inputRef={passwordInput}
                                         error={errors.password}
-                                        onChange={e => setNewPassword(e.target.value)}
+                                        onChange={(e) =>
+                                            setNewPassword(e.target.value)
+                                        }
                                     />
                                     <PasswordChecklist password={newPassword} />
                                 </div>
@@ -160,7 +194,11 @@ export default function Password() {
                                 />
 
                                 <div className="flex items-center gap-4">
-                                    <button className='text-sm bg-green-600 rounded-xl px-3 py-2 text-white cursor-pointer hover:bg-green-700 font-semibold' disabled={processing} data-test="update-password-button">
+                                    <button
+                                        className="cursor-pointer rounded-xl bg-green-600 px-3 py-2 text-sm font-semibold text-white hover:bg-green-700"
+                                        disabled={processing}
+                                        data-test="update-password-button"
+                                    >
                                         Save password
                                     </button>
                                     <Transition
@@ -170,7 +208,9 @@ export default function Password() {
                                         leave="transition ease-in-out"
                                         leaveTo="opacity-0"
                                     >
-                                        <p className="text-sm text-neutral-600">Saved</p>
+                                        <p className="text-sm text-neutral-600">
+                                            Saved
+                                        </p>
                                     </Transition>
                                 </div>
                             </>

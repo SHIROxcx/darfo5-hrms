@@ -21,7 +21,7 @@ class EligibilityController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate([
-            'title'        => 'required|string|max:255|unique:eligibilities,title',
+            'title' => 'required|string|max:255|unique:eligibilities,title',
             'abbreviation' => 'nullable|string|max:50',
         ]);
 
@@ -33,7 +33,7 @@ class EligibilityController extends Controller
     public function update(Request $request, Eligibility $eligibility)
     {
         $data = $request->validate([
-            'title'        => 'required|string|max:255|unique:eligibilities,title,' . $eligibility->id,
+            'title' => 'required|string|max:255|unique:eligibilities,title,'.$eligibility->id,
             'abbreviation' => 'nullable|string|max:50',
         ]);
 
@@ -46,7 +46,7 @@ class EligibilityController extends Controller
     {
         if (PdsEligibility::where('career_service', $eligibility->title)->exists()) {
             throw ValidationException::withMessages([
-                'title' => 'Cannot delete "' . $eligibility->title . '" — it is still referenced in one or more employee PDS records.',
+                'title' => 'Cannot delete "'.$eligibility->title.'" — it is still referenced in one or more employee PDS records.',
             ]);
         }
 

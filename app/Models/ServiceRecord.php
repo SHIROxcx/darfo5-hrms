@@ -15,10 +15,10 @@ class ServiceRecord extends Model
     ];
 
     protected $casts = [
-        'date_from'       => 'date:Y-m-d',
-        'date_to'         => 'date:Y-m-d',
+        'date_from' => 'date:Y-m-d',
+        'date_to' => 'date:Y-m-d',
         'separation_date' => 'date:Y-m-d',
-        'salary'          => 'decimal:2',
+        'salary' => 'decimal:2',
     ];
 
     public function user(): BelongsTo

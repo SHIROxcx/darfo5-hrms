@@ -19,14 +19,29 @@ export default function GraduateProgramsIndex({ programs }: Props) {
             baseUrl="/admin/reference-data/graduate-programs"
             items={programs}
             fields={[
-                { key: 'program', label: 'Program', required: true, placeholder: 'e.g. Master in Public Administration' },
-                { key: 'abbreviation', label: 'Abbreviation', placeholder: 'e.g. MPA' },
+                {
+                    key: 'program',
+                    label: 'Program',
+                    required: true,
+                    placeholder: 'e.g. Master in Public Administration',
+                },
+                {
+                    key: 'abbreviation',
+                    label: 'Abbreviation',
+                    placeholder: 'e.g. MPA',
+                },
             ]}
-            getLabel={p => p.program}
+            getLabel={(p) => p.program}
             itemNoun="Graduate Program"
             breadcrumbs={[
-                { title: 'Reference Data', href: '/admin/reference-data/divisions' },
-                { title: 'Graduate Programs', href: '/admin/reference-data/graduate-programs' },
+                {
+                    title: 'Reference Data',
+                    href: '/admin/reference-data/divisions',
+                },
+                {
+                    title: 'Graduate Programs',
+                    href: '/admin/reference-data/graduate-programs',
+                },
             ]}
         />
     );

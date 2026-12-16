@@ -13,10 +13,10 @@ class LeaveCredit extends Model
     ];
 
     protected $casts = [
-        'total_credits'   => 'float',
-        'used_credits'    => 'float',
+        'total_credits' => 'float',
+        'used_credits' => 'float',
         'pending_credits' => 'float',
-        'year'            => 'integer',
+        'year' => 'integer',
     ];
 
     public function user(): BelongsTo

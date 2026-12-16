@@ -17,13 +17,13 @@ class LeaveType extends Model
 
     protected $casts = [
         'requires_approval' => 'boolean',
-        'is_active'         => 'boolean',
-        'default_credits'   => 'integer',
+        'is_active' => 'boolean',
+        'default_credits' => 'integer',
         // false = no LeaveCredit balance is created, checked or deducted.
         // Placeholder for every CSC Form 6 type other than VL/SL, pending
         // HR policy on accrual (see LeaveTypeSeeder).
-        'tracks_credits'    => 'boolean',
-        'csc_form_order'    => 'integer',
+        'tracks_credits' => 'boolean',
+        'csc_form_order' => 'integer',
     ];
 
     /** Active types with a LeaveCredit balance (VL, SL, WL). */

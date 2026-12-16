@@ -3,7 +3,10 @@
  * The grade and step are stored together as "24-2" (CS Form 212 format "00-0").
  */
 
-export function splitGradeStep(value?: string | null): { grade: string; step: string } {
+export function splitGradeStep(value?: string | null): {
+    grade: string;
+    step: string;
+} {
     const [grade = '', step = ''] = (value ?? '').split('-');
     return { grade, step };
 }
@@ -19,5 +22,8 @@ export function cleanMoney(raw: string): string {
     const kept = raw.replace(/[^0-9.]/g, '');
     const firstDot = kept.indexOf('.');
     if (firstDot === -1) return kept;
-    return kept.slice(0, firstDot + 1) + kept.slice(firstDot + 1).replace(/\./g, '');
+    return (
+        kept.slice(0, firstDot + 1) +
+        kept.slice(firstDot + 1).replace(/\./g, '')
+    );
 }

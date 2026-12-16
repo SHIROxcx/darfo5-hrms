@@ -1,6 +1,10 @@
 import { Link } from '@inertiajs/react';
 import { ChevronRight } from 'lucide-react';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import {
+    Collapsible,
+    CollapsibleContent,
+    CollapsibleTrigger,
+} from '@/components/ui/collapsible';
 import {
     SidebarMenu,
     SidebarMenuButton,
@@ -35,13 +39,24 @@ export function NavMain({
         <SidebarMenu className="px-2 py-0">
             {items.map((item) => {
                 if (item.items && item.items.length > 0) {
-                    const groupIsActive = item.items.some((child) => isCurrentUrl(child.href));
+                    const groupIsActive = item.items.some((child) =>
+                        isCurrentUrl(child.href),
+                    );
 
                     return (
-                        <Collapsible key={item.title} asChild defaultOpen={groupIsActive} className="group/collapsible">
+                        <Collapsible
+                            key={item.title}
+                            asChild
+                            defaultOpen={groupIsActive}
+                            className="group/collapsible"
+                        >
                             <SidebarMenuItem>
                                 <CollapsibleTrigger asChild>
-                                    <SidebarMenuButton isActive={groupIsActive} tooltip={{ children: item.title }} onClick={handleGroupTriggerClick}>
+                                    <SidebarMenuButton
+                                        isActive={groupIsActive}
+                                        tooltip={{ children: item.title }}
+                                        onClick={handleGroupTriggerClick}
+                                    >
                                         {item.icon && <item.icon />}
                                         <span>{item.title}</span>
                                         <ChevronRight className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
@@ -50,10 +65,23 @@ export function NavMain({
                                 <CollapsibleContent>
                                     <SidebarMenuSub>
                                         {item.items.map((child) => (
-                                            <SidebarMenuSubItem key={child.title}>
-                                                <SidebarMenuSubButton asChild isActive={isCurrentUrl(child.href)}>
-                                                    <Link href={child.href} prefetch onClick={onNavClick}>
-                                                        <span>{child.title}</span>
+                                            <SidebarMenuSubItem
+                                                key={child.title}
+                                            >
+                                                <SidebarMenuSubButton
+                                                    asChild
+                                                    isActive={isCurrentUrl(
+                                                        child.href,
+                                                    )}
+                                                >
+                                                    <Link
+                                                        href={child.href}
+                                                        prefetch
+                                                        onClick={onNavClick}
+                                                    >
+                                                        <span>
+                                                            {child.title}
+                                                        </span>
                                                     </Link>
                                                 </SidebarMenuSubButton>
                                             </SidebarMenuSubItem>
@@ -72,7 +100,11 @@ export function NavMain({
                             isActive={isCurrentUrl(item.href)}
                             tooltip={{ children: item.title }}
                         >
-                            <Link href={item.href} prefetch onClick={onNavClick}>
+                            <Link
+                                href={item.href}
+                                prefetch
+                                onClick={onNavClick}
+                            >
                                 {item.icon && <item.icon />}
                                 <span>{item.title}</span>
                             </Link>

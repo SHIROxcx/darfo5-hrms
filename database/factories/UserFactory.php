@@ -34,7 +34,7 @@ class UserFactory extends Factory
             'two_factor_recovery_codes' => null,
             'two_factor_confirmed_at' => null,
             'email_verified_at' => now(),
-            'is_approved'       => true,
+            'is_approved' => true,
         ];
     }
 

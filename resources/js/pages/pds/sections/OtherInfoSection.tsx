@@ -21,7 +21,7 @@ interface TagInputProps {
     label: string;
     items: string[];
     onChange: (v: string[]) => void;
-    onDirty: () => void;   
+    onDirty: () => void;
 }
 
 function TagInput({ label, items, onChange, onDirty }: TagInputProps) {
@@ -43,24 +43,24 @@ function TagInput({ label, items, onChange, onDirty }: TagInputProps) {
 
     return (
         <div>
-            <label className="block text-xs font-medium text-gray-500 uppercase tracking-wide mb-2">
+            <label className="mb-2 block text-xs font-medium tracking-wide text-gray-500 uppercase">
                 {label}
             </label>
 
             {/* Existing tags */}
-            <div className="flex flex-wrap gap-1.5 mb-2 min-h-7">
+            <div className="mb-2 flex min-h-7 flex-wrap gap-1.5">
                 {items.map((item, i) => (
                     <span
                         key={i}
-                        className="inline-flex items-center gap-1 bg-green-50 text-green-700 text-xs px-2.5 py-1 rounded-full border border-green-100"
+                        className="inline-flex items-center gap-1 rounded-full border border-green-100 bg-green-50 px-2.5 py-1 text-xs text-green-700"
                     >
                         {item}
                         <button
                             type="button"
                             onClick={() => remove(i)}
-                            className="text-green-400 hover:text-green-700 cursor-pointer"
+                            className="cursor-pointer text-green-400 hover:text-green-700"
                         >
-                            <X className="w-3 h-3" />
+                            <X className="h-3 w-3" />
                         </button>
                     </span>
                 ))}
@@ -73,34 +73,46 @@ function TagInput({ label, items, onChange, onDirty }: TagInputProps) {
                     maxLength={PDS_MAX.tag}
                     {...focusProps}
                     value={input}
-                    onChange={e => {
+                    onChange={(e) => {
                         setInput(e.target.value);
                         // Mark dirty as soon as the user starts typing,
                         // so navigating away  is also caught.
                         if (e.target.value) onDirty();
                     }}
-                    onKeyDown={e => {
-                        if (e.key === 'Enter') { e.preventDefault(); add(); }
+                    onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                            e.preventDefault();
+                            add();
+                        }
                     }}
                     placeholder={`Add ${label.toLowerCase()}`}
-                    className="flex-1 border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 bg-white"
+                    className="flex-1 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-green-500 focus:outline-none"
                 />
                 <button
                     type="button"
                     onClick={add}
-                    className="flex items-center gap-1 px-3 py-2 bg-gray-100 text-green-700 rounded-lg text-sm hover:bg-gray-200 cursor-pointer"
+                    className="flex cursor-pointer items-center gap-1 rounded-lg bg-gray-100 px-3 py-2 text-sm text-green-700 hover:bg-gray-200"
                 >
-                    <Plus className="w-4 h-4" />
+                    <Plus className="h-4 w-4" />
                 </button>
             </div>
-            <CharCounter length={input.length} max={PDS_MAX.tag} focused={focused} />
+            <CharCounter
+                length={input.length}
+                max={PDS_MAX.tag}
+                focused={focused}
+            />
         </div>
     );
 }
 
 // ── OtherInfoSection ────────────────────────────────────────────────────────────
 
-export default function OtherInfoSection({ pdsData, onSave, saving, onDirtyChange }: Props) {
+export default function OtherInfoSection({
+    pdsData,
+    onSave,
+    saving,
+    onDirtyChange,
+}: Props) {
     const { isDirty, markDirty, markClean } = useUnsavedChanges();
 
     // Propagate dirty state up to PdsIndex so it can guard navigation.
@@ -109,27 +121,34 @@ export default function OtherInfoSection({ pdsData, onSave, saving, onDirtyChang
     }, [isDirty, onDirtyChange]);
 
     const [form, setForm] = useState<PdsOtherInfo>({
-        special_skills:            pdsData.other_info?.special_skills            ?? [],
-        non_academic_distinctions: pdsData.other_info?.non_academic_distinctions ?? [],
-        organization_memberships:  pdsData.other_info?.organization_memberships  ?? [],
+        special_skills: pdsData.other_info?.special_skills ?? [],
+        non_academic_distinctions:
+            pdsData.other_info?.non_academic_distinctions ?? [],
+        organization_memberships:
+            pdsData.other_info?.organization_memberships ?? [],
     });
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-        Promise.resolve(onSave('other_info', form as unknown as Record<string, unknown>))
-            .then(saved => { if (saved !== false) markClean(); }); // a failed save keeps the unsaved-changes warning
+        Promise.resolve(
+            onSave('other_info', form as unknown as Record<string, unknown>),
+        ).then((saved) => {
+            if (saved !== false) markClean();
+        }); // a failed save keeps the unsaved-changes warning
     };
 
     return (
         <form onSubmit={handleSubmit} className="space-y-6">
             <div className="flex items-center justify-between">
                 <div>
-                    <h2 className="text-base font-semibold text-green-800 mb-1 uppercase">
+                    <h2 className="mb-1 text-base font-semibold text-green-800 uppercase">
                         VIII. Other Information
                     </h2>
                     <p className="text-xs text-gray-500">
                         Type each item and press Enter or click + to add.{' '}
-                        <span className="font-medium text-green-700">Write N/A if not applicable.</span>
+                        <span className="font-medium text-green-700">
+                            Write N/A if not applicable.
+                        </span>
                     </p>
                 </div>
             </div>
@@ -139,19 +158,25 @@ export default function OtherInfoSection({ pdsData, onSave, saving, onDirtyChang
                     label="Special Skills & Hobbies"
                     items={form.special_skills ?? []}
                     onDirty={markDirty}
-                    onChange={v => setForm(p => ({ ...p, special_skills: v }))}
+                    onChange={(v) =>
+                        setForm((p) => ({ ...p, special_skills: v }))
+                    }
                 />
                 <TagInput
                     label="Non-Academic Distinctions / Recognition"
                     items={form.non_academic_distinctions ?? []}
                     onDirty={markDirty}
-                    onChange={v => setForm(p => ({ ...p, non_academic_distinctions: v }))}
+                    onChange={(v) =>
+                        setForm((p) => ({ ...p, non_academic_distinctions: v }))
+                    }
                 />
                 <TagInput
                     label="Membership in Association / Organization"
                     items={form.organization_memberships ?? []}
                     onDirty={markDirty}
-                    onChange={v => setForm(p => ({ ...p, organization_memberships: v }))}
+                    onChange={(v) =>
+                        setForm((p) => ({ ...p, organization_memberships: v }))
+                    }
                 />
             </div>
 
@@ -159,12 +184,19 @@ export default function OtherInfoSection({ pdsData, onSave, saving, onDirtyChang
                 <button
                     type="submit"
                     disabled={saving}
-                    className="flex items-center gap-2 px-5 py-2.5 bg-green-600 text-white text-sm font-medium rounded-lg hover:bg-green-700 disabled:opacity-50 transition-colors shadow-sm cursor-pointer"
+                    className="flex cursor-pointer items-center gap-2 rounded-lg bg-green-600 px-5 py-2.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-green-700 disabled:opacity-50"
                 >
-                    {saving
-                        ? <><Spinner />Saving Information</>
-                        : <><Save className="w-4 h-4" />Save Information</>
-                    }
+                    {saving ? (
+                        <>
+                            <Spinner />
+                            Saving Information
+                        </>
+                    ) : (
+                        <>
+                            <Save className="h-4 w-4" />
+                            Save Information
+                        </>
+                    )}
                 </button>
             </div>
         </form>

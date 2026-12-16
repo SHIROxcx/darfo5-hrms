@@ -16,7 +16,6 @@ use Illuminate\Support\Facades\DB;
  *  - Catanduanes    (11 LGUs)
  *  - Masbate        (21 LGUs)
  *  - Sorsogon       (14 LGUs)
- *
  */
 class PhilippineBarangaySeeder extends Seeder
 {
@@ -1023,20 +1022,21 @@ class PhilippineBarangaySeeder extends Seeder
     private function seed(string $cityName, array $barangays): void
     {
         $cityId = DB::table('ph_cities')->where('name', $cityName)->value('id');
-        if (!$cityId) {
+        if (! $cityId) {
             $cityId = DB::table('ph_cities')
                 ->where('name', 'LIKE', "%{$cityName}%")
                 ->value('id');
         }
-        if (!$cityId) {
+        if (! $cityId) {
             $this->command->warn("  Skipped (city not found): {$cityName}");
+
             return;
         }
 
-        $rows = array_map(fn(string $name) => [
-            'code'       => md5($cityId . $name),
-            'city_id'    => $cityId,
-            'name'       => $name,
+        $rows = array_map(fn (string $name) => [
+            'code' => md5($cityId.$name),
+            'city_id' => $cityId,
+            'name' => $name,
             'created_at' => now(),
             'updated_at' => now(),
         ], $barangays);
@@ -1045,6 +1045,6 @@ class PhilippineBarangaySeeder extends Seeder
             DB::table('ph_barangays')->insertOrIgnore($chunk);
         }
 
-        $this->command->line("  <info>✓</info> {$cityName} — " . count($barangays) . ' barangays');
+        $this->command->line("  <info>✓</info> {$cityName} — ".count($barangays).' barangays');
     }
 }

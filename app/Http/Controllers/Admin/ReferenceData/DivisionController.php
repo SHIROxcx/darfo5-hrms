@@ -33,7 +33,7 @@ class DivisionController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate([
-            'name'         => 'required|string|max:255|unique:divisions,name',
+            'name' => 'required|string|max:255|unique:divisions,name',
             'abbreviation' => 'nullable|string|max:50',
         ]);
 
@@ -45,7 +45,7 @@ class DivisionController extends Controller
     public function update(Request $request, Division $division)
     {
         $data = $request->validate([
-            'name'         => 'required|string|max:255|unique:divisions,name,' . $division->id,
+            'name' => 'required|string|max:255|unique:divisions,name,'.$division->id,
             'abbreviation' => 'nullable|string|max:50',
         ]);
 
@@ -67,7 +67,7 @@ class DivisionController extends Controller
     {
         if (EmployeeProfile::where('division', $division->name)->exists()) {
             throw ValidationException::withMessages([
-                'division' => 'Cannot delete "' . $division->name . '" — it is still assigned to one or more employees.',
+                'division' => 'Cannot delete "'.$division->name.'" — it is still assigned to one or more employees.',
             ]);
         }
 

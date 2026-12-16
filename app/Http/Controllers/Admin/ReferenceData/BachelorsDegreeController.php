@@ -21,7 +21,7 @@ class BachelorsDegreeController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate([
-            'degree'       => 'required|string|max:255|unique:bachelors_degrees,degree',
+            'degree' => 'required|string|max:255|unique:bachelors_degrees,degree',
             'abbreviation' => 'nullable|string|max:50',
         ]);
 
@@ -33,7 +33,7 @@ class BachelorsDegreeController extends Controller
     public function update(Request $request, BachelorsDegree $bachelorsDegree)
     {
         $data = $request->validate([
-            'degree'       => 'required|string|max:255|unique:bachelors_degrees,degree,' . $bachelorsDegree->id,
+            'degree' => 'required|string|max:255|unique:bachelors_degrees,degree,'.$bachelorsDegree->id,
             'abbreviation' => 'nullable|string|max:50',
         ]);
 
@@ -50,7 +50,7 @@ class BachelorsDegreeController extends Controller
 
         if ($inUse) {
             throw ValidationException::withMessages([
-                'degree' => 'Cannot delete "' . $bachelorsDegree->degree . '" — it is still referenced in one or more employee PDS records.',
+                'degree' => 'Cannot delete "'.$bachelorsDegree->degree.'" — it is still referenced in one or more employee PDS records.',
             ]);
         }
 

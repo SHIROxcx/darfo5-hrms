@@ -2,9 +2,9 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Seeder;
 use App\Models\Division;
 use App\Models\Section;
+use Illuminate\Database\Seeder;
 
 class DivisionSectionSeeder extends Seeder
 {
@@ -12,7 +12,7 @@ class DivisionSectionSeeder extends Seeder
     {
         $divisions = [
             [
-                'name'         => 'Office of the Regional Executive Director',
+                'name' => 'Office of the Regional Executive Director',
                 'abbreviation' => 'ORED',
                 'sections' => [
                     ['name' => 'Office of the Chief',                              'abbreviation' => 'Office of the Chief'],
@@ -31,21 +31,21 @@ class DivisionSectionSeeder extends Seeder
                 ],
             ],
             [
-                'name'         => 'Office of the Regional Technical Director for Operations',
+                'name' => 'Office of the Regional Technical Director for Operations',
                 'abbreviation' => 'ORTDO',
                 'sections' => [
                     ['name' => 'Office of the Chief', 'abbreviation' => 'Office of the Chief'],
                 ],
             ],
             [
-                'name'         => 'Administrative and Finance Division',
+                'name' => 'Administrative and Finance Division',
                 'abbreviation' => 'AFD',
                 'sections' => [
                     ['name' => 'Office of the Chief',             'abbreviation' => 'Office of the Chief'],
                     ['name' => 'Administrative Section',          'abbreviation' => 'Admin'],
                     ['name' => 'Budget Section',                  'abbreviation' => 'Budget'],
                     ['name' => 'Accounting Section',              'abbreviation' => 'Accounting'],
-                    ['name' => 'Human Resource Management Section','abbreviation' => 'HRMS'],
+                    ['name' => 'Human Resource Management Section', 'abbreviation' => 'HRMS'],
                     ['name' => 'Health and Safety Unit',          'abbreviation' => 'Health and Safety Unit'],
                     ['name' => 'General Services Section',        'abbreviation' => 'GSS'],
                     ['name' => 'Cash Unit',                       'abbreviation' => 'Cash'],
@@ -56,7 +56,7 @@ class DivisionSectionSeeder extends Seeder
                 ],
             ],
             [
-                'name'         => 'Planning, Monitoring, and Evaluation Division',
+                'name' => 'Planning, Monitoring, and Evaluation Division',
                 'abbreviation' => 'PMED',
                 'sections' => [
                     ['name' => 'Office of the Chief',               'abbreviation' => 'Office of the Chief'],
@@ -70,14 +70,14 @@ class DivisionSectionSeeder extends Seeder
                 ],
             ],
             [
-                'name'         => 'Regional Agricultural Engineering Division',
+                'name' => 'Regional Agricultural Engineering Division',
                 'abbreviation' => 'RAED',
                 'sections' => [
                     ['name' => 'Office of the Chief',                               'abbreviation' => 'Office of the Chief'],
                     ['name' => 'Engineering Plan Design Specification Section',      'abbreviation' => 'EPDSS'],
                     ['name' => 'ABEMIS & ROW Unit',                                 'abbreviation' => 'ABEMIS-ROW'],
-                    ['name' => 'Project Validation and Machinery Specifications Unit','abbreviation' => 'PVMSU'],
-                    ['name' => 'Agri-Infra and Other Infra Design Specification Unit','abbreviation' => 'AIDSU'],
+                    ['name' => 'Project Validation and Machinery Specifications Unit', 'abbreviation' => 'PVMSU'],
+                    ['name' => 'Agri-Infra and Other Infra Design Specification Unit', 'abbreviation' => 'AIDSU'],
                     ['name' => 'Engineering Section',                               'abbreviation' => 'Engineering Section'],
                     ['name' => 'Project Program Management Section',                'abbreviation' => 'PPMS'],
                     ['name' => 'Programs and Projects Planning Unit',               'abbreviation' => 'PPPU'],
@@ -88,22 +88,22 @@ class DivisionSectionSeeder extends Seeder
                 ],
             ],
             [
-                'name'         => 'Agribusiness and Marketing Assistance Division',
+                'name' => 'Agribusiness and Marketing Assistance Division',
                 'abbreviation' => 'AMAD',
                 'sections' => [
                     ['name' => 'Office of the Chief',               'abbreviation' => 'Office of the Chief'],
                     ['name' => 'Market Development Section',        'abbreviation' => 'Market Development'],
-                    ['name' => 'Agribusiness Support Industry Section','abbreviation' => 'Agribusiness Support Industry'],
+                    ['name' => 'Agribusiness Support Industry Section', 'abbreviation' => 'Agribusiness Support Industry'],
                     ['name' => 'Agribusiness Promotion Section',    'abbreviation' => 'Agribusiness Promotion'],
                 ],
             ],
             [
-                'name'         => 'Field Operations Division',
+                'name' => 'Field Operations Division',
                 'abbreviation' => 'FOD',
                 'sections' => [
                     ['name' => 'Office of the Chief',                                        'abbreviation' => 'Office of the Chief'],
                     ['name' => 'Adaptation and Mitigation Initiatives in Agriculture',        'abbreviation' => 'AMIA'],
-                    ['name' => 'Albay & Sorsogon Agricultural Programs Coordinating Offices','abbreviation' => 'APCO - Albay and Sorsogon'],
+                    ['name' => 'Albay & Sorsogon Agricultural Programs Coordinating Offices', 'abbreviation' => 'APCO - Albay and Sorsogon'],
                     ['name' => 'Camarines Norte Agricultural Programs Coordinating Offices', 'abbreviation' => 'APCO - Camarines Norte'],
                     ['name' => 'Camarines Sur Agricultural Programs Coordinating Offices',   'abbreviation' => 'APCO - Camarines Sur'],
                     ['name' => 'Catanduanes Agricultural Programs Coordinating Offices',     'abbreviation' => 'APCO - Cat'],
@@ -122,7 +122,7 @@ class DivisionSectionSeeder extends Seeder
                 ],
             ],
             [
-                'name'         => 'Research Division',
+                'name' => 'Research Division',
                 'abbreviation' => 'RD',
                 'sections' => [
                     ['name' => 'Office of the Chief',                                                           'abbreviation' => 'Office of the Chief'],
@@ -152,7 +152,7 @@ class DivisionSectionSeeder extends Seeder
                 ],
             ],
             [
-                'name'         => 'Regulatory Division',
+                'name' => 'Regulatory Division',
                 'abbreviation' => 'REGDIV',
                 'sections' => [
                     ['name' => 'Office of the Chief',                                               'abbreviation' => 'Office of the Chief'],
@@ -164,11 +164,11 @@ class DivisionSectionSeeder extends Seeder
                 ],
             ],
             [
-                'name'         => 'Integrated Laboratory Division',
+                'name' => 'Integrated Laboratory Division',
                 'abbreviation' => 'ILD',
                 'sections' => [
                     ['name' => 'Office of the Chief',                              'abbreviation' => 'Office of the Chief'],
-                    ['name' => 'Regional Animal Disease and Diagnostic Laboratory','abbreviation' => 'RADDL'],
+                    ['name' => 'Regional Animal Disease and Diagnostic Laboratory', 'abbreviation' => 'RADDL'],
                     ['name' => 'Regional Soil Laboratory',                         'abbreviation' => 'RSL'],
                     ['name' => 'Regional Feed Chemical Analysis Laboratory',       'abbreviation' => 'RFCAL'],
                 ],
@@ -177,14 +177,14 @@ class DivisionSectionSeeder extends Seeder
 
         foreach ($divisions as $div) {
             $division = Division::create([
-                'name'         => $div['name'],
+                'name' => $div['name'],
                 'abbreviation' => $div['abbreviation'],
             ]);
 
             foreach ($div['sections'] as $sec) {
                 Section::create([
-                    'division_id'  => $division->id,
-                    'name'         => $sec['name'],
+                    'division_id' => $division->id,
+                    'name' => $sec['name'],
                     'abbreviation' => $sec['abbreviation'],
                 ]);
             }

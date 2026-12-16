@@ -17,7 +17,12 @@ type Props = {
     captchaEnabled: boolean;
 };
 
-export default function Login({ status, canResetPassword, canRegister, captchaEnabled }: Props) {
+export default function Login({
+    status,
+    canResetPassword,
+    canRegister,
+    captchaEnabled,
+}: Props) {
     // A message set by an earlier request: session expired, signed out for inactivity, access ended.
     const { flash } = usePage<{ flash: { error: string | null } }>().props;
 
@@ -36,13 +41,19 @@ export default function Login({ status, canResetPassword, canRegister, captchaEn
             <Head title="Log in" />
 
             {/* ── Responsive Background Image ── */}
-            <picture className="absolute inset-0 w-full h-full z-0">
-                <source media="(min-width: 1024px)" srcSet="/images/desktop-wallpaper.png" />
-                <source media="(min-width: 640px)" srcSet="/images/tablet-wallpaper.png" />
+            <picture className="absolute inset-0 z-0 h-full w-full">
+                <source
+                    media="(min-width: 1024px)"
+                    srcSet="/images/desktop-wallpaper.png"
+                />
+                <source
+                    media="(min-width: 640px)"
+                    srcSet="/images/tablet-wallpaper.png"
+                />
                 <img
                     src="/images/mobile-wallpaper.png"
                     alt=""
-                    className="w-full h-full object-cover object-center"
+                    className="h-full w-full object-cover object-center"
                 />
             </picture>
 
@@ -50,11 +61,11 @@ export default function Login({ status, canResetPassword, canRegister, captchaEn
             <div className="absolute inset-0 bg-linear-to-r from-green-900/80 via-green-700/60 to-green-500/50 opacity-50" />
 
             {/* Left Side — Tagline (desktop only) */}
-            <div className="hidden lg:flex flex-col justify-center w-1/2 px-16 relative z-10 text-white">
-                <h3 className="text-2xl lg:text-2xl font-light leading-tight  drop-shadow-lg uppercase">
+            <div className="relative z-10 hidden w-1/2 flex-col justify-center px-16 text-white lg:flex">
+                <h3 className="text-2xl leading-tight font-light uppercase drop-shadow-lg lg:text-2xl">
                     Masarig na Agrikultura, Mauswag na
                 </h3>
-                <h3 className="text-5xl lg:text-7xl font-bold leading-tight tracking-wider drop-shadow-lg">
+                <h3 className="text-5xl leading-tight font-bold tracking-wider drop-shadow-lg lg:text-7xl">
                     BICOLANDIA
                 </h3>
             </div>
@@ -62,17 +73,18 @@ export default function Login({ status, canResetPassword, canRegister, captchaEn
             {/* Right Side — Login Form */}
             <div className="relative z-10 flex w-full items-center justify-center px-4 py-6 sm:px-8 lg:w-1/2">
                 <div className="w-full max-w-md rounded-xl border border-white/20 bg-white p-6 text-black/80 shadow-2xl backdrop-blur-sm sm:p-10">
-
                     {/* Logo */}
-                    <div className="flex justify-center mb-2">
+                    <div className="mb-2 flex justify-center">
                         <img
                             src="/images/da-masarig-logo.png"
                             alt="DA RFO 5 Masarig Logo"
-                            className="w-22 h-22 object-contain"
+                            className="h-22 w-22 object-contain"
                         />
                     </div>
 
-                    <h2 className="text-green-700 text-center text-3xl font-semibold mb-5">HRIS</h2>
+                    <h2 className="mb-5 text-center text-3xl font-semibold text-green-700">
+                        HRIS
+                    </h2>
 
                     {/* Session Status */}
                     {status && (
@@ -82,7 +94,10 @@ export default function Login({ status, canResetPassword, canRegister, captchaEn
                     )}
 
                     {flash.error && (
-                        <div role="alert" className="mb-5 bg-red-50 border border-red-300 rounded-xl px-4 py-3 text-sm text-red-500">
+                        <div
+                            role="alert"
+                            className="mb-5 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-500"
+                        >
                             {flash.error}
                         </div>
                     )}
@@ -96,15 +111,20 @@ export default function Login({ status, canResetPassword, canRegister, captchaEn
                             <>
                                 {/* ── Error Banner ── */}
                                 {(errors.email || errors.password) && (
-                                    <div className="mb-5 bg-red-50 border border-red-300 rounded-xl px-4 py-3 text-sm text-red-500">
+                                    <div className="mb-5 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-500">
                                         {errors.email && <p>{errors.email}</p>}
-                                        {errors.password && <p>{errors.password}</p>}
+                                        {errors.password && (
+                                            <p>{errors.password}</p>
+                                        )}
                                     </div>
                                 )}
 
                                 {/* Email */}
                                 <div>
-                                    <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1">
+                                    <label
+                                        htmlFor="email"
+                                        className="mb-1 block text-sm font-medium text-gray-700"
+                                    >
                                         Email
                                     </label>
                                     <input
@@ -116,14 +136,17 @@ export default function Login({ status, canResetPassword, canRegister, captchaEn
                                         autoFocus
                                         autoComplete="username"
                                         placeholder="email@example.com"
-                                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500"
+                                        className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-green-500 focus:ring-2 focus:ring-green-500 focus:outline-none"
                                     />
                                 </div>
 
                                 {/* Password */}
                                 <div>
-                                    <div className="flex items-center justify-between mb-2">
-                                        <label htmlFor="password" className="block text-sm font-medium text-gray-700">
+                                    <div className="mb-2 flex items-center justify-between">
+                                        <label
+                                            htmlFor="password"
+                                            className="block text-sm font-medium text-gray-700"
+                                        >
                                             Password
                                         </label>
                                         {canResetPassword && (
@@ -138,29 +161,41 @@ export default function Login({ status, canResetPassword, canRegister, captchaEn
                                     <div className="relative">
                                         <input
                                             id="password"
-                                            type={showPassword ? 'text' : 'password'}
+                                            type={
+                                                showPassword
+                                                    ? 'text'
+                                                    : 'password'
+                                            }
                                             name="password"
                                             maxLength={255}
                                             required
                                             autoComplete="current-password"
                                             placeholder="Password"
-                                            className="w-full px-3 py-2 pr-10 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500"
+                                            className="w-full rounded-lg border border-gray-300 px-3 py-2 pr-10 text-sm focus:border-green-500 focus:ring-2 focus:ring-green-500 focus:outline-none"
                                         />
                                         <button
                                             type="button"
-                                            onClick={() => setShowPassword(s => !s)}
-                                            className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                                        >
-                                            {showPassword
-                                                ? <EyeOff className="h-4 w-4" />
-                                                : <Eye className="h-4 w-4" />
+                                            onClick={() =>
+                                                setShowPassword((s) => !s)
                                             }
+                                            className="absolute top-1/2 right-3 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                                        >
+                                            {showPassword ? (
+                                                <EyeOff className="h-4 w-4" />
+                                            ) : (
+                                                <Eye className="h-4 w-4" />
+                                            )}
                                         </button>
                                     </div>
                                 </div>
 
                                 {/* Security code */}
-                                {captchaEnabled && <CaptchaField error={errors.captcha} processing={processing} />}
+                                {captchaEnabled && (
+                                    <CaptchaField
+                                        error={errors.captcha}
+                                        processing={processing}
+                                    />
+                                )}
 
                                 {/* Remember Me */}
                                 <div className="flex items-center gap-2">
@@ -168,9 +203,17 @@ export default function Login({ status, canResetPassword, canRegister, captchaEn
                                         id="remember"
                                         name="remember"
                                         checked={data.remember}
-                                        onCheckedChange={checked => setData('remember', checked === true)}
+                                        onCheckedChange={(checked) =>
+                                            setData(
+                                                'remember',
+                                                checked === true,
+                                            )
+                                        }
                                     />
-                                    <Label htmlFor="remember" className="text-xs font-normal cursor-pointer select-none text-gray-500">
+                                    <Label
+                                        htmlFor="remember"
+                                        className="cursor-pointer text-xs font-normal text-gray-500 select-none"
+                                    >
                                         Remember me
                                     </Label>
                                 </div>
@@ -179,7 +222,7 @@ export default function Login({ status, canResetPassword, canRegister, captchaEn
                                 <button
                                     type="submit"
                                     disabled={processing}
-                                    className="w-full py-3 cursor-pointer bg-green-500 hover:bg-green-600 text-white font-semibold rounded-lg shadow-lg transition disabled:opacity-50 flex items-center justify-center gap-2 uppercase"
+                                    className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-green-500 py-3 font-semibold text-white uppercase shadow-lg transition hover:bg-green-600 disabled:opacity-50"
                                 >
                                     {processing && <Spinner />}
                                     Log in
@@ -189,7 +232,10 @@ export default function Login({ status, canResetPassword, canRegister, captchaEn
                                 {canRegister && (
                                     <p className="text-center text-sm text-gray-500">
                                         Don't have an account?{' '}
-                                        <Link href={register()} className="text-green-600 hover:text-green-700 hover:underline font-medium">
+                                        <Link
+                                            href={register()}
+                                            className="font-medium text-green-600 hover:text-green-700 hover:underline"
+                                        >
                                             Register
                                         </Link>
                                     </p>
@@ -199,7 +245,7 @@ export default function Login({ status, canResetPassword, canRegister, captchaEn
                     </Form>
 
                     {/* Footer */}
-                    <div className="text-xs text-black/40 text-center mt-8">
+                    <div className="mt-8 text-center text-xs text-black/40">
                         © DARFO 5 - ICT UNIT {new Date().getFullYear()}
                     </div>
                 </div>

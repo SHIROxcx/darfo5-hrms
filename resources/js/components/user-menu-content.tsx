@@ -11,9 +11,9 @@ import {
 import { UserInfo } from '@/components/user-info';
 import { useAppearance } from '@/hooks/use-appearance';
 import { useMobileNavigation } from '@/hooks/use-mobile-navigation';
-import type { User } from '@/types';
 import { logout } from '@/routes';
 import { edit } from '@/routes/user-password';
+import type { User } from '@/types';
 
 type Props = {
     user: User;
@@ -67,8 +67,15 @@ export function UserMenuContent({ user }: Props) {
                     </Link>
                 </DropdownMenuItem>
 
-                <DropdownMenuItem className="cursor-pointer" onSelect={() => updateAppearance(isDark ? 'light' : 'dark')}>
-                    {isDark ? <Sun className="mr-2 h-4 w-4" /> : <Moon className="mr-2 h-4 w-4" />}
+                <DropdownMenuItem
+                    className="cursor-pointer"
+                    onSelect={() => updateAppearance(isDark ? 'light' : 'dark')}
+                >
+                    {isDark ? (
+                        <Sun className="mr-2 h-4 w-4" />
+                    ) : (
+                        <Moon className="mr-2 h-4 w-4" />
+                    )}
                     {isDark ? 'Light mode' : 'Dark mode'}
                 </DropdownMenuItem>
             </DropdownMenuGroup>

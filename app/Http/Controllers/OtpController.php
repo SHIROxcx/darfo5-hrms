@@ -13,13 +13,13 @@ use Illuminate\Support\Facades\URL;
 
 class OtpController extends Controller
 {
-     public function send(Request $request)
+    public function send(Request $request)
     {
         $request->validate(['email' => ['required', 'email', 'exists:users,email']]);
 
-        $user  = auth()->user();
+        $user = auth()->user();
         $email = $user->email;
-        $key   = 'otp-send:' . $email;
+        $key = 'otp-send:'.$email;
 
         // The code page asks again every time it is opened or reloaded: a code that still works is left alone, and does
         // not count towards the limit. Only the "Resend code" button replaces it.
@@ -30,6 +30,7 @@ class OtpController extends Controller
         // Rate limit: max 3 sends per 5 minutes
         if (RateLimiter::tooManyAttempts($key, 3)) {
             $seconds = RateLimiter::availableIn($key);
+
             return response()->json([
                 'message' => "Too many attempts. Please wait {$seconds} seconds.",
             ], 429);
@@ -42,7 +43,7 @@ class OtpController extends Controller
             ->whereNull('used_at')
             ->update(['used_at' => now()]);
 
-        $otp  = str_pad(random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+        $otp = str_pad(random_int(0, 999999), 6, '0', STR_PAD_LEFT);
         $user = User::where('email', $email)->first();
 
         // The same proof as the code, in one click. Signed, so it cannot be altered, and it stops working after an hour.
@@ -55,8 +56,8 @@ class OtpController extends Controller
 
         // Saved only once the email has gone: a saved code that never arrived would stop the next page load sending one.
         EmailVerificationOtp::create([
-            'email'      => $email,
-            'otp'        => $otp,
+            'email' => $email,
+            'otp' => $otp,
             'expires_at' => now()->addMinutes(10),
         ]);
 
@@ -71,11 +72,12 @@ class OtpController extends Controller
 
         // Only the signed-in person's own email can be verified, never an email sent in the request.
         $user = $request->user();
-        $key  = 'otp-verify:' . $user->id;
+        $key = 'otp-verify:'.$user->id;
 
         // Rate limit: max 5 tries per 10 minutes, counted before the check so parallel guesses can't slip past
         if (RateLimiter::hit($key, 600) > 5) {
             $seconds = RateLimiter::availableIn($key);
+
             return response()->json([
                 'message' => "Too many attempts. Please wait {$seconds} seconds.",
             ], 429);

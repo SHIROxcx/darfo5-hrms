@@ -2,8 +2,8 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Seeder;
 use App\Models\BachelorsDegree;
+use Illuminate\Database\Seeder;
 
 class BachelorsDegreeSeeder extends Seeder
 {
@@ -230,7 +230,7 @@ class BachelorsDegreeSeeder extends Seeder
             ['degree' => 'Bachelor of Science in Fire Technology',                                                  'abbreviation' => 'BSFT-Fire'],
             ['degree' => 'Bachelor of Science in Disaster Risk Reduction and Management',                           'abbreviation' => 'BSDRRM'],
 
-            // Social Work & Community Services 
+            // Social Work & Community Services
             ['degree' => 'Bachelor of Science in Social Work',                                                      'abbreviation' => 'BSSW2'],
             ['degree' => 'Bachelor of Science in Community Health Education',                                       'abbreviation' => 'BSCHE'],
             ['degree' => 'Bachelor of Science in Human Services',                                                   'abbreviation' => 'BSHS2'],

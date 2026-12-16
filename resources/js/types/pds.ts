@@ -17,7 +17,7 @@ export interface PdsPersonalInfo {
     height?: number | string;
     weight?: number | string;
     blood_type?: string;
-    agency_employee_no?: string; 
+    agency_employee_no?: string;
     res_house_no?: string;
     res_street?: string;
     res_subdivision?: string;
@@ -68,7 +68,12 @@ export interface PdsChild {
 
 export interface PdsEducation {
     id?: number;
-    level: 'Elementary' | 'Secondary' | 'Vocational' | 'College' | 'Graduate Studies';
+    level:
+        | 'Elementary'
+        | 'Secondary'
+        | 'Vocational'
+        | 'College'
+        | 'Graduate Studies';
     school_name?: string;
     course?: string;
     period_from?: string;
@@ -166,7 +171,6 @@ export interface PdsReference {
     name?: string;
     address?: string;
     telephone?: string;
-
 }
 
 export interface PdsGovernmentId {
@@ -180,7 +184,10 @@ export interface PdsGovernmentId {
 }
 
 // Resolves to false when the save did not go through, so a section keeps its "unsaved changes" warning.
-export type PdsSaveCallback = (section: string, data: FormData | Record<string, unknown>) => void | Promise<boolean>;
+export type PdsSaveCallback = (
+    section: string,
+    data: FormData | Record<string, unknown>,
+) => void | Promise<boolean>;
 
 export interface PdsData {
     personal?: PdsPersonalInfo | null;

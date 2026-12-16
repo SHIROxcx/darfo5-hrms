@@ -1,5 +1,5 @@
-import { useState, useRef, useEffect } from 'react';
 import { ChevronDown, Search, X } from 'lucide-react';
+import { useState, useRef, useEffect } from 'react';
 
 export interface SelectOption {
     value: string | number;
@@ -33,10 +33,13 @@ export default function SearchableSelect({
     const containerRef = useRef<HTMLDivElement>(null);
     const inputRef = useRef<HTMLInputElement>(null);
 
-    const selected = options.find(o => String(o.value) === String(value)) ?? null;
+    const selected =
+        options.find((o) => String(o.value) === String(value)) ?? null;
 
     const filtered = query.trim()
-        ? options.filter(o => o.label.toLowerCase().includes(query.toLowerCase()))
+        ? options.filter((o) =>
+              o.label.toLowerCase().includes(query.toLowerCase()),
+          )
         : options;
 
     // Close on outside click
@@ -74,8 +77,8 @@ export default function SearchableSelect({
         disabled || loading
             ? 'bg-gray-50 text-gray-400 cursor-not-allowed border-gray-100'
             : hasError
-            ? 'border-red-400 focus:ring-red-400'
-            : 'border-gray-200 focus:ring-green-500 hover:border-gray-300 cursor-pointer',
+              ? 'border-red-400 focus:ring-red-400'
+              : 'border-gray-200 focus:ring-green-500 hover:border-gray-300 cursor-pointer',
         className,
     ].join(' ');
 
@@ -85,40 +88,44 @@ export default function SearchableSelect({
             <button
                 type="button"
                 disabled={disabled || loading}
-                onClick={() => !disabled && !loading && setOpen(prev => !prev)}
+                onClick={() =>
+                    !disabled && !loading && setOpen((prev) => !prev)
+                }
                 className={baseClass}
             >
                 <span className={selected ? 'text-gray-900' : 'text-gray-400'}>
                     {loading ? 'Loading...' : (selected?.label ?? placeholder)}
                 </span>
-                <span className="flex items-center gap-1 ml-2 shrink-0">
+                <span className="ml-2 flex shrink-0 items-center gap-1">
                     {selected && !disabled && (
                         <X
-                            className="w-3.5 h-3.5 text-gray-400 hover:text-gray-600"
+                            className="h-3.5 w-3.5 text-gray-400 hover:text-gray-600"
                             onClick={handleClear}
                         />
                     )}
-                    <ChevronDown className={`w-4 h-4 text-gray-400 transition-transform ${open ? 'rotate-180' : ''}`} />
+                    <ChevronDown
+                        className={`h-4 w-4 text-gray-400 transition-transform ${open ? 'rotate-180' : ''}`}
+                    />
                 </span>
             </button>
 
             {/* Dropdown */}
             {open && (
-                <div className="absolute z-50 mt-1 w-full bg-white border border-gray-200 rounded-xl shadow-lg overflow-hidden">
+                <div className="absolute z-50 mt-1 w-full overflow-hidden rounded-xl border border-gray-200 bg-white shadow-lg">
                     {/* Search */}
-                    <div className="flex items-center gap-2 px-3 py-2 border-b border-gray-100">
-                        <Search className="w-3.5 h-3.5 text-gray-400 shrink-0" />
+                    <div className="flex items-center gap-2 border-b border-gray-100 px-3 py-2">
+                        <Search className="h-3.5 w-3.5 shrink-0 text-gray-400" />
                         <input
                             ref={inputRef}
                             type="text"
                             value={query}
-                            onChange={e => setQuery(e.target.value)}
+                            onChange={(e) => setQuery(e.target.value)}
                             placeholder="Type to search..."
-                            className="flex-1 text-sm outline-none bg-transparent text-gray-700 placeholder-gray-400"
+                            className="flex-1 bg-transparent text-sm text-gray-700 placeholder-gray-400 outline-none"
                         />
                         {query && (
                             <button type="button" onClick={() => setQuery('')}>
-                                <X className="w-3.5 h-3.5 text-gray-400 hover:text-gray-600" />
+                                <X className="h-3.5 w-3.5 text-gray-400 hover:text-gray-600" />
                             </button>
                         )}
                     </div>
@@ -126,25 +133,29 @@ export default function SearchableSelect({
                     {/* Options list */}
                     <ul className="max-h-52 overflow-y-auto py-1">
                         {filtered.length === 0 ? (
-                            <li className="px-4 py-3 text-sm text-gray-400 text-center">
-                                {query ? `No results for "${query}"` : 'No options available'}
+                            <li className="px-4 py-3 text-center text-sm text-gray-400">
+                                {query
+                                    ? `No results for "${query}"`
+                                    : 'No options available'}
                             </li>
                         ) : (
-                            filtered.map(opt => (
+                            filtered.map((opt) => (
                                 <li key={opt.value}>
                                     <button
                                         type="button"
                                         onClick={() => handleSelect(opt)}
                                         className={[
-                                            'w-full text-left px-4 py-2 text-sm transition-colors flex items-center justify-between',
+                                            'flex w-full items-center justify-between px-4 py-2 text-left text-sm transition-colors',
                                             String(opt.value) === String(value)
-                                                ? 'bg-green-50 text-green-800 font-medium'
+                                                ? 'bg-green-50 font-medium text-green-800'
                                                 : 'text-gray-700 hover:bg-gray-50',
                                         ].join(' ')}
                                     >
                                         <span>{opt.label}</span>
                                         {opt.meta && (
-                                            <span className="text-xs text-gray-400 ml-2">{opt.meta}</span>
+                                            <span className="ml-2 text-xs text-gray-400">
+                                                {opt.meta}
+                                            </span>
                                         )}
                                     </button>
                                 </li>
@@ -156,4 +167,3 @@ export default function SearchableSelect({
         </div>
     );
 }
-

@@ -1,5 +1,16 @@
 import { Link, usePage } from '@inertiajs/react';
-import { Calendar, FileText, Folder, IdCard, LayoutGrid, MessagesSquare, ScrollText, Settings, ShieldCheck, Users } from 'lucide-react';
+import {
+    Calendar,
+    FileText,
+    Folder,
+    IdCard,
+    LayoutGrid,
+    MessagesSquare,
+    ScrollText,
+    Settings,
+    ShieldCheck,
+    Users,
+} from 'lucide-react';
 import { NavMain } from '@/components/nav-main';
 import {
     Sidebar,
@@ -30,9 +41,18 @@ const referenceDataNavItem: NavItem = {
         { title: 'Holidays', href: '/admin/reference-data/holidays' },
         { title: 'Positions', href: '/admin/reference-data/positions' },
         { title: 'Eligibilities', href: '/admin/reference-data/eligibilities' },
-        { title: "Bachelor's Degrees", href: '/admin/reference-data/bachelors-degrees' },
-        { title: 'Graduate Programs', href: '/admin/reference-data/graduate-programs' },
-        { title: 'Divisions & Sections', href: '/admin/reference-data/divisions' },
+        {
+            title: "Bachelor's Degrees",
+            href: '/admin/reference-data/bachelors-degrees',
+        },
+        {
+            title: 'Graduate Programs',
+            href: '/admin/reference-data/graduate-programs',
+        },
+        {
+            title: 'Divisions & Sections',
+            href: '/admin/reference-data/divisions',
+        },
     ],
 };
 
@@ -77,16 +97,16 @@ export function AppSidebar() {
     const roles = Array.isArray(auth.user?.roles) ? auth.user.roles : [];
 
     const isSuperAdmin = roles.includes('superadmin');
-    const isAdmin      = roles.includes('admin');
-    const isEmployee   = roles.includes('employee');
+    const isAdmin = roles.includes('admin');
+    const isEmployee = roles.includes('employee');
 
     const roleNavItems = isSuperAdmin
         ? superAdminNavItems
         : isAdmin
-        ? adminNavItems
-        : isEmployee
-        ? employeeNavItems
-        : [];
+          ? adminNavItems
+          : isEmployee
+            ? employeeNavItems
+            : [];
 
     const mainNavItems = [...commonNavItems, ...roleNavItems];
 
@@ -100,7 +120,11 @@ export function AppSidebar() {
                 <SidebarMenu>
                     <SidebarMenuItem>
                         <SidebarMenuButton size="lg" asChild>
-                            <Link href={dashboard()} prefetch onClick={closeMobileIfOpen}>
+                            <Link
+                                href={dashboard()}
+                                prefetch
+                                onClick={closeMobileIfOpen}
+                            >
                                 <AppLogo />
                             </Link>
                         </SidebarMenuButton>

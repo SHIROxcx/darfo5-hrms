@@ -24,9 +24,14 @@ interface Props {
     onChange: (patch: Partial<FilterValues>) => void;
 }
 
-const EMPTY_FILTERS: FilterValues = { status: '', employment_type: '', division: '' };
+const EMPTY_FILTERS: FilterValues = {
+    status: '',
+    employment_type: '',
+    division: '',
+};
 
-const selectCls = 'border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 bg-white';
+const selectCls =
+    'border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 bg-white';
 const desktopSelectCls = `${selectCls} min-w-40`;
 
 function activeCount(values: FilterValues): number {
@@ -35,13 +40,13 @@ function activeCount(values: FilterValues): number {
 
 // Desktop: one field, applied immediately.
 function FilterSelects({ values, divisions, onChange }: Props) {
-    const divisionOptions = divisions.map(d => ({ value: d, label: d }));
+    const divisionOptions = divisions.map((d) => ({ value: d, label: d }));
 
     return (
         <>
             <select
                 value={values.status}
-                onChange={e => onChange({ status: e.target.value })}
+                onChange={(e) => onChange({ status: e.target.value })}
                 className={desktopSelectCls}
             >
                 <option value="">All Status</option>
@@ -52,16 +57,20 @@ function FilterSelects({ values, divisions, onChange }: Props) {
             </select>
             <select
                 value={values.employment_type}
-                onChange={e => onChange({ employment_type: e.target.value })}
+                onChange={(e) => onChange({ employment_type: e.target.value })}
                 className={desktopSelectCls}
             >
                 <option value="">All Employment Types</option>
-                {EMPLOYMENT_TYPE_OPTIONS.map(opt => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
+                {EMPLOYMENT_TYPE_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                    </option>
+                ))}
             </select>
             <Combobox
                 options={divisionOptions}
                 value={values.division}
-                onChange={division => onChange({ division })}
+                onChange={(division) => onChange({ division })}
                 placeholder="All Divisions"
                 searchPlaceholder="Search divisions..."
                 emptyText="No division found."
@@ -72,7 +81,11 @@ function FilterSelects({ values, divisions, onChange }: Props) {
     );
 }
 
-export default function EmployeeFilters({ values, divisions, onChange }: Props) {
+export default function EmployeeFilters({
+    values,
+    divisions,
+    onChange,
+}: Props) {
     const [open, setOpen] = useState(false);
     const [draft, setDraft] = useState<FilterValues>(values);
 
@@ -94,13 +107,17 @@ export default function EmployeeFilters({ values, divisions, onChange }: Props) 
     }
 
     const count = activeCount(values);
-    const divisionOptions = divisions.map(d => ({ value: d, label: d }));
+    const divisionOptions = divisions.map((d) => ({ value: d, label: d }));
 
     return (
         <>
             {/* Desktop — inline row */}
-            <div className="hidden lg:flex gap-3 flex-wrap shrink-0">
-                <FilterSelects values={values} divisions={divisions} onChange={onChange} />
+            <div className="hidden shrink-0 flex-wrap gap-3 lg:flex">
+                <FilterSelects
+                    values={values}
+                    divisions={divisions}
+                    onChange={onChange}
+                />
             </div>
 
             {/* Mobile/tablet — Filters button + bottom sheet */}
@@ -109,7 +126,7 @@ export default function EmployeeFilters({ values, divisions, onChange }: Props) 
                     <SheetTrigger asChild>
                         <button
                             type="button"
-                            className="relative flex items-center gap-2 border border-gray-300 rounded-lg px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 transition cursor-pointer"
+                            className="relative flex cursor-pointer items-center gap-2 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50"
                         >
                             <SlidersHorizontal className="h-4 w-4" />
                             Filters
@@ -120,35 +137,59 @@ export default function EmployeeFilters({ values, divisions, onChange }: Props) 
                             )}
                         </button>
                     </SheetTrigger>
-                    <SheetContent side="bottom" className="max-h-[85vh] rounded-t-2xl">
+                    <SheetContent
+                        side="bottom"
+                        className="max-h-[85vh] rounded-t-2xl"
+                    >
                         <SheetHeader>
                             <SheetTitle>Filter Employees</SheetTitle>
-                            <SheetDescription>Narrow down the employee list. Tap Apply to search.</SheetDescription>
+                            <SheetDescription>
+                                Narrow down the employee list. Tap Apply to
+                                search.
+                            </SheetDescription>
                         </SheetHeader>
                         <div className="flex flex-col gap-3 overflow-y-auto px-4">
                             <select
                                 value={draft.status}
-                                onChange={e => setDraft(d => ({ ...d, status: e.target.value }))}
+                                onChange={(e) =>
+                                    setDraft((d) => ({
+                                        ...d,
+                                        status: e.target.value,
+                                    }))
+                                }
                                 className={selectCls}
                             >
                                 <option value="">All Status</option>
                                 <option value="active">Active</option>
                                 <option value="inactive">Inactive</option>
-                                <option value="pending">Pending Approval</option>
+                                <option value="pending">
+                                    Pending Approval
+                                </option>
                                 <option value="revoked">Revoked</option>
                             </select>
                             <select
                                 value={draft.employment_type}
-                                onChange={e => setDraft(d => ({ ...d, employment_type: e.target.value }))}
+                                onChange={(e) =>
+                                    setDraft((d) => ({
+                                        ...d,
+                                        employment_type: e.target.value,
+                                    }))
+                                }
                                 className={selectCls}
                             >
                                 <option value="">All Employment Types</option>
-                                {EMPLOYMENT_TYPE_OPTIONS.map(opt => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
+                                {EMPLOYMENT_TYPE_OPTIONS.map((opt) => (
+                                    <option key={opt.value} value={opt.value}>
+                                        {opt.label}
+                                    </option>
+                                ))}
                             </select>
                             <Combobox
                                 options={divisionOptions}
                                 value={draft.division}
-                                onChange={division => setDraft(d => ({ ...d, division }))}
+                                onChange={(division) =>
+                                    setDraft((d) => ({ ...d, division }))
+                                }
                                 placeholder="All Divisions"
                                 searchPlaceholder="Search divisions..."
                                 emptyText="No division found."
@@ -160,14 +201,14 @@ export default function EmployeeFilters({ values, divisions, onChange }: Props) 
                             <button
                                 type="button"
                                 onClick={clearAll}
-                                className="flex-1 cursor-pointer rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50 transition"
+                                className="flex-1 cursor-pointer rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-600 transition hover:bg-gray-50"
                             >
                                 Clear
                             </button>
                             <button
                                 type="button"
                                 onClick={applyDraft}
-                                className="flex-1 cursor-pointer rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white hover:bg-green-700 transition"
+                                className="flex-1 cursor-pointer rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-green-700"
                             >
                                 Apply
                             </button>

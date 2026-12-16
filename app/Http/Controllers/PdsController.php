@@ -2,18 +2,18 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\PdsPersonalInfo;
-use App\Models\PdsFamilyBackground;
 use App\Models\PdsChild;
 use App\Models\PdsEducation;
 use App\Models\PdsEligibility;
-use App\Models\PdsWorkExperience;
-use App\Models\PdsVoluntaryWork;
-use App\Models\PdsTraining;
+use App\Models\PdsFamilyBackground;
+use App\Models\PdsGovernmentId;
 use App\Models\PdsOtherInfo;
+use App\Models\PdsPersonalInfo;
 use App\Models\PdsQuestion;
 use App\Models\PdsReference;
-use App\Models\PdsGovernmentId;
+use App\Models\PdsTraining;
+use App\Models\PdsVoluntaryWork;
+use App\Models\PdsWorkExperience;
 use App\Support\PdsFiles;
 use App\Support\PdsRules;
 use App\Support\UploadMessages;
@@ -130,81 +130,81 @@ class PdsController extends Controller
     {
         $data = $request->validate([
             // Name fields — surname and first name required
-            'last_name'            => ['required', 'string', 'max:100', PdsRules::personName('Surname')],
-            'first_name'           => ['required', 'string', 'max:100', PdsRules::personName('First name')],
-            'middle_name'          => ['nullable', 'string', 'max:100', PdsRules::personName('Middle name', true)],
-            'name_ext'             => ['nullable', 'string', 'max:10', PdsRules::personName('Name extension', true)],
+            'last_name' => ['required', 'string', 'max:100', PdsRules::personName('Surname')],
+            'first_name' => ['required', 'string', 'max:100', PdsRules::personName('First name')],
+            'middle_name' => ['nullable', 'string', 'max:100', PdsRules::personName('Middle name', true)],
+            'name_ext' => ['nullable', 'string', 'max:10', PdsRules::personName('Name extension', true)],
             // Personal info — required
-            'sex'                  => 'required|in:Male,Female',
-            'birth_place'          => 'required|string|max:60',
-            'civil_status'         => 'required|in:Single,Married,Widowed,Separated,Other',
-            'mobile_number'        => ['required', 'string', 'max:20', PdsRules::mobile()],
+            'sex' => 'required|in:Male,Female',
+            'birth_place' => 'required|string|max:60',
+            'civil_status' => 'required|in:Single,Married,Widowed,Separated,Other',
+            'mobile_number' => ['required', 'string', 'max:20', PdsRules::mobile()],
             // Citizenship & physical
-            'date_of_birth'        => 'required|date|before_or_equal:today',
-            'citizenship'          => 'required|string|max:30',
-            'citizenship_type'     => 'nullable|string|max:30',
-            'citizenship_country'  => 'nullable|string|max:50',
-            'height'               => 'nullable|numeric|min:0|max:3',   // metres, as the form labels it
-            'weight'               => 'nullable|numeric|min:0|max:500', // kilograms
-            'blood_type'           => 'nullable|string|max:5',
+            'date_of_birth' => 'required|date|before_or_equal:today',
+            'citizenship' => 'required|string|max:30',
+            'citizenship_type' => 'nullable|string|max:30',
+            'citizenship_country' => 'nullable|string|max:50',
+            'height' => 'nullable|numeric|min:0|max:3',   // metres, as the form labels it
+            'weight' => 'nullable|numeric|min:0|max:500', // kilograms
+            'blood_type' => 'nullable|string|max:5',
             // agency_employee_no — editable by everyone in the PDS, but no two people may hold the same one
             'agency_employee_no' => ['nullable', 'string', 'max:30', Rule::unique('employee_profiles', 'employee_number')->ignore($userId, 'user_id')],
             // Residential Address — required
-            'res_house_no'         => 'required|string|max:30',
-            'res_street'           => 'required|string|max:60',
-            'res_subdivision'      => 'nullable|string|max:30',
-            'res_barangay'         => 'required|string|max:60',
-            'res_city'             => 'required|string|max:60',
-            'res_province'         => 'required|string|max:60',
-            'res_zipcode'          => 'nullable|string|max:10',
+            'res_house_no' => 'required|string|max:30',
+            'res_street' => 'required|string|max:60',
+            'res_subdivision' => 'nullable|string|max:30',
+            'res_barangay' => 'required|string|max:60',
+            'res_city' => 'required|string|max:60',
+            'res_province' => 'required|string|max:60',
+            'res_zipcode' => 'nullable|string|max:10',
             // Permanent Address — required
-            'perm_house_no'        => 'required|string|max:30',
-            'perm_street'          => 'required|string|max:60',
-            'perm_subdivision'     => 'nullable|string|max:30',
-            'perm_barangay'        => 'required|string|max:60',
-            'perm_city'            => 'required|string|max:60',
-            'perm_province'        => 'required|string|max:60',
-            'perm_zipcode'         => 'nullable|string|max:10',
+            'perm_house_no' => 'required|string|max:30',
+            'perm_street' => 'required|string|max:60',
+            'perm_subdivision' => 'nullable|string|max:30',
+            'perm_barangay' => 'required|string|max:60',
+            'perm_city' => 'required|string|max:60',
+            'perm_province' => 'required|string|max:60',
+            'perm_zipcode' => 'nullable|string|max:10',
             // Contact — email not submitted (read-only on form)
-            'telephone'            => ['nullable', 'string', 'max:30', PdsRules::telephone(true)],
+            'telephone' => ['nullable', 'string', 'max:30', PdsRules::telephone(true)],
             // Government IDs — required (except UMID). The 2026 form has no GSIS or SSS number.
-            'umid_number'          => ['nullable', 'string', 'max:25', PdsRules::governmentId('umid_number')],
-            'pagibig_number'       => ['required', 'string', 'max:25', PdsRules::governmentId('pagibig_number')],
-            'philhealth_number'    => ['required', 'string', 'max:25', PdsRules::governmentId('philhealth_number')],
-            'philsys_number'       => ['required', 'string', 'max:25', PdsRules::governmentId('philsys_number')],
-            'tin_number'           => ['required', 'string', 'max:25', PdsRules::governmentId('tin_number')],
+            'umid_number' => ['nullable', 'string', 'max:25', PdsRules::governmentId('umid_number')],
+            'pagibig_number' => ['required', 'string', 'max:25', PdsRules::governmentId('pagibig_number')],
+            'philhealth_number' => ['required', 'string', 'max:25', PdsRules::governmentId('philhealth_number')],
+            'philsys_number' => ['required', 'string', 'max:25', PdsRules::governmentId('philsys_number')],
+            'tin_number' => ['required', 'string', 'max:25', PdsRules::governmentId('tin_number')],
         ], [
-            'last_name.required'         => 'Surname is required.',
-            'first_name.required'        => 'First Name is required.',
-            'sex.required'               => 'Sex is required.',
-            'birth_place.required'       => 'Place of Birth is required.',
-            'civil_status.required'      => 'Civil Status is required.',
-            'mobile_number.required'     => 'Mobile No. is required.',
-            'date_of_birth.required'     => 'Date of Birth is required.',
-            'citizenship.required'       => 'Citizenship is required.',
-            'res_house_no.required'      => 'Residential House/Block/Lot No. is required.',
-            'res_street.required'        => 'Residential Street is required.',
-            'res_barangay.required'      => 'Residential Barangay is required.',
-            'res_city.required'          => 'Residential City/Municipality is required.',
-            'res_province.required'      => 'Residential Province is required.',
-            'perm_house_no.required'     => 'Permanent House/Block/Lot No. is required.',
-            'perm_street.required'       => 'Permanent Street is required.',
-            'perm_barangay.required'     => 'Permanent Barangay is required.',
-            'perm_city.required'         => 'Permanent City/Municipality is required.',
-            'perm_province.required'     => 'Permanent Province is required.',
-            'pagibig_number.required'    => 'PAG-IBIG ID No. is required.',
+            'last_name.required' => 'Surname is required.',
+            'first_name.required' => 'First Name is required.',
+            'sex.required' => 'Sex is required.',
+            'birth_place.required' => 'Place of Birth is required.',
+            'civil_status.required' => 'Civil Status is required.',
+            'mobile_number.required' => 'Mobile No. is required.',
+            'date_of_birth.required' => 'Date of Birth is required.',
+            'citizenship.required' => 'Citizenship is required.',
+            'res_house_no.required' => 'Residential House/Block/Lot No. is required.',
+            'res_street.required' => 'Residential Street is required.',
+            'res_barangay.required' => 'Residential Barangay is required.',
+            'res_city.required' => 'Residential City/Municipality is required.',
+            'res_province.required' => 'Residential Province is required.',
+            'perm_house_no.required' => 'Permanent House/Block/Lot No. is required.',
+            'perm_street.required' => 'Permanent Street is required.',
+            'perm_barangay.required' => 'Permanent Barangay is required.',
+            'perm_city.required' => 'Permanent City/Municipality is required.',
+            'perm_province.required' => 'Permanent Province is required.',
+            'pagibig_number.required' => 'PAG-IBIG ID No. is required.',
             'philhealth_number.required' => 'PhilHealth No. is required.',
-            'philsys_number.required'    => 'PhilSys Card Number (PCN) is required.',
-            'tin_number.required'        => 'TIN No. is required.',
-            'agency_employee_no.unique'  => 'This Agency Employee No. is already registered.',
+            'philsys_number.required' => 'PhilSys Card Number (PCN) is required.',
+            'tin_number.required' => 'TIN No. is required.',
+            'agency_employee_no.unique' => 'This Agency Employee No. is already registered.',
         ]);
 
         // 1. Update name fields on the users table
         \App\Models\User::where('id', $userId)->update([
-            'last_name'   => $data['last_name'] ?? null,
-            'first_name'  => $data['first_name'] ?? null,
+            'last_name' => $data['last_name'] ?? null,
+            'first_name' => $data['first_name'] ?? null,
             'middle_name' => $data['middle_name'] ?? null,
-            'name_ext'    => $data['name_ext'] ?? null,
+            'name_ext' => $data['name_ext'] ?? null,
         ]);
 
         // 2. Save all PDS personal fields (name fields stripped out)
@@ -296,31 +296,31 @@ class PdsController extends Controller
     private function saveEligibility(Request $request, int $userId)
     {
         $data = $request->all();
-            foreach ($data['eligibilities'] ?? [] as $i => $item) {
-                foreach (['date_of_examination', 'license_validity'] as $dateField) {
-                    if (isset($item[$dateField]) && $item[$dateField] === '') {
-                        $data['eligibilities'][$i][$dateField] = null;
-                    }
+        foreach ($data['eligibilities'] ?? [] as $i => $item) {
+            foreach (['date_of_examination', 'license_validity'] as $dateField) {
+                if (isset($item[$dateField]) && $item[$dateField] === '') {
+                    $data['eligibilities'][$i][$dateField] = null;
                 }
             }
+        }
         $request->replace($data);
 
         $request->validate([
-            'eligibilities'                          => 'nullable|array|max:30',
-            'eligibilities.*.career_service'         => 'required|string|max:255',
-            'eligibilities.*.rating'                 => 'required|string|max:20',
-            'eligibilities.*.date_of_examination'    => 'required|date_format:Y-m-d',
-            'eligibilities.*.place_of_examination'   => 'required|string|max:100',
-            'eligibilities.*.license_number'         => 'required|string|max:30',
-            'eligibilities.*.license_validity'       => 'nullable|date_format:Y-m-d',
-            'attachments'                            => 'nullable|array|max:30',
-            'attachments.*'                          => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:5120',
-            'existing_attachments'                   => 'nullable|array|max:30',
-            'existing_attachments.*'                 => 'nullable|string|max:255',
+            'eligibilities' => 'nullable|array|max:30',
+            'eligibilities.*.career_service' => 'required|string|max:255',
+            'eligibilities.*.rating' => 'required|string|max:20',
+            'eligibilities.*.date_of_examination' => 'required|date_format:Y-m-d',
+            'eligibilities.*.place_of_examination' => 'required|string|max:100',
+            'eligibilities.*.license_number' => 'required|string|max:30',
+            'eligibilities.*.license_validity' => 'nullable|date_format:Y-m-d',
+            'attachments' => 'nullable|array|max:30',
+            'attachments.*' => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:5120',
+            'existing_attachments' => 'nullable|array|max:30',
+            'existing_attachments.*' => 'nullable|string|max:255',
         ], [
             'attachments.*.mimes' => 'The attachment field must be a file of type jpeg, jpg, png, or pdf.',
-            'attachments.*.max'   => 'The attachment must not exceed 5 MB.',
-            'attachments.*.file'  => 'The attachment must be a valid file.',
+            'attachments.*.max' => 'The attachment must not exceed 5 MB.',
+            'attachments.*.file' => 'The attachment must be a valid file.',
             'attachments.*.uploaded' => self::uploadFailedMessage(5),
         ]);
 
@@ -333,85 +333,85 @@ class PdsController extends Controller
 
         PdsEligibility::where('user_id', $userId)->delete();
 
-        $keptPaths   = [];
-            $allFiles    = $request->file('attachments') ?? [];
-            $allExisting = $request->input('existing_attachments') ?? [];
+        $keptPaths = [];
+        $allFiles = $request->file('attachments') ?? [];
+        $allExisting = $request->input('existing_attachments') ?? [];
 
-            foreach ($request->eligibilities ?? [] as $i => $item) {
-                $attachmentPath = null;
+        foreach ($request->eligibilities ?? [] as $i => $item) {
+            $attachmentPath = null;
 
-                if (!empty($allFiles[$i]) && $allFiles[$i]->isValid()) {
-                    $file      = $allFiles[$i];
-                    $extension = strtolower($file->getClientOriginalExtension());
-                    $baseName  = pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME);
-                    $safeName  = substr(preg_replace('/[^a-zA-Z0-9_\-]/', '_', $baseName), 0, 100);
+            if (! empty($allFiles[$i]) && $allFiles[$i]->isValid()) {
+                $file = $allFiles[$i];
+                $extension = strtolower($file->getClientOriginalExtension());
+                $baseName = pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME);
+                $safeName = substr(preg_replace('/[^a-zA-Z0-9_\-]/', '_', $baseName), 0, 100);
 
-                    $attachmentPath = $this->newFile($file->storeAs(
-                        "pds/{$userId}/eligibilities",
-                        $safeName . '_' . uniqid() . '.' . $extension,
-                        PdsFiles::DISK
-                    ));
-                } elseif (!empty($allExisting[$i])) {
-                    $attachmentPath = $allExisting[$i];
-                    $keptPaths[]    = $attachmentPath;
-                }
-
-                $rowData = collect($item)->except(['attachment'])->toArray();
-
-                PdsEligibility::create(array_merge($rowData, [
-                    'user_id'    => $userId,
-                    'sort_order' => $i,
-                    'attachment' => $attachmentPath,
-                ]));
+                $attachmentPath = $this->newFile($file->storeAs(
+                    "pds/{$userId}/eligibilities",
+                    $safeName.'_'.uniqid().'.'.$extension,
+                    PdsFiles::DISK
+                ));
+            } elseif (! empty($allExisting[$i])) {
+                $attachmentPath = $allExisting[$i];
+                $keptPaths[] = $attachmentPath;
             }
 
-            foreach ($oldPaths as $oldPath) {
-                if (!in_array($oldPath, $keptPaths)) {
-                    $this->deleteAfterSave($oldPath);
-                }
-            }
+            $rowData = collect($item)->except(['attachment'])->toArray();
 
-            return back()->with('success', 'Eligibilities saved.');
+            PdsEligibility::create(array_merge($rowData, [
+                'user_id' => $userId,
+                'sort_order' => $i,
+                'attachment' => $attachmentPath,
+            ]));
+        }
+
+        foreach ($oldPaths as $oldPath) {
+            if (! in_array($oldPath, $keptPaths)) {
+                $this->deleteAfterSave($oldPath);
+            }
+        }
+
+        return back()->with('success', 'Eligibilities saved.');
     }
 
     private function saveWorkExperience(Request $request, int $userId)
     {
         $request->validate([
-            'work_experience'                         => 'nullable|array|max:60',
-            'work_experience.*.date_from'             => 'nullable|date_format:Y-m-d',
-            'work_experience.*.date_to'               => 'nullable|date_format:Y-m-d',
-            'work_experience.*.position_title'        => 'nullable|string|max:255',
-            'work_experience.*.department'            => 'nullable|string|max:100',
-            'work_experience.*.office'                => 'nullable|string|max:100',
-            'work_experience.*.supervisor'            => 'nullable|string|max:60',
-            'work_experience.*.location'              => 'nullable|string|max:100',
+            'work_experience' => 'nullable|array|max:60',
+            'work_experience.*.date_from' => 'nullable|date_format:Y-m-d',
+            'work_experience.*.date_to' => 'nullable|date_format:Y-m-d',
+            'work_experience.*.position_title' => 'nullable|string|max:255',
+            'work_experience.*.department' => 'nullable|string|max:100',
+            'work_experience.*.office' => 'nullable|string|max:100',
+            'work_experience.*.supervisor' => 'nullable|string|max:60',
+            'work_experience.*.location' => 'nullable|string|max:100',
             'work_experience.*.status_of_appointment' => 'nullable|string|max:50',
-            'work_experience.*.accomplishments'       => 'nullable|string|max:2000',
-            'work_experience.*.actual_duties'         => 'nullable|string|max:2000',
-            'work_experience.*.is_present'            => 'nullable|in:0,1,true,false',
+            'work_experience.*.accomplishments' => 'nullable|string|max:2000',
+            'work_experience.*.actual_duties' => 'nullable|string|max:2000',
+            'work_experience.*.is_present' => 'nullable|in:0,1,true,false',
             'work_experience.*.is_government_service' => 'nullable|in:0,1,true,false',
-            'work_experience.*.monthly_salary'        => 'nullable|numeric|min:0|max:9999999999.99',
+            'work_experience.*.monthly_salary' => 'nullable|numeric|min:0|max:9999999999.99',
             // A bare grade ("24") is still accepted: rows saved before the 2026 update hold one, and every save posts all rows.
             // The form asks for the step whenever a row is added or edited.
-            'work_experience.*.salary_grade'          => ['nullable', 'regex:/^\d{1,2}(-\d)?$/'],
-            'attachments'                             => 'nullable|array|max:60',
-            'attachments.*'                           => 'required|file|mimes:jpg,jpeg,png,pdf|max:5120',
-            'existing_attachments'                    => 'nullable|array|max:60',
-            'existing_attachments.*'                  => 'nullable|string|max:255',
+            'work_experience.*.salary_grade' => ['nullable', 'regex:/^\d{1,2}(-\d)?$/'],
+            'attachments' => 'nullable|array|max:60',
+            'attachments.*' => 'required|file|mimes:jpg,jpeg,png,pdf|max:5120',
+            'existing_attachments' => 'nullable|array|max:60',
+            'existing_attachments.*' => 'nullable|string|max:255',
         ], [
-            'work_experience.*.position_title.required'        => 'Position title is required.',
-            'work_experience.*.department.required'            => 'Department / Agency / Company is required.',
-            'work_experience.*.date_from.required'             => 'Date from is required.',
-            'work_experience.*.date_from.date_format'          => 'Date from must be a valid date.',
-            'work_experience.*.date_to.date_format'            => 'Date to must be a valid date.',
+            'work_experience.*.position_title.required' => 'Position title is required.',
+            'work_experience.*.department.required' => 'Department / Agency / Company is required.',
+            'work_experience.*.date_from.required' => 'Date from is required.',
+            'work_experience.*.date_from.date_format' => 'Date from must be a valid date.',
+            'work_experience.*.date_to.date_format' => 'Date to must be a valid date.',
             'work_experience.*.status_of_appointment.required' => 'Status of appointment is required.',
-            'work_experience.*.monthly_salary.numeric'         => 'Monthly salary must be a plain number, e.g. 21877.00.',
-            'work_experience.*.monthly_salary.min'             => 'Monthly salary must be a plain number, e.g. 21877.00.',
-            'work_experience.*.salary_grade.regex'             => 'Salary grade and step must look like 24-2.',
-            'attachments.*.mimes'                              => 'The attachment must be a jpeg, jpg, png, or pdf file.',
-            'attachments.*.max'                                => 'The attachment must not exceed 5 MB.',
-            'attachments.*.file'                               => 'The attachment must be a valid file.',
-            'attachments.*.uploaded'                           => self::uploadFailedMessage(5),
+            'work_experience.*.monthly_salary.numeric' => 'Monthly salary must be a plain number, e.g. 21877.00.',
+            'work_experience.*.monthly_salary.min' => 'Monthly salary must be a plain number, e.g. 21877.00.',
+            'work_experience.*.salary_grade.regex' => 'Salary grade and step must look like 24-2.',
+            'attachments.*.mimes' => 'The attachment must be a jpeg, jpg, png, or pdf file.',
+            'attachments.*.max' => 'The attachment must not exceed 5 MB.',
+            'attachments.*.file' => 'The attachment must be a valid file.',
+            'attachments.*.uploaded' => self::uploadFailedMessage(5),
         ]);
 
         $oldPaths = PdsWorkExperience::where('user_id', $userId)
@@ -421,36 +421,36 @@ class PdsController extends Controller
 
         PdsWorkExperience::where('user_id', $userId)->delete();
 
-        $allFiles    = $request->file('attachments') ?? [];
+        $allFiles = $request->file('attachments') ?? [];
         $allExisting = $request->input('existing_attachments') ?? [];
-        $keptPaths   = [];
+        $keptPaths = [];
 
         foreach ($request->work_experience ?? [] as $i => $item) {
             $attachmentPath = null;
 
-            if (!empty($allFiles[$i])) {
+            if (! empty($allFiles[$i])) {
                 $attachmentPath = $this->newFile($allFiles[$i]->store("pds/{$userId}/work_experience", PdsFiles::DISK));
-            } elseif (!empty($allExisting[$i])) {
+            } elseif (! empty($allExisting[$i])) {
                 $attachmentPath = $allExisting[$i];
-                $keptPaths[]    = $attachmentPath;
+                $keptPaths[] = $attachmentPath;
             }
 
             $rowData = collect($item)
                 ->except(['attachment'])
-                ->map(fn($val, $key) => in_array($key, ['is_present', 'is_government_service'])
+                ->map(fn ($val, $key) => in_array($key, ['is_present', 'is_government_service'])
                     ? filter_var($val, FILTER_VALIDATE_BOOLEAN)
                     : $val)
                 ->toArray();
 
             PdsWorkExperience::create(array_merge($rowData, [
-                'user_id'    => $userId,
+                'user_id' => $userId,
                 'sort_order' => $i,
                 'attachment' => $attachmentPath,
             ]));
         }
 
         foreach ($oldPaths as $oldPath) {
-            if (!in_array($oldPath, $keptPaths)) {
+            if (! in_array($oldPath, $keptPaths)) {
                 $this->deleteAfterSave($oldPath);
             }
         }
@@ -461,21 +461,21 @@ class PdsController extends Controller
     private function saveVoluntaryWork(Request $request, int $userId)
     {
         $request->validate([
-            'voluntary_work'                        => 'nullable|array|max:40',
-            'voluntary_work.*'                      => 'array',
-            'voluntary_work.*.organization_name'    => 'nullable|string|max:100',
+            'voluntary_work' => 'nullable|array|max:40',
+            'voluntary_work.*' => 'array',
+            'voluntary_work.*.organization_name' => 'nullable|string|max:100',
             'voluntary_work.*.organization_address' => 'nullable|string|max:100',
-            'voluntary_work.*.date_from'            => 'nullable|date_format:Y-m-d',
-            'voluntary_work.*.date_to'              => 'nullable|date_format:Y-m-d',
-            'voluntary_work.*.number_of_hours'      => 'nullable|numeric|min:0|max:9999',
-            'voluntary_work.*.position'             => 'nullable|string|max:60',
-            'attachments'                           => 'nullable|array|max:40',
-            'attachments.*'                         => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:5120',
-            'existing_attachments'                  => 'nullable|array|max:40',
-            'existing_attachments.*'                => 'nullable|string|max:255',
+            'voluntary_work.*.date_from' => 'nullable|date_format:Y-m-d',
+            'voluntary_work.*.date_to' => 'nullable|date_format:Y-m-d',
+            'voluntary_work.*.number_of_hours' => 'nullable|numeric|min:0|max:9999',
+            'voluntary_work.*.position' => 'nullable|string|max:60',
+            'attachments' => 'nullable|array|max:40',
+            'attachments.*' => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:5120',
+            'existing_attachments' => 'nullable|array|max:40',
+            'existing_attachments.*' => 'nullable|string|max:255',
         ], [
-            'attachments.*.mimes'    => 'The attachment must be a jpeg, jpg, png, or pdf file.',
-            'attachments.*.max'      => 'The attachment must not exceed 5 MB.',
+            'attachments.*.mimes' => 'The attachment must be a jpeg, jpg, png, or pdf file.',
+            'attachments.*.max' => 'The attachment must not exceed 5 MB.',
             'attachments.*.uploaded' => self::uploadFailedMessage(5),
         ]);
 
@@ -486,31 +486,31 @@ class PdsController extends Controller
 
         PdsVoluntaryWork::where('user_id', $userId)->delete();
 
-        $allFiles    = $request->file('attachments') ?? [];
+        $allFiles = $request->file('attachments') ?? [];
         $allExisting = $request->input('existing_attachments') ?? [];
-        $keptPaths   = [];
+        $keptPaths = [];
 
         foreach ($request->voluntary_work ?? [] as $i => $item) {
             $attachmentPath = null;
 
-            if (!empty($allFiles[$i])) {
+            if (! empty($allFiles[$i])) {
                 $attachmentPath = $this->newFile($allFiles[$i]->store("pds/{$userId}/voluntary_work", PdsFiles::DISK));
-            } elseif (!empty($allExisting[$i])) {
+            } elseif (! empty($allExisting[$i])) {
                 $attachmentPath = $allExisting[$i];
-                $keptPaths[]    = $attachmentPath;
+                $keptPaths[] = $attachmentPath;
             }
 
             $rowData = collect($item)->except(['attachment'])->toArray();
 
             PdsVoluntaryWork::create(array_merge($rowData, [
-                'user_id'    => $userId,
+                'user_id' => $userId,
                 'sort_order' => $i,
                 'attachment' => $attachmentPath,
             ]));
         }
 
         foreach ($oldPaths as $oldPath) {
-            if (!in_array($oldPath, $keptPaths)) {
+            if (! in_array($oldPath, $keptPaths)) {
                 $this->deleteAfterSave($oldPath);
             }
         }
@@ -523,10 +523,10 @@ class PdsController extends Controller
         $data = $request->all();
 
         $data['trainings'] = array_values(
-            array_filter($data['trainings'] ?? [], fn($t) => is_array($t) && !empty($t['title']))
+            array_filter($data['trainings'] ?? [], fn ($t) => is_array($t) && ! empty($t['title']))
         );
 
-        foreach ($data['trainings'] as $i => $item) {   
+        foreach ($data['trainings'] as $i => $item) {
             foreach (['date_from', 'date_to'] as $dateField) {
                 if (isset($item[$dateField]) && $item[$dateField] === '') {
                     $data['trainings'][$i][$dateField] = null;
@@ -536,27 +536,27 @@ class PdsController extends Controller
         $request->replace($data);
 
         $request->validate([
-            'trainings'                        => 'nullable|array|max:100',
-            'trainings.*.title'                => 'required|string|max:255',
-            'trainings.*.date_from'            => 'nullable|date_format:Y-m-d',
-            'trainings.*.date_to'              => 'nullable|date_format:Y-m-d',
-            'trainings.*.number_of_hours'      => 'required|numeric|min:1|max:9999',
-            'trainings.*.type_of_ld'           => 'required|string|in:Managerial,Supervisory,Technical,Etc.',
-            'trainings.*.conducted_by'         => 'required|string|max:100',
-            'attachments'                      => 'nullable|array|max:100',
-            'attachments.*'                    => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:5120',
-            'existing_attachments'             => 'nullable|array|max:100',
-            'existing_attachments.*'           => 'nullable|string|max:255',
+            'trainings' => 'nullable|array|max:100',
+            'trainings.*.title' => 'required|string|max:255',
+            'trainings.*.date_from' => 'nullable|date_format:Y-m-d',
+            'trainings.*.date_to' => 'nullable|date_format:Y-m-d',
+            'trainings.*.number_of_hours' => 'required|numeric|min:1|max:9999',
+            'trainings.*.type_of_ld' => 'required|string|in:Managerial,Supervisory,Technical,Etc.',
+            'trainings.*.conducted_by' => 'required|string|max:100',
+            'attachments' => 'nullable|array|max:100',
+            'attachments.*' => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:5120',
+            'existing_attachments' => 'nullable|array|max:100',
+            'existing_attachments.*' => 'nullable|string|max:255',
         ], [
-            'trainings.*.title.required'           => 'Training title is required.',
+            'trainings.*.title.required' => 'Training title is required.',
             'trainings.*.number_of_hours.required' => 'Number of hours is required.',
-            'trainings.*.number_of_hours.numeric'  => 'Number of hours must be a number.',
-            'trainings.*.type_of_ld.required'      => 'Type of L&D is required.',
-            'trainings.*.type_of_ld.in'            => 'Invalid L&D type selected.',
-            'trainings.*.conducted_by.required'    => 'Conducted/Sponsored by is required.',
-            'attachments.*.mimes'                  => 'The attachment must be a jpeg, jpg, png, or pdf file.',
-            'attachments.*.max'                    => 'The attachment must not exceed 5 MB.',
-            'attachments.*.uploaded'               => self::uploadFailedMessage(5),
+            'trainings.*.number_of_hours.numeric' => 'Number of hours must be a number.',
+            'trainings.*.type_of_ld.required' => 'Type of L&D is required.',
+            'trainings.*.type_of_ld.in' => 'Invalid L&D type selected.',
+            'trainings.*.conducted_by.required' => 'Conducted/Sponsored by is required.',
+            'attachments.*.mimes' => 'The attachment must be a jpeg, jpg, png, or pdf file.',
+            'attachments.*.max' => 'The attachment must not exceed 5 MB.',
+            'attachments.*.uploaded' => self::uploadFailedMessage(5),
         ]);
 
         $oldPaths = PdsTraining::where('user_id', $userId)
@@ -566,41 +566,41 @@ class PdsController extends Controller
 
         PdsTraining::where('user_id', $userId)->delete();
 
-        $allFiles    = $request->file('attachments') ?? [];
+        $allFiles = $request->file('attachments') ?? [];
         $allExisting = $request->input('existing_attachments') ?? [];
-        $keptPaths   = [];
+        $keptPaths = [];
 
-        $trainings = array_filter($request->trainings ?? [], fn($t) => is_array($t));
+        $trainings = array_filter($request->trainings ?? [], fn ($t) => is_array($t));
         foreach ($trainings as $i => $item) {
             $attachmentPath = null;
 
-            if (!empty($allFiles[$i]) && $allFiles[$i]->isValid()) {
-                $file      = $allFiles[$i];
+            if (! empty($allFiles[$i]) && $allFiles[$i]->isValid()) {
+                $file = $allFiles[$i];
                 $extension = strtolower($file->getClientOriginalExtension());
-                $baseName  = pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME);
-                $safeName  = substr(preg_replace('/[^a-zA-Z0-9_\-]/', '_', $baseName), 0, 100);
+                $baseName = pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME);
+                $safeName = substr(preg_replace('/[^a-zA-Z0-9_\-]/', '_', $baseName), 0, 100);
 
                 $attachmentPath = $this->newFile($file->storeAs(
                     "pds/{$userId}/trainings",
-                    $safeName . '_' . uniqid() . '.' . $extension,
+                    $safeName.'_'.uniqid().'.'.$extension,
                     PdsFiles::DISK
                 ));
-            } elseif (!empty($allExisting[$i])) {
+            } elseif (! empty($allExisting[$i])) {
                 $attachmentPath = $allExisting[$i];
-                $keptPaths[]    = $attachmentPath;
+                $keptPaths[] = $attachmentPath;
             }
 
             $rowData = collect($item)->except(['attachment'])->toArray();
 
             PdsTraining::create(array_merge($rowData, [
-                'user_id'    => $userId,
+                'user_id' => $userId,
                 'sort_order' => $i,
                 'attachment' => $attachmentPath,
             ]));
         }
 
         foreach ($oldPaths as $oldPath) {
-            if (!in_array($oldPath, $keptPaths)) {
+            if (! in_array($oldPath, $keptPaths)) {
                 $this->deleteAfterSave($oldPath);
             }
         }
@@ -630,29 +630,29 @@ class PdsController extends Controller
     private function saveQuestions(Request $request, int $userId)
     {
         $data = $request->validate([
-            'q34_a'         => 'nullable|boolean',
-            'q34_b'         => 'nullable|boolean',
-            'q34_details'   => 'nullable|string|max:255',
-            'q35_a'         => 'nullable|boolean',
+            'q34_a' => 'nullable|boolean',
+            'q34_b' => 'nullable|boolean',
+            'q34_details' => 'nullable|string|max:255',
+            'q35_a' => 'nullable|boolean',
             'q35_a_details' => 'nullable|string|max:255',
-            'q35_b'         => 'nullable|boolean',
-            'q35_b_date'    => 'nullable|string|max:50',
-            'q35_b_status'  => 'nullable|string|max:50',
-            'q36'           => 'nullable|boolean',
-            'q36_details'   => 'nullable|string|max:255',
-            'q37'           => 'nullable|boolean',
-            'q37_details'   => 'nullable|string|max:255',
-            'q38_a'         => 'nullable|boolean',
+            'q35_b' => 'nullable|boolean',
+            'q35_b_date' => 'nullable|string|max:50',
+            'q35_b_status' => 'nullable|string|max:50',
+            'q36' => 'nullable|boolean',
+            'q36_details' => 'nullable|string|max:255',
+            'q37' => 'nullable|boolean',
+            'q37_details' => 'nullable|string|max:255',
+            'q38_a' => 'nullable|boolean',
             'q38_a_details' => 'nullable|string|max:255',
-            'q38_b'         => 'nullable|boolean',
+            'q38_b' => 'nullable|boolean',
             'q38_b_details' => 'nullable|string|max:255',
-            'q39'           => 'nullable|boolean',
-            'q39_details'   => 'nullable|string|max:255',
-            'q40_a'         => 'nullable|boolean',
+            'q39' => 'nullable|boolean',
+            'q39_details' => 'nullable|string|max:255',
+            'q40_a' => 'nullable|boolean',
             'q40_a_details' => 'nullable|string|max:255',
-            'q40_b'         => 'nullable|boolean',
+            'q40_b' => 'nullable|boolean',
             'q40_b_details' => 'nullable|string|max:255',
-            'q40_c'         => 'nullable|boolean',
+            'q40_c' => 'nullable|boolean',
             'q40_c_details' => 'nullable|string|max:255',
         ]);
 
@@ -670,39 +670,39 @@ class PdsController extends Controller
         }
 
         $request->validate([
-            'references'             => 'required|array|max:3',
-            'references.*.name'      => ['required', 'string', 'max:60', PdsRules::personName()],
-            'references.*.address'   => 'required|string|max:150', // the column is varchar(255): 500 crashed the save
+            'references' => 'required|array|max:3',
+            'references.*.name' => ['required', 'string', 'max:60', PdsRules::personName()],
+            'references.*.address' => 'required|string|max:150', // the column is varchar(255): 500 crashed the save
             'references.*.telephone' => ['required', 'string', 'max:30', PdsRules::contact()],
-            'id_type'                => 'required|string|max:50',
-            'id_number'              => 'required|string|max:30',
-            'date_of_issuance'       => 'required|string|max:60',
-            'place_of_issuance'      => 'required|string|max:60',
-            'date_accomplished'      => 'required|string|max:30',
-            'passport_photo'         => 'nullable|image|max:4096',
-            'signature'              => 'nullable|image|max:2048',
+            'id_type' => 'required|string|max:50',
+            'id_number' => 'required|string|max:30',
+            'date_of_issuance' => 'required|string|max:60',
+            'place_of_issuance' => 'required|string|max:60',
+            'date_accomplished' => 'required|string|max:30',
+            'passport_photo' => 'nullable|image|max:4096',
+            'signature' => 'nullable|image|max:2048',
         ], [
             'passport_photo.uploaded' => self::uploadFailedMessage(4),
-            'signature.uploaded'      => self::uploadFailedMessage(2),
+            'signature.uploaded' => self::uploadFailedMessage(2),
         ]);
 
         // Save references
         PdsReference::where('user_id', $userId)->delete();
         foreach ($request->input('references') as $i => $ref) {
             PdsReference::create([
-                'user_id'    => $userId,
+                'user_id' => $userId,
                 'sort_order' => $i,
-                'name'       => $ref['name'],
-                'address'    => $ref['address'],
-                'telephone'  => $ref['telephone'],
+                'name' => $ref['name'],
+                'address' => $ref['address'],
+                'telephone' => $ref['telephone'],
             ]);
         }
 
         // Save government ID fields
         $govUpdates = [
-            'id_type'           => $request->input('id_type'),
-            'id_number'         => $request->input('id_number'),
-            'date_of_issuance'  => $request->input('date_of_issuance'),
+            'id_type' => $request->input('id_type'),
+            'id_number' => $request->input('id_number'),
+            'date_of_issuance' => $request->input('date_of_issuance'),
             'place_of_issuance' => $request->input('place_of_issuance'),
             'date_accomplished' => $request->input('date_accomplished'),
         ];

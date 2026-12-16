@@ -28,12 +28,17 @@ interface Props {
  * (the `recaptchaSiteKey` page prop), otherwise our own picture of letters and numbers. Plus the hidden trap box.
  */
 export default function CaptchaField(props: Props) {
-    const { recaptchaSiteKey } = usePage<{ recaptchaSiteKey?: string | null }>().props;
+    const { recaptchaSiteKey } = usePage<{ recaptchaSiteKey?: string | null }>()
+        .props;
     const { trap, onTrapChange } = props;
 
     return (
         <div>
-            {recaptchaSiteKey ? <RecaptchaBox siteKey={recaptchaSiteKey} {...props} /> : <PictureCode {...props} />}
+            {recaptchaSiteKey ? (
+                <RecaptchaBox siteKey={recaptchaSiteKey} {...props} />
+            ) : (
+                <PictureCode {...props} />
+            )}
 
             {/* A box people never see or reach (App\Support\Captcha::TRAP_FIELD): only a bot fills it, and is refused. */}
             <input
@@ -43,14 +48,25 @@ export default function CaptchaField(props: Props) {
                 autoComplete="off"
                 aria-hidden="true"
                 className="absolute -left-[9999px] h-px w-px opacity-0"
-                {...(onTrapChange ? { value: trap ?? '', onChange: (e) => onTrapChange(e.target.value) } : {})}
+                {...(onTrapChange
+                    ? {
+                          value: trap ?? '',
+                          onChange: (e) => onTrapChange(e.target.value),
+                      }
+                    : {})}
             />
         </div>
     );
 }
 
 /** A picture of a few letters and numbers, and a box to type them in. */
-function PictureCode({ error, processing = false, value, onChange, id = 'captcha' }: Props) {
+function PictureCode({
+    error,
+    processing = false,
+    value,
+    onChange,
+    id = 'captcha',
+}: Props) {
     const [stamp, setStamp] = useState(() => Date.now());
     const [typed, setTyped] = useState('');
     const [broken, setBroken] = useState(false);
@@ -73,14 +89,21 @@ function PictureCode({ error, processing = false, value, onChange, id = 'captcha
 
     return (
         <div>
-            <label htmlFor={id} className="mb-1 block text-sm font-medium text-gray-700">
+            <label
+                htmlFor={id}
+                className="mb-1 block text-sm font-medium text-gray-700"
+            >
                 Security code
             </label>
 
             <div className="mb-2 flex items-center gap-2">
                 {broken ? (
-                    <div style={PICTURE} className="flex items-center rounded-lg border border-gray-300 bg-gray-50 px-2 text-xs text-gray-500">
-                        The picture could not be loaded. Press the button to try again.
+                    <div
+                        style={PICTURE}
+                        className="flex items-center rounded-lg border border-gray-300 bg-gray-50 px-2 text-xs text-gray-500"
+                    >
+                        The picture could not be loaded. Press the button to try
+                        again.
                     </div>
                 ) : (
                     <img
@@ -89,7 +112,7 @@ function PictureCode({ error, processing = false, value, onChange, id = 'captcha
                         width={PICTURE.width}
                         height={PICTURE.height}
                         onError={() => setBroken(true)}
-                        className="select-none rounded-lg border border-gray-300"
+                        className="rounded-lg border border-gray-300 select-none"
                         draggable={false}
                     />
                 )}
@@ -108,7 +131,7 @@ function PictureCode({ error, processing = false, value, onChange, id = 'captcha
                 name="captcha"
                 type="text"
                 value={current}
-                onChange={e => set(e.target.value)}
+                onChange={(e) => set(e.target.value)}
                 maxLength={8}
                 required
                 autoComplete="off"
@@ -117,11 +140,16 @@ function PictureCode({ error, processing = false, value, onChange, id = 'captcha
                 placeholder="Type the letters and numbers you see"
                 aria-invalid={error ? true : undefined}
                 aria-describedby={error ? `${id}-error` : undefined}
-                className={`w-full rounded-lg border bg-white px-3 py-2 text-sm uppercase placeholder:normal-case focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-green-500 ${
+                className={`w-full rounded-lg border bg-white px-3 py-2 text-sm uppercase placeholder:normal-case focus:border-green-500 focus:ring-2 focus:ring-green-500 focus:outline-none ${
                     error ? 'border-red-400' : 'border-gray-300'
                 }`}
             />
-            <InputError id={`${id}-error`} message={error} className="mt-1 text-xs" role="alert" />
+            <InputError
+                id={`${id}-error`}
+                message={error}
+                className="mt-1 text-xs"
+                role="alert"
+            />
         </div>
     );
 }

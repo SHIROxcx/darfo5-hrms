@@ -17,7 +17,7 @@ return new class extends Migration
             $table->decimal('days_requested', 6, 2);
             $table->text('reason')->nullable();
             $table->enum('status', ['pending', 'approved', 'denied', 'cancelled'])
-                  ->default('pending');
+                ->default('pending');
             $table->unsignedBigInteger('reviewed_by')->nullable();
             $table->timestamp('reviewed_at')->nullable();
             $table->text('remarks')->nullable();
@@ -26,16 +26,16 @@ return new class extends Migration
             $table->softDeletes();
 
             $table->foreign('user_id')
-                  ->references('id')->on('users')
-                  ->cascadeOnDelete();
+                ->references('id')->on('users')
+                ->cascadeOnDelete();
 
             $table->foreign('leave_type_id')
-                  ->references('id')->on('leave_types')
-                  ->cascadeOnDelete();
+                ->references('id')->on('leave_types')
+                ->cascadeOnDelete();
 
             $table->foreign('reviewed_by')
-                  ->references('id')->on('users')
-                  ->nullOnDelete();
+                ->references('id')->on('users')
+                ->nullOnDelete();
         });
     }
 

@@ -9,10 +9,26 @@ interface Props {
 }
 
 export function StatusDot({ tone, children }: Props) {
-    const dot = tone === 'green' ? 'bg-green-700' : tone === 'amber' ? 'bg-amber-600' : tone === 'red' ? 'bg-red-600' : 'bg-gray-400';
-    const text = tone === 'green' ? 'text-green-800' : tone === 'amber' ? 'text-amber-800' : tone === 'red' ? 'text-red-700' : 'text-gray-500';
+    const dot =
+        tone === 'green'
+            ? 'bg-green-700'
+            : tone === 'amber'
+              ? 'bg-amber-600'
+              : tone === 'red'
+                ? 'bg-red-600'
+                : 'bg-gray-400';
+    const text =
+        tone === 'green'
+            ? 'text-green-800'
+            : tone === 'amber'
+              ? 'text-amber-800'
+              : tone === 'red'
+                ? 'text-red-700'
+                : 'text-gray-500';
     return (
-        <span className={`inline-flex items-center gap-1.5 text-xs font-medium ${text}`}>
+        <span
+            className={`inline-flex items-center gap-1.5 text-xs font-medium ${text}`}
+        >
             <span className={`h-1.5 w-1.5 rounded-full ${dot}`} />
             {children}
         </span>

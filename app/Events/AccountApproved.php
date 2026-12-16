@@ -17,7 +17,7 @@ class AccountApproved implements ShouldBroadcastNow
 
     public function broadcastOn(): array
     {
-        return [new PrivateChannel('user.' . $this->user->id)];
+        return [new PrivateChannel('user.'.$this->user->id)];
     }
 
     public function broadcastAs(): string
@@ -29,7 +29,7 @@ class AccountApproved implements ShouldBroadcastNow
     {
         return [
             'message' => 'Welcome to DARFO 5 - HRIS!',
-            'url'     => '/dashboard',
+            'url' => '/dashboard',
         ];
     }
 }

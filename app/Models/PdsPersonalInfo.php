@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class PdsPersonalInfo extends Model
 {
     protected $table = 'pds_personal_info';
- 
+
     protected $fillable = [
         'user_id',
         'date_of_birth', 'sex', 'birth_place', 'civil_status', 'mobile_number',
@@ -24,7 +24,7 @@ class PdsPersonalInfo extends Model
     ];
 
     protected $casts = ['date_of_birth' => 'date:Y-m-d'];
- 
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

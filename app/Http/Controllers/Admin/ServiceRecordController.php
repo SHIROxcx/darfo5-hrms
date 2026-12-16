@@ -15,17 +15,17 @@ class ServiceRecordController extends Controller
     private function rules(): array
     {
         return [
-            'date_from'                   => 'required|date',
-            'date_to'                     => 'nullable|date',
-            'designation'                 => 'required|string|max:255',
-            'employment_status'           => 'required|string|max:255',
-            'salary'                      => 'required|numeric|min:0',
+            'date_from' => 'required|date',
+            'date_to' => 'nullable|date',
+            'designation' => 'required|string|max:255',
+            'employment_status' => 'required|string|max:255',
+            'salary' => 'required|numeric|min:0',
             'station_place_of_assignment' => 'required|string|max:255',
-            'branch'                      => 'nullable|string|max:255',
-            'leave_without_pay'           => 'nullable|string',
-            'separation_date'             => 'nullable|date',
-            'separation_cause'            => 'nullable|string|max:255',
-            'remarks'                     => 'nullable|string|max:255',
+            'branch' => 'nullable|string|max:255',
+            'leave_without_pay' => 'nullable|string',
+            'separation_date' => 'nullable|date',
+            'separation_cause' => 'nullable|string|max:255',
+            'remarks' => 'nullable|string|max:255',
         ];
     }
 

@@ -13,7 +13,12 @@ const PAD_INK = '#111111';
 const PAD_EXPORT_SCALE = 3; // the picture is made 3x the pad's on-screen size, so it prints sharp
 const padLineWidth = (width: number) => Math.max(2, width * 0.005);
 
-function drawStrokes(ctx: CanvasRenderingContext2D, strokes: PadPoint[][], width: number, lineWidth: number) {
+function drawStrokes(
+    ctx: CanvasRenderingContext2D,
+    strokes: PadPoint[][],
+    width: number,
+    lineWidth: number,
+) {
     ctx.strokeStyle = PAD_INK;
     ctx.fillStyle = PAD_INK;
     ctx.lineWidth = lineWidth;
@@ -21,9 +26,10 @@ function drawStrokes(ctx: CanvasRenderingContext2D, strokes: PadPoint[][], width
     ctx.lineJoin = 'round';
 
     for (const stroke of strokes) {
-        const pts = stroke.map(p => ({ x: p.x * width, y: p.y * width }));
+        const pts = stroke.map((p) => ({ x: p.x * width, y: p.y * width }));
 
-        if (pts.length === 1) { // a single tap is a dot
+        if (pts.length === 1) {
+            // a single tap is a dot
             ctx.beginPath();
             ctx.arc(pts[0].x, pts[0].y, lineWidth / 2, 0, Math.PI * 2);
             ctx.fill();
@@ -34,18 +40,29 @@ function drawStrokes(ctx: CanvasRenderingContext2D, strokes: PadPoint[][], width
         ctx.beginPath();
         ctx.moveTo(pts[0].x, pts[0].y);
         for (let i = 1; i < pts.length - 1; i++) {
-            ctx.quadraticCurveTo(pts[i].x, pts[i].y, (pts[i].x + pts[i + 1].x) / 2, (pts[i].y + pts[i + 1].y) / 2);
+            ctx.quadraticCurveTo(
+                pts[i].x,
+                pts[i].y,
+                (pts[i].x + pts[i + 1].x) / 2,
+                (pts[i].y + pts[i + 1].y) / 2,
+            );
         }
         ctx.lineTo(pts[pts.length - 1].x, pts[pts.length - 1].y);
         ctx.stroke();
     }
 }
 
-export default function SignaturePadModal({ onSave, onClose }: { onSave: (blob: Blob) => void; onClose: () => void }) {
+export default function SignaturePadModal({
+    onSave,
+    onClose,
+}: {
+    onSave: (blob: Blob) => void;
+    onClose: () => void;
+}) {
     const dialogRef = useRef<HTMLDivElement>(null);
     const canvasRef = useRef<HTMLCanvasElement>(null);
-    const strokes   = useRef<PadPoint[][]>([]);
-    const drawing   = useRef<number | null>(null); // the pointerId that is drawing now; any other finger or pen is ignored
+    const strokes = useRef<PadPoint[][]>([]);
+    const drawing = useRef<number | null>(null); // the pointerId that is drawing now; any other finger or pen is ignored
     const [strokeCount, setStrokeCount] = useState(0);
 
     // Draw everything again at the pad's current size (crisp on high-density screens too).
@@ -53,9 +70,9 @@ export default function SignaturePadModal({ onSave, onClose }: { onSave: (blob: 
         const canvas = canvasRef.current;
         if (!canvas) return;
         const rect = canvas.getBoundingClientRect();
-        const dpr  = window.devicePixelRatio || 1;
+        const dpr = window.devicePixelRatio || 1;
         if (canvas.width !== Math.round(rect.width * dpr)) {
-            canvas.width  = Math.round(rect.width * dpr);
+            canvas.width = Math.round(rect.width * dpr);
             canvas.height = Math.round(rect.height * dpr);
         }
         const ctx = canvas.getContext('2d')!;
@@ -78,15 +95,26 @@ export default function SignaturePadModal({ onSave, onClose }: { onSave: (blob: 
 
     useEffect(() => {
         const onKey = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') { onClose(); return; }
+            if (e.key === 'Escape') {
+                onClose();
+                return;
+            }
             if (e.key !== 'Tab' || !dialogRef.current) return;
 
             // Keep Tab inside the window.
-            const items = Array.from(dialogRef.current.querySelectorAll<HTMLElement>('button:not([disabled])'));
+            const items = Array.from(
+                dialogRef.current.querySelectorAll<HTMLElement>(
+                    'button:not([disabled])',
+                ),
+            );
             if (items.length === 0) return;
             const first = items[0];
-            const last  = items[items.length - 1];
-            if (e.shiftKey && (document.activeElement === first || document.activeElement === dialogRef.current)) {
+            const last = items[items.length - 1];
+            if (
+                e.shiftKey &&
+                (document.activeElement === first ||
+                    document.activeElement === dialogRef.current)
+            ) {
                 e.preventDefault();
                 last.focus();
             } else if (!e.shiftKey && document.activeElement === last) {
@@ -103,7 +131,10 @@ export default function SignaturePadModal({ onSave, onClose }: { onSave: (blob: 
         // A stroke dragged past the edge is held at the edge, so what is drawn on the pad is what is saved.
         return {
             x: Math.min(Math.max((e.clientX - rect.left) / rect.width, 0), 1),
-            y: Math.min(Math.max((e.clientY - rect.top) / rect.width, 0), rect.height / rect.width),
+            y: Math.min(
+                Math.max((e.clientY - rect.top) / rect.width, 0),
+                rect.height / rect.width,
+            ),
         };
     };
 
@@ -146,47 +177,72 @@ export default function SignaturePadModal({ onSave, onClose }: { onSave: (blob: 
         const lineWidth = padLineWidth(width) * k;
         const margin = Math.ceil(lineWidth * 2 + 6 * k);
 
-        let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+        let minX = Infinity,
+            minY = Infinity,
+            maxX = -Infinity,
+            maxY = -Infinity;
         for (const stroke of strokes.current) {
             for (const p of stroke) {
-                minX = Math.min(minX, p.x * width * k); maxX = Math.max(maxX, p.x * width * k);
-                minY = Math.min(minY, p.y * width * k); maxY = Math.max(maxY, p.y * width * k);
+                minX = Math.min(minX, p.x * width * k);
+                maxX = Math.max(maxX, p.x * width * k);
+                minY = Math.min(minY, p.y * width * k);
+                maxY = Math.max(maxY, p.y * width * k);
             }
         }
 
         const out = document.createElement('canvas');
-        out.width  = Math.max(8, Math.ceil(maxX - minX + margin * 2));
+        out.width = Math.max(8, Math.ceil(maxX - minX + margin * 2));
         out.height = Math.max(8, Math.ceil(maxY - minY + margin * 2));
         const ctx = out.getContext('2d')!;
         ctx.translate(margin - minX, margin - minY);
         drawStrokes(ctx, strokes.current, width * k, lineWidth);
-        out.toBlob(blob => { if (blob) onSave(blob); }, 'image/png');
+        out.toBlob((blob) => {
+            if (blob) onSave(blob);
+        }, 'image/png');
     };
 
     const hasInk = strokeCount > 0;
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4">
-            <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="signature-pad-title" tabIndex={-1}
-                className="w-full max-w-xl rounded-2xl bg-white shadow-2xl overflow-hidden outline-none">
+            <div
+                ref={dialogRef}
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="signature-pad-title"
+                tabIndex={-1}
+                className="w-full max-w-xl overflow-hidden rounded-2xl bg-white shadow-2xl outline-none"
+            >
                 <div className="flex items-center justify-between border-b px-5 py-4">
                     <div>
-                        <h3 id="signature-pad-title" className="font-semibold text-green-800">Draw Your Signature</h3>
-                        <p className="text-xs text-gray-400 mt-0.5">Use your mouse, finger or pen</p>
+                        <h3
+                            id="signature-pad-title"
+                            className="font-semibold text-green-800"
+                        >
+                            Draw Your Signature
+                        </h3>
+                        <p className="mt-0.5 text-xs text-gray-400">
+                            Use your mouse, finger or pen
+                        </p>
                     </div>
-                    <button type="button" onClick={onClose} aria-label="Close" className="cursor-pointer text-gray-400 hover:text-gray-600">
+                    <button
+                        type="button"
+                        onClick={onClose}
+                        aria-label="Close"
+                        className="cursor-pointer text-gray-400 hover:text-gray-600"
+                    >
                         <X className="h-5 w-5" />
                     </button>
                 </div>
 
                 <div className="px-5 py-4">
-                    <div className="relative w-full aspect-5/2 rounded-xl border-2 border-dashed border-gray-300 bg-[#fff] overflow-hidden">
+                    <div className="relative aspect-5/2 w-full overflow-hidden rounded-xl border-2 border-dashed border-gray-300 bg-[#fff]">
                         {!hasInk && (
                             <span className="pointer-events-none absolute inset-0 flex items-center justify-center text-sm text-gray-300 select-none">
                                 Sign here
                             </span>
                         )}
-                        <span className="pointer-events-none absolute left-6 right-6 bottom-[28%] border-b border-gray-200" />
+                        <span className="pointer-events-none absolute right-6 bottom-[28%] left-6 border-b border-gray-200" />
                         <canvas
                             ref={canvasRef}
                             role="img"
@@ -198,34 +254,52 @@ export default function SignaturePadModal({ onSave, onClose }: { onSave: (blob: 
                             onPointerUp={endStroke}
                             onPointerCancel={endStroke}
                             onLostPointerCapture={endStroke}
-                            onContextMenu={e => e.preventDefault()}
+                            onContextMenu={(e) => e.preventDefault()}
                         />
                     </div>
                     <p className="mt-2 text-xs text-gray-400">
-                        Your signature is saved as a picture with a transparent background, the same as an uploaded one.
-                        Can&apos;t draw here? Close this window and upload an image instead.
+                        Your signature is saved as a picture with a transparent
+                        background, the same as an uploaded one. Can&apos;t draw
+                        here? Close this window and upload an image instead.
                     </p>
                 </div>
 
-                <div className="flex items-center justify-between px-5 py-4 border-t bg-gray-50">
+                <div className="flex items-center justify-between border-t bg-gray-50 px-5 py-4">
                     <div className="flex items-center gap-1">
-                        <button type="button" onClick={undo} disabled={!hasInk} title="Undo last stroke"
-                            className="flex items-center gap-1 rounded-lg border border-gray-200 bg-white p-3 text-xs font-medium text-gray-600 hover:bg-gray-100 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
-                            <Undo2 className="w-5 h-5" />
+                        <button
+                            type="button"
+                            onClick={undo}
+                            disabled={!hasInk}
+                            title="Undo last stroke"
+                            className="flex cursor-pointer items-center gap-1 rounded-lg border border-gray-200 bg-white p-3 text-xs font-medium text-gray-600 transition hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                            <Undo2 className="h-5 w-5" />
                         </button>
-                        <button type="button" onClick={clear} disabled={!hasInk} title="Clear"
-                            className="flex items-center gap-1 rounded-lg border border-gray-200 bg-white p-3 text-xs font-medium text-gray-600 hover:bg-gray-100 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
-                            <Eraser className="w-5 h-5" />
+                        <button
+                            type="button"
+                            onClick={clear}
+                            disabled={!hasInk}
+                            title="Clear"
+                            className="flex cursor-pointer items-center gap-1 rounded-lg border border-gray-200 bg-white p-3 text-xs font-medium text-gray-600 transition hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                            <Eraser className="h-5 w-5" />
                         </button>
                     </div>
                     <div className="flex items-center gap-2">
-                        <button type="button" onClick={onClose}
-                            className="cursor-pointer rounded-lg border border-gray-300 px-4 py-3 text-sm font-medium text-gray-600 hover:bg-gray-50 transition">
+                        <button
+                            type="button"
+                            onClick={onClose}
+                            className="cursor-pointer rounded-lg border border-gray-300 px-4 py-3 text-sm font-medium text-gray-600 transition hover:bg-gray-50"
+                        >
                             Cancel
                         </button>
-                        <button type="button" onClick={handleSave} disabled={!hasInk}
-                            className="flex cursor-pointer items-center gap-2 rounded-lg bg-green-600 px-4 py-3 text-sm font-semibold text-white hover:bg-green-700 transition disabled:opacity-60 disabled:cursor-not-allowed">
-                            <Check className="w-4 h-4" /> Use Signature
+                        <button
+                            type="button"
+                            onClick={handleSave}
+                            disabled={!hasInk}
+                            className="flex cursor-pointer items-center gap-2 rounded-lg bg-green-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                            <Check className="h-4 w-4" /> Use Signature
                         </button>
                     </div>
                 </div>

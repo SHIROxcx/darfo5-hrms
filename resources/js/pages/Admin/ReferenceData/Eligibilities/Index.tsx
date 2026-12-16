@@ -19,14 +19,29 @@ export default function EligibilitiesIndex({ eligibilities }: Props) {
             baseUrl="/admin/reference-data/eligibilities"
             items={eligibilities}
             fields={[
-                { key: 'title', label: 'Eligibility Title', required: true, placeholder: 'e.g. Career Service Professional' },
-                { key: 'abbreviation', label: 'Abbreviation', placeholder: 'e.g. CSP' },
+                {
+                    key: 'title',
+                    label: 'Eligibility Title',
+                    required: true,
+                    placeholder: 'e.g. Career Service Professional',
+                },
+                {
+                    key: 'abbreviation',
+                    label: 'Abbreviation',
+                    placeholder: 'e.g. CSP',
+                },
             ]}
-            getLabel={e => e.title}
+            getLabel={(e) => e.title}
             itemNoun="Eligibility"
             breadcrumbs={[
-                { title: 'Reference Data', href: '/admin/reference-data/divisions' },
-                { title: 'Eligibilities', href: '/admin/reference-data/eligibilities' },
+                {
+                    title: 'Reference Data',
+                    href: '/admin/reference-data/divisions',
+                },
+                {
+                    title: 'Eligibilities',
+                    href: '/admin/reference-data/eligibilities',
+                },
             ]}
         />
     );

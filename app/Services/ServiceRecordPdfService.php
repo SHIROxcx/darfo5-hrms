@@ -3,8 +3,8 @@
 namespace App\Services;
 
 use App\Models\User;
-use Spatie\Browsershot\Browsershot;
 use App\Support\PdfBrowsershot;
+use Spatie\Browsershot\Browsershot;
 
 class ServiceRecordPdfService
 {
@@ -19,11 +19,11 @@ class ServiceRecordPdfService
         $user->loadMissing(['pdsPersonalInfo', 'serviceRecords' => fn ($q) => $q->orderBy('date_from')]);
 
         return view('service-records.pdf', [
-            'user'           => $user,
-            'pds'            => $user->pdsPersonalInfo,
+            'user' => $user,
+            'pds' => $user->pdsPersonalInfo,
             'serviceRecords' => $user->serviceRecords,
-            'daLogo'         => $this->fileToDataUri(public_path('images/da-rfo5-logo.png')),
-            'preview'        => $preview,
+            'daLogo' => $this->fileToDataUri(public_path('images/da-rfo5-logo.png')),
+            'preview' => $preview,
         ])->render();
     }
 
@@ -38,8 +38,8 @@ class ServiceRecordPdfService
     public function filenameFor(User $user): string
     {
         return 'Service_Record_'
-            . str_replace(' ', '_', strtoupper($user->last_name ?? 'EMPLOYEE'))
-            . '_' . $user->id . '.pdf';
+            .str_replace(' ', '_', strtoupper($user->last_name ?? 'EMPLOYEE'))
+            .'_'.$user->id.'.pdf';
     }
 
     private function buildBrowsershot(string $html): Browsershot
@@ -55,7 +55,7 @@ class ServiceRecordPdfService
 
     private function fileToDataUri(string $absolutePath): ?string
     {
-        if (!is_file($absolutePath)) {
+        if (! is_file($absolutePath)) {
             return null;
         }
 

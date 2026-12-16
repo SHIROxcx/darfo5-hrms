@@ -12,9 +12,7 @@ class ServiceRecordBulkPdfController extends Controller
 {
     private const MAX_EMPLOYEES = 20;
 
-    public function __construct(private ServiceRecordPdfService $pdfService)
-    {
-    }
+    public function __construct(private ServiceRecordPdfService $pdfService) {}
 
     /**
      * Generate a Service Record PDF for each selected employee and
@@ -23,10 +21,10 @@ class ServiceRecordBulkPdfController extends Controller
     public function bulk(Request $request)
     {
         $data = $request->validate([
-            'user_tokens'   => 'required|array|min:1|max:' . self::MAX_EMPLOYEES,
+            'user_tokens' => 'required|array|min:1|max:'.self::MAX_EMPLOYEES,
             'user_tokens.*' => 'string|exists:users,public_token',
         ], [
-            'user_tokens.max' => 'You can generate up to ' . self::MAX_EMPLOYEES . ' Service Records at a time.',
+            'user_tokens.max' => 'You can generate up to '.self::MAX_EMPLOYEES.' Service Records at a time.',
         ]);
 
         // Rendering each PDF spins up headless Chrome (~3-5s apiece); a full
@@ -36,9 +34,9 @@ class ServiceRecordBulkPdfController extends Controller
 
         $users = User::whereIn('public_token', $data['user_tokens'])->get();
 
-        $zipPath = tempnam(sys_get_temp_dir(), 'service-records-') . '.zip';
+        $zipPath = tempnam(sys_get_temp_dir(), 'service-records-').'.zip';
 
-        $zip = new ZipArchive();
+        $zip = new ZipArchive;
         $zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE);
 
         $usedNames = [];
@@ -48,7 +46,7 @@ class ServiceRecordBulkPdfController extends Controller
             $filename = $this->pdfService->filenameFor($user);
             if (isset($usedNames[$filename])) {
                 $usedNames[$filename]++;
-                $filename = pathinfo($filename, PATHINFO_FILENAME) . '_' . $usedNames[$filename] . '.pdf';
+                $filename = pathinfo($filename, PATHINFO_FILENAME).'_'.$usedNames[$filename].'.pdf';
             } else {
                 $usedNames[$filename] = 1;
             }
@@ -58,7 +56,7 @@ class ServiceRecordBulkPdfController extends Controller
 
         $zip->close();
 
-        $zipFilename = 'Service_Records_' . now()->format('Ymd_His') . '.zip';
+        $zipFilename = 'Service_Records_'.now()->format('Ymd_His').'.zip';
 
         return response()->download($zipPath, $zipFilename)->deleteFileAfterSend(true);
     }

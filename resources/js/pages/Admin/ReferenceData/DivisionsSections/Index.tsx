@@ -1,10 +1,22 @@
-import AppLayout from '@/layouts/app-layout';
-import type { BreadcrumbItem } from '@/types';
 import { Head, router } from '@inertiajs/react';
 import axios from 'axios';
-import { ArrowRightLeft, Building2, ChevronLeft, FolderOpen, Loader2, Pencil, Plus, Search, SearchX, Trash2, X } from 'lucide-react';
+import {
+    ArrowRightLeft,
+    Building2,
+    ChevronLeft,
+    FolderOpen,
+    Loader2,
+    Pencil,
+    Plus,
+    Search,
+    SearchX,
+    Trash2,
+    X,
+} from 'lucide-react';
 import { useEffect, useState } from 'react';
 import Swal from 'sweetalert2';
+import AppLayout from '@/layouts/app-layout';
+import type { BreadcrumbItem } from '@/types';
 
 interface Section {
     id: number;
@@ -43,7 +55,7 @@ const DESKTOP_BREAKPOINT = 1024;
 
 function useIsDesktop(breakpoint = DESKTOP_BREAKPOINT): boolean {
     const [isDesktop, setIsDesktop] = useState(() =>
-        typeof window === 'undefined' ? true : window.innerWidth >= breakpoint
+        typeof window === 'undefined' ? true : window.innerWidth >= breakpoint,
     );
 
     useEffect(() => {
@@ -57,10 +69,15 @@ function useIsDesktop(breakpoint = DESKTOP_BREAKPOINT): boolean {
     return isDesktop;
 }
 
-const inputCls = 'w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-green-600 focus:ring-1 focus:ring-green-600';
-const errorInputCls = 'w-full rounded-lg border border-red-400 px-3 py-2 text-sm outline-none focus:border-red-500 focus:ring-1 focus:ring-red-500';
+const inputCls =
+    'w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-green-600 focus:ring-1 focus:ring-green-600';
+const errorInputCls =
+    'w-full rounded-lg border border-red-400 px-3 py-2 text-sm outline-none focus:border-red-500 focus:ring-1 focus:ring-red-500';
 
-function firstErrorMessage(errors: Record<string, string>, fallback: string): string {
+function firstErrorMessage(
+    errors: Record<string, string>,
+    fallback: string,
+): string {
     const values = Object.values(errors);
     return values.length > 0 ? values[0] : fallback;
 }
@@ -81,33 +98,77 @@ interface FormModalProps {
     initial?: { name: string; abbreviation: string };
 }
 
-function FormModal({ title, onClose, onSave, saving, errors, initial }: FormModalProps) {
-    const [form, setForm] = useState({ name: initial?.name ?? '', abbreviation: initial?.abbreviation ?? '' });
+function FormModal({
+    title,
+    onClose,
+    onSave,
+    saving,
+    errors,
+    initial,
+}: FormModalProps) {
+    const [form, setForm] = useState({
+        name: initial?.name ?? '',
+        abbreviation: initial?.abbreviation ?? '',
+    });
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
             <div className="w-full max-w-md rounded-2xl bg-white shadow-2xl">
                 <div className="flex items-center justify-between border-b px-6 py-4">
                     <h3 className="font-semibold text-green-800">{title}</h3>
-                    <button onClick={onClose} className="cursor-pointer text-gray-400 hover:text-gray-600"><X className="h-5 w-5" /></button>
+                    <button
+                        onClick={onClose}
+                        className="cursor-pointer text-gray-400 hover:text-gray-600"
+                    >
+                        <X className="h-5 w-5" />
+                    </button>
                 </div>
                 <div className="space-y-4 px-6 py-5">
                     <div>
-                        <label className="mb-1 block text-xs font-medium text-gray-500">Name<span className="text-red-500"> *</span></label>
-                        <input value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
-                            className={errors.name ? errorInputCls : inputCls} />
-                        {errors.name && <p className="mt-1 text-xs text-red-500">{errors.name}</p>}
+                        <label className="mb-1 block text-xs font-medium text-gray-500">
+                            Name<span className="text-red-500"> *</span>
+                        </label>
+                        <input
+                            value={form.name}
+                            onChange={(e) =>
+                                setForm((f) => ({ ...f, name: e.target.value }))
+                            }
+                            className={errors.name ? errorInputCls : inputCls}
+                        />
+                        {errors.name && (
+                            <p className="mt-1 text-xs text-red-500">
+                                {errors.name}
+                            </p>
+                        )}
                     </div>
                     <div>
-                        <label className="mb-1 block text-xs font-medium text-gray-500">Abbreviation</label>
-                        <input value={form.abbreviation} onChange={e => setForm(f => ({ ...f, abbreviation: e.target.value }))}
-                            className={inputCls} />
+                        <label className="mb-1 block text-xs font-medium text-gray-500">
+                            Abbreviation
+                        </label>
+                        <input
+                            value={form.abbreviation}
+                            onChange={(e) =>
+                                setForm((f) => ({
+                                    ...f,
+                                    abbreviation: e.target.value,
+                                }))
+                            }
+                            className={inputCls}
+                        />
                     </div>
                 </div>
                 <div className="flex justify-end gap-2 border-t px-6 py-4">
-                    <button onClick={onClose} className="cursor-pointer rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50 transition">Cancel</button>
-                    <button onClick={() => onSave(form)} disabled={saving}
-                        className="flex cursor-pointer items-center gap-2 rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white hover:bg-green-700 transition disabled:opacity-60">
+                    <button
+                        onClick={onClose}
+                        className="cursor-pointer rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-600 transition hover:bg-gray-50"
+                    >
+                        Cancel
+                    </button>
+                    <button
+                        onClick={() => onSave(form)}
+                        disabled={saving}
+                        className="flex cursor-pointer items-center gap-2 rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-green-700 disabled:opacity-60"
+                    >
                         {saving && <Loader2 className="h-4 w-4 animate-spin" />}
                         {saving ? 'Saving...' : 'Save'}
                     </button>
@@ -129,48 +190,89 @@ interface MoveSectionModalProps {
     error?: string;
 }
 
-function MoveSectionModal({ section, currentDivision, divisions, onClose, onMove, moving, error }: MoveSectionModalProps) {
+function MoveSectionModal({
+    section,
+    currentDivision,
+    divisions,
+    onClose,
+    onMove,
+    moving,
+    error,
+}: MoveSectionModalProps) {
     const [targetId, setTargetId] = useState<number | ''>('');
-    const targetOptions = divisions.filter(d => d.id !== currentDivision.id);
+    const targetOptions = divisions.filter((d) => d.id !== currentDivision.id);
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
             <div className="w-full max-w-md rounded-2xl bg-white shadow-2xl">
                 <div className="flex items-center justify-between border-b px-6 py-4">
-                    <h3 className="font-semibold text-green-800">Move Section</h3>
-                    <button onClick={onClose} className="cursor-pointer text-gray-400 hover:text-gray-600"><X className="h-5 w-5" /></button>
+                    <h3 className="font-semibold text-green-800">
+                        Move Section
+                    </h3>
+                    <button
+                        onClick={onClose}
+                        className="cursor-pointer text-gray-400 hover:text-gray-600"
+                    >
+                        <X className="h-5 w-5" />
+                    </button>
                 </div>
                 <div className="space-y-4 px-6 py-5">
                     <div>
-                        <p className="text-sm font-semibold text-gray-800">{section.name}</p>
-                        <p className="text-xs text-gray-500">Currently under {currentDivision.name}</p>
+                        <p className="text-sm font-semibold text-gray-800">
+                            {section.name}
+                        </p>
+                        <p className="text-xs text-gray-500">
+                            Currently under {currentDivision.name}
+                        </p>
                     </div>
                     <div>
-                        <label className="mb-1 block text-xs font-medium text-gray-500">Move to Division<span className="text-red-500"> *</span></label>
+                        <label className="mb-1 block text-xs font-medium text-gray-500">
+                            Move to Division
+                            <span className="text-red-500"> *</span>
+                        </label>
                         <select
                             value={targetId}
-                            onChange={e => setTargetId(e.target.value ? Number(e.target.value) : '')}
+                            onChange={(e) =>
+                                setTargetId(
+                                    e.target.value
+                                        ? Number(e.target.value)
+                                        : '',
+                                )
+                            }
                             className={error ? errorInputCls : inputCls}
                         >
                             <option value="">Select a division...</option>
-                            {targetOptions.map(d => (
-                                <option key={d.id} value={d.id}>{d.name}</option>
+                            {targetOptions.map((d) => (
+                                <option key={d.id} value={d.id}>
+                                    {d.name}
+                                </option>
                             ))}
                         </select>
-                        {error && <p className="mt-1 text-xs text-red-500">{error}</p>}
+                        {error && (
+                            <p className="mt-1 text-xs text-red-500">{error}</p>
+                        )}
                     </div>
                     {targetId !== '' && section.employees_count > 0 && (
                         <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
-                            This will also update <strong>{section.employees_count}</strong> employee{section.employees_count !== 1 ? 's' : ''} currently assigned to this section — their Division will change to the selected division.
+                            This will also update{' '}
+                            <strong>{section.employees_count}</strong> employee
+                            {section.employees_count !== 1 ? 's' : ''} currently
+                            assigned to this section — their Division will
+                            change to the selected division.
                         </div>
                     )}
                 </div>
                 <div className="flex justify-end gap-2 border-t px-6 py-4">
-                    <button onClick={onClose} className="cursor-pointer rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50 transition">Cancel</button>
+                    <button
+                        onClick={onClose}
+                        className="cursor-pointer rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-600 transition hover:bg-gray-50"
+                    >
+                        Cancel
+                    </button>
                     <button
                         onClick={() => targetId !== '' && onMove(targetId)}
                         disabled={moving || targetId === ''}
-                        className="flex cursor-pointer items-center gap-2 rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white hover:bg-green-700 transition disabled:cursor-not-allowed disabled:opacity-60"
+                        className="flex cursor-pointer items-center gap-2 rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-60"
                     >
                         {moving && <Loader2 className="h-4 w-4 animate-spin" />}
                         {moving ? 'Moving...' : 'Move Section'}
@@ -198,29 +300,40 @@ interface DivisionsPanelProps {
 }
 
 function DivisionsPanel({
-    divisions, hasAnyDivisions, selectedId, showSelection, search, onSearchChange,
-    onSelect, onAdd, onEdit, onDelete, deletingId,
+    divisions,
+    hasAnyDivisions,
+    selectedId,
+    showSelection,
+    search,
+    onSearchChange,
+    onSelect,
+    onAdd,
+    onEdit,
+    onDelete,
+    deletingId,
 }: DivisionsPanelProps) {
     return (
         <>
             <div className="flex shrink-0 items-center justify-between gap-2 border-b border-gray-100 px-4 py-3">
-                <h2 className="text-sm font-semibold text-gray-800">Divisions</h2>
+                <h2 className="text-sm font-semibold text-gray-800">
+                    Divisions
+                </h2>
                 <button
                     onClick={onAdd}
-                    className="flex cursor-pointer items-center gap-1 rounded-lg bg-green-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-green-700 transition"
+                    className="flex cursor-pointer items-center gap-1 rounded-lg bg-green-600 px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-green-700"
                 >
                     <Plus className="h-3.5 w-3.5" /> Add
                 </button>
             </div>
             <div className="shrink-0 border-b border-gray-100 p-3">
                 <div className="relative">
-                    <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+                    <Search className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-gray-400" />
                     <input
                         type="text"
                         placeholder="Search divisions..."
                         value={search}
-                        onChange={e => onSearchChange(e.target.value)}
-                        className="w-full rounded-lg border border-gray-300 py-1.5 pl-9 pr-3 text-sm focus:outline-none focus:ring-2 focus:ring-green-500"
+                        onChange={(e) => onSearchChange(e.target.value)}
+                        className="w-full rounded-lg border border-gray-300 py-1.5 pr-3 pl-9 text-sm focus:ring-2 focus:ring-green-500 focus:outline-none"
                     />
                 </div>
             </div>
@@ -229,45 +342,77 @@ function DivisionsPanel({
                     hasAnyDivisions ? (
                         <div className="flex h-full flex-col items-center justify-center gap-2 px-4 py-10 text-center">
                             <SearchX className="h-8 w-8 text-gray-300" />
-                            <p className="text-sm font-medium text-gray-500">No divisions match &ldquo;{search}&rdquo;</p>
-                            <button onClick={() => onSearchChange('')} className="cursor-pointer text-xs font-semibold text-green-700 hover:underline">
+                            <p className="text-sm font-medium text-gray-500">
+                                No divisions match &ldquo;{search}&rdquo;
+                            </p>
+                            <button
+                                onClick={() => onSearchChange('')}
+                                className="cursor-pointer text-xs font-semibold text-green-700 hover:underline"
+                            >
                                 Clear search
                             </button>
                         </div>
                     ) : (
                         <div className="flex h-full flex-col items-center justify-center gap-2 px-4 py-10 text-center">
                             <Building2 className="h-8 w-8 text-gray-300" />
-                            <p className="text-sm font-medium text-gray-500">No divisions yet</p>
-                            <p className="text-xs text-gray-400">Get started by adding your first division.</p>
+                            <p className="text-sm font-medium text-gray-500">
+                                No divisions yet
+                            </p>
+                            <p className="text-xs text-gray-400">
+                                Get started by adding your first division.
+                            </p>
                             <button
                                 onClick={onAdd}
-                                className="mt-1 flex cursor-pointer items-center gap-1.5 rounded-lg bg-green-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-green-700 transition"
+                                className="mt-1 flex cursor-pointer items-center gap-1.5 rounded-lg bg-green-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-green-700"
                             >
                                 <Plus className="h-3.5 w-3.5" /> Add Division
                             </button>
                         </div>
                     )
                 ) : (
-                    divisions.map(d => (
+                    divisions.map((d) => (
                         <div
                             key={d.id}
                             onClick={() => onSelect(d)}
                             className={`flex cursor-pointer items-center justify-between gap-2 border-b border-gray-50 px-4 py-3 transition ${
-                                deletingId === d.id ? 'opacity-50' : showSelection && selectedId === d.id ? 'bg-green-50' : 'hover:bg-gray-50'
+                                deletingId === d.id
+                                    ? 'opacity-50'
+                                    : showSelection && selectedId === d.id
+                                      ? 'bg-green-50'
+                                      : 'hover:bg-gray-50'
                             }`}
                         >
                             <div className="min-w-0">
-                                <p className={`truncate text-sm font-medium ${showSelection && selectedId === d.id ? 'text-green-800' : 'text-gray-800'}`}>{d.name}</p>
-                                <p className="text-xs text-gray-400">{d.abbreviation || '—'} · {d.sections.length} section{d.sections.length !== 1 ? 's' : ''}</p>
+                                <p
+                                    className={`truncate text-sm font-medium ${showSelection && selectedId === d.id ? 'text-green-800' : 'text-gray-800'}`}
+                                >
+                                    {d.name}
+                                </p>
+                                <p className="text-xs text-gray-400">
+                                    {d.abbreviation || '—'} ·{' '}
+                                    {d.sections.length} section
+                                    {d.sections.length !== 1 ? 's' : ''}
+                                </p>
                             </div>
                             {deletingId === d.id ? (
                                 <Loader2 className="h-4 w-4 shrink-0 animate-spin text-gray-400" />
                             ) : (
-                                <div className="flex shrink-0 items-center gap-1" onClick={e => e.stopPropagation()}>
-                                    <button onClick={() => onEdit(d)} className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-green-600 hover:bg-green-100 active:bg-green-100 transition" title="Edit Division">
+                                <div
+                                    className="flex shrink-0 items-center gap-1"
+                                    onClick={(e) => e.stopPropagation()}
+                                >
+                                    <button
+                                        onClick={() => onEdit(d)}
+                                        className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-green-600 transition hover:bg-green-100 active:bg-green-100"
+                                        title="Edit Division"
+                                    >
                                         <Pencil className="h-3.5 w-3.5" />
                                     </button>
-                                    <button onClick={() => onDelete(d)} className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-red-500 hover:bg-red-100 active:bg-red-100 transition" title="Delete Division">
+                                    <button
+                                        onClick={() => onDelete(d)}
+                                        className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-red-500 transition hover:bg-red-100 active:bg-red-100"
+                                        title="Delete Division"
+                                    >
                                         <Trash2 className="h-3.5 w-3.5" />
                                     </button>
                                 </div>
@@ -293,65 +438,119 @@ interface SectionsPanelProps {
     deletingId: number | null;
 }
 
-function SectionsPanel({ division, variant, onBack, onAdd, onEdit, onMove, onDelete, deletingId }: SectionsPanelProps) {
+function SectionsPanel({
+    division,
+    variant,
+    onBack,
+    onAdd,
+    onEdit,
+    onMove,
+    onDelete,
+    deletingId,
+}: SectionsPanelProps) {
     return (
         <>
             <div className="shrink-0 border-b border-gray-100">
                 {onBack && (
-                    <button onClick={onBack} className="flex cursor-pointer items-center gap-1 px-4 pt-3 text-xs font-medium text-gray-500 hover:text-green-700 transition">
+                    <button
+                        onClick={onBack}
+                        className="flex cursor-pointer items-center gap-1 px-4 pt-3 text-xs font-medium text-gray-500 transition hover:text-green-700"
+                    >
                         <ChevronLeft className="h-3.5 w-3.5" /> Divisions
                     </button>
                 )}
                 <div className="flex items-center justify-between gap-2 px-4 py-3 sm:px-5">
                     <div className="min-w-0">
                         <h2 className="truncate text-sm font-semibold text-gray-800">
-                            {onBack ? division.name : `Sections under ${division.name}`}
+                            {onBack
+                                ? division.name
+                                : `Sections under ${division.name}`}
                         </h2>
-                        <p className="text-xs text-gray-400">{division.sections.length} section{division.sections.length !== 1 ? 's' : ''}</p>
+                        <p className="text-xs text-gray-400">
+                            {division.sections.length} section
+                            {division.sections.length !== 1 ? 's' : ''}
+                        </p>
                     </div>
                     <button
                         onClick={onAdd}
-                        className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg bg-green-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-green-700 transition"
+                        className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg bg-green-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-green-700"
                     >
                         <Plus className="h-3.5 w-3.5" /> Add Section
                     </button>
                 </div>
             </div>
 
-            <div className="min-h-0 flex-1 overflow-y-auto overflow-x-auto">
+            <div className="min-h-0 flex-1 overflow-x-auto overflow-y-auto">
                 {division.sections.length === 0 ? (
                     <div className="flex h-full flex-col items-center justify-center gap-2 px-4 py-10 text-center">
                         <FolderOpen className="h-8 w-8 text-gray-300" />
-                        <p className="text-sm font-medium text-gray-500">No sections yet</p>
-                        <p className="text-xs text-gray-400">Add the first section under {division.name}.</p>
+                        <p className="text-sm font-medium text-gray-500">
+                            No sections yet
+                        </p>
+                        <p className="text-xs text-gray-400">
+                            Add the first section under {division.name}.
+                        </p>
                     </div>
                 ) : variant === 'table' ? (
                     <table className="w-full text-sm">
-                        <thead className="sticky top-0 z-10 border-b border-gray-100 bg-gray-50 text-xs uppercase tracking-wider text-gray-600">
+                        <thead className="sticky top-0 z-10 border-b border-gray-100 bg-gray-50 text-xs tracking-wider text-gray-600 uppercase">
                             <tr>
                                 <th className="px-5 py-3 text-left">Name</th>
-                                <th className="px-5 py-3 text-left">Abbreviation</th>
-                                <th className="px-5 py-3 text-center">Actions</th>
+                                <th className="px-5 py-3 text-left">
+                                    Abbreviation
+                                </th>
+                                <th className="px-5 py-3 text-center">
+                                    Actions
+                                </th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-gray-100">
-                            {division.sections.map(s => (
-                                <tr key={s.id} className={`transition ${deletingId === s.id ? 'opacity-50' : 'hover:bg-gray-50'}`}>
-                                    <td className="px-5 py-3 text-gray-700">{s.name}</td>
-                                    <td className="px-5 py-3 text-gray-700">{s.abbreviation || <span className="italic text-gray-300">—</span>}</td>
+                            {division.sections.map((s) => (
+                                <tr
+                                    key={s.id}
+                                    className={`transition ${deletingId === s.id ? 'opacity-50' : 'hover:bg-gray-50'}`}
+                                >
+                                    <td className="px-5 py-3 text-gray-700">
+                                        {s.name}
+                                    </td>
+                                    <td className="px-5 py-3 text-gray-700">
+                                        {s.abbreviation || (
+                                            <span className="text-gray-300 italic">
+                                                —
+                                            </span>
+                                        )}
+                                    </td>
                                     <td className="px-5 py-3">
                                         <div className="flex items-center justify-center gap-2">
                                             {deletingId === s.id ? (
                                                 <Loader2 className="h-4 w-4 animate-spin text-gray-400" />
                                             ) : (
                                                 <>
-                                                    <button onClick={() => onEdit(s)} className="cursor-pointer rounded-lg p-1.5 text-green-600 hover:bg-green-50 transition" title="Edit Section">
+                                                    <button
+                                                        onClick={() =>
+                                                            onEdit(s)
+                                                        }
+                                                        className="cursor-pointer rounded-lg p-1.5 text-green-600 transition hover:bg-green-50"
+                                                        title="Edit Section"
+                                                    >
                                                         <Pencil className="h-4 w-4" />
                                                     </button>
-                                                    <button onClick={() => onMove(s)} className="cursor-pointer rounded-lg p-1.5 text-blue-600 hover:bg-blue-50 transition" title="Move to another Division">
+                                                    <button
+                                                        onClick={() =>
+                                                            onMove(s)
+                                                        }
+                                                        className="cursor-pointer rounded-lg p-1.5 text-blue-600 transition hover:bg-blue-50"
+                                                        title="Move to another Division"
+                                                    >
                                                         <ArrowRightLeft className="h-4 w-4" />
                                                     </button>
-                                                    <button onClick={() => onDelete(s)} className="cursor-pointer rounded-lg p-1.5 text-red-500 hover:bg-red-50 transition" title="Delete Section">
+                                                    <button
+                                                        onClick={() =>
+                                                            onDelete(s)
+                                                        }
+                                                        className="cursor-pointer rounded-lg p-1.5 text-red-500 transition hover:bg-red-50"
+                                                        title="Delete Section"
+                                                    >
                                                         <Trash2 className="h-4 w-4" />
                                                     </button>
                                                 </>
@@ -364,23 +563,42 @@ function SectionsPanel({ division, variant, onBack, onAdd, onEdit, onMove, onDel
                     </table>
                 ) : (
                     <div className="divide-y divide-gray-100">
-                        {division.sections.map(s => (
-                            <div key={s.id} className={`flex items-center justify-between gap-3 px-4 py-3.5 transition ${deletingId === s.id ? 'opacity-50' : ''}`}>
+                        {division.sections.map((s) => (
+                            <div
+                                key={s.id}
+                                className={`flex items-center justify-between gap-3 px-4 py-3.5 transition ${deletingId === s.id ? 'opacity-50' : ''}`}
+                            >
                                 <div className="min-w-0">
-                                    <p className="truncate text-sm font-medium text-gray-800">{s.name}</p>
-                                    <p className="text-xs text-gray-400">{s.abbreviation || '—'}</p>
+                                    <p className="truncate text-sm font-medium text-gray-800">
+                                        {s.name}
+                                    </p>
+                                    <p className="text-xs text-gray-400">
+                                        {s.abbreviation || '—'}
+                                    </p>
                                 </div>
                                 {deletingId === s.id ? (
                                     <Loader2 className="h-4 w-4 shrink-0 animate-spin text-gray-400" />
                                 ) : (
                                     <div className="flex shrink-0 items-center gap-1">
-                                        <button onClick={() => onEdit(s)} className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg text-green-600 active:bg-green-100" title="Edit Section">
+                                        <button
+                                            onClick={() => onEdit(s)}
+                                            className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg text-green-600 active:bg-green-100"
+                                            title="Edit Section"
+                                        >
                                             <Pencil className="h-4 w-4" />
                                         </button>
-                                        <button onClick={() => onMove(s)} className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg text-blue-600 active:bg-blue-100" title="Move to another Division">
+                                        <button
+                                            onClick={() => onMove(s)}
+                                            className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg text-blue-600 active:bg-blue-100"
+                                            title="Move to another Division"
+                                        >
                                             <ArrowRightLeft className="h-4 w-4" />
                                         </button>
-                                        <button onClick={() => onDelete(s)} className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg text-red-500 active:bg-red-100" title="Delete Section">
+                                        <button
+                                            onClick={() => onDelete(s)}
+                                            className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg text-red-500 active:bg-red-100"
+                                            title="Delete Section"
+                                        >
                                             <Trash2 className="h-4 w-4" />
                                         </button>
                                     </div>
@@ -398,7 +616,9 @@ export default function DivisionsSectionsIndex({ divisions }: Props) {
     const isDesktop = useIsDesktop();
 
     const [search, setSearch] = useState('');
-    const [selectedId, setSelectedId] = useState<number | null>(divisions[0]?.id ?? null);
+    const [selectedId, setSelectedId] = useState<number | null>(
+        divisions[0]?.id ?? null,
+    );
     const [mobileView, setMobileView] = useState<'list' | 'detail'>('list');
 
     const [divModal, setDivModal] = useState<'new' | Division | null>(null);
@@ -408,27 +628,40 @@ export default function DivisionsSectionsIndex({ divisions }: Props) {
     const [moving, setMoving] = useState(false);
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [moveError, setMoveError] = useState<string | undefined>(undefined);
-    const [deletingDivisionId, setDeletingDivisionId] = useState<number | null>(null);
-    const [deletingSectionId, setDeletingSectionId] = useState<number | null>(null);
+    const [deletingDivisionId, setDeletingDivisionId] = useState<number | null>(
+        null,
+    );
+    const [deletingSectionId, setDeletingSectionId] = useState<number | null>(
+        null,
+    );
 
     useEffect(() => {
-        if (selectedId === null && divisions.length > 0) setSelectedId(divisions[0].id);
-        if (selectedId !== null && !divisions.some(d => d.id === selectedId)) {
+        if (selectedId === null && divisions.length > 0)
+            setSelectedId(divisions[0].id);
+        if (
+            selectedId !== null &&
+            !divisions.some((d) => d.id === selectedId)
+        ) {
             setSelectedId(divisions[0]?.id ?? null);
         }
     }, [divisions]);
 
-    const filteredDivisions = divisions.filter(d =>
-        !search.trim() || d.name.toLowerCase().includes(search.toLowerCase()) || (d.abbreviation ?? '').toLowerCase().includes(search.toLowerCase())
+    const filteredDivisions = divisions.filter(
+        (d) =>
+            !search.trim() ||
+            d.name.toLowerCase().includes(search.toLowerCase()) ||
+            (d.abbreviation ?? '').toLowerCase().includes(search.toLowerCase()),
     );
-    const selectedDivision = divisions.find(d => d.id === selectedId) ?? null;
+    const selectedDivision = divisions.find((d) => d.id === selectedId) ?? null;
 
     // Division CRUD
 
     function saveDivision(form: { name: string; abbreviation: string }) {
         setSaving(true);
         const isNew = divModal === 'new';
-        const url = isNew ? '/admin/reference-data/divisions' : `/admin/reference-data/divisions/${(divModal as Division).id}`;
+        const url = isNew
+            ? '/admin/reference-data/divisions'
+            : `/admin/reference-data/divisions/${(divModal as Division).id}`;
         const method: 'post' | 'put' = isNew ? 'post' : 'put';
 
         router[method](url, form, {
@@ -437,12 +670,21 @@ export default function DivisionsSectionsIndex({ divisions }: Props) {
                 setSaving(false);
                 setDivModal(null);
                 setErrors({});
-                Toast.fire({ icon: 'success', title: `Division ${isNew ? 'added' : 'updated'}.` });
+                Toast.fire({
+                    icon: 'success',
+                    title: `Division ${isNew ? 'added' : 'updated'}.`,
+                });
             },
             onError: (serverErrors) => {
                 setErrors(serverErrors as Record<string, string>);
                 setSaving(false);
-                Toast.fire({ icon: 'error', title: firstErrorMessage(serverErrors as Record<string, string>, 'Failed to save division.') });
+                Toast.fire({
+                    icon: 'error',
+                    title: firstErrorMessage(
+                        serverErrors as Record<string, string>,
+                        'Failed to save division.',
+                    ),
+                });
             },
         });
     }
@@ -457,13 +699,21 @@ export default function DivisionsSectionsIndex({ divisions }: Props) {
             cancelButtonColor: '#6b7280',
             confirmButtonText: 'Yes, Delete',
             cancelButtonText: 'Cancel',
-        }).then(result => {
+        }).then((result) => {
             if (!result.isConfirmed) return;
             setDeletingDivisionId(division.id);
             router.delete(`/admin/reference-data/divisions/${division.id}`, {
                 preserveScroll: true,
-                onSuccess: () => Toast.fire({ icon: 'success', title: 'Division deleted.' }),
-                onError: (serverErrors) => Toast.fire({ icon: 'error', title: firstErrorMessage(serverErrors as Record<string, string>, 'Failed to delete division.') }),
+                onSuccess: () =>
+                    Toast.fire({ icon: 'success', title: 'Division deleted.' }),
+                onError: (serverErrors) =>
+                    Toast.fire({
+                        icon: 'error',
+                        title: firstErrorMessage(
+                            serverErrors as Record<string, string>,
+                            'Failed to delete division.',
+                        ),
+                    }),
                 onFinish: () => setDeletingDivisionId(null),
             });
         });
@@ -486,12 +736,21 @@ export default function DivisionsSectionsIndex({ divisions }: Props) {
                 setSaving(false);
                 setSecModal(null);
                 setErrors({});
-                Toast.fire({ icon: 'success', title: `Section ${isNew ? 'added' : 'updated'}.` });
+                Toast.fire({
+                    icon: 'success',
+                    title: `Section ${isNew ? 'added' : 'updated'}.`,
+                });
             },
             onError: (serverErrors) => {
                 setErrors(serverErrors as Record<string, string>);
                 setSaving(false);
-                Toast.fire({ icon: 'error', title: firstErrorMessage(serverErrors as Record<string, string>, 'Failed to save section.') });
+                Toast.fire({
+                    icon: 'error',
+                    title: firstErrorMessage(
+                        serverErrors as Record<string, string>,
+                        'Failed to save section.',
+                    ),
+                });
             },
         });
     }
@@ -500,15 +759,23 @@ export default function DivisionsSectionsIndex({ divisions }: Props) {
         setMoving(true);
         setMoveError(undefined);
         try {
-            const { data } = await axios.patch(`/admin/reference-data/sections/${section.id}/move`, {
-                division_id: targetDivisionId,
-            });
+            const { data } = await axios.patch(
+                `/admin/reference-data/sections/${section.id}/move`,
+                {
+                    division_id: targetDivisionId,
+                },
+            );
             setMoveModal(null);
             Toast.fire({ icon: 'success', title: data.message as string });
             router.reload({ only: ['divisions'] });
         } catch (err) {
-            const serverErrors = axios.isAxiosError(err) ? err.response?.data?.errors as Record<string, string[]> | undefined : undefined;
-            const message = serverErrors?.division_id?.[0] ?? 'Failed to move section.';
+            const serverErrors = axios.isAxiosError(err)
+                ? (err.response?.data?.errors as
+                      | Record<string, string[]>
+                      | undefined)
+                : undefined;
+            const message =
+                serverErrors?.division_id?.[0] ?? 'Failed to move section.';
             setMoveError(message);
             Toast.fire({ icon: 'error', title: message });
         } finally {
@@ -526,13 +793,21 @@ export default function DivisionsSectionsIndex({ divisions }: Props) {
             cancelButtonColor: '#6b7280',
             confirmButtonText: 'Yes, Delete',
             cancelButtonText: 'Cancel',
-        }).then(result => {
+        }).then((result) => {
             if (!result.isConfirmed) return;
             setDeletingSectionId(section.id);
             router.delete(`/admin/reference-data/sections/${section.id}`, {
                 preserveScroll: true,
-                onSuccess: () => Toast.fire({ icon: 'success', title: 'Section deleted.' }),
-                onError: (serverErrors) => Toast.fire({ icon: 'error', title: firstErrorMessage(serverErrors as Record<string, string>, 'Failed to delete section.') }),
+                onSuccess: () =>
+                    Toast.fire({ icon: 'success', title: 'Section deleted.' }),
+                onError: (serverErrors) =>
+                    Toast.fire({
+                        icon: 'error',
+                        title: firstErrorMessage(
+                            serverErrors as Record<string, string>,
+                            'Failed to delete section.',
+                        ),
+                    }),
                 onFinish: () => setDeletingSectionId(null),
             });
         });
@@ -544,43 +819,80 @@ export default function DivisionsSectionsIndex({ divisions }: Props) {
 
             {divModal && (
                 <FormModal
-                    title={divModal === 'new' ? 'Add Division' : 'Edit Division'}
-                    onClose={() => { setDivModal(null); setErrors({}); }}
+                    title={
+                        divModal === 'new' ? 'Add Division' : 'Edit Division'
+                    }
+                    onClose={() => {
+                        setDivModal(null);
+                        setErrors({});
+                    }}
                     onSave={saveDivision}
                     saving={saving}
                     errors={errors}
-                    initial={divModal === 'new' ? undefined : { name: divModal.name, abbreviation: divModal.abbreviation ?? '' }}
+                    initial={
+                        divModal === 'new'
+                            ? undefined
+                            : {
+                                  name: divModal.name,
+                                  abbreviation: divModal.abbreviation ?? '',
+                              }
+                    }
                 />
             )}
             {secModal && (
                 <FormModal
                     title={secModal === 'new' ? 'Add Section' : 'Edit Section'}
-                    onClose={() => { setSecModal(null); setErrors({}); }}
+                    onClose={() => {
+                        setSecModal(null);
+                        setErrors({});
+                    }}
                     onSave={saveSection}
                     saving={saving}
                     errors={errors}
-                    initial={secModal === 'new' ? undefined : { name: secModal.name, abbreviation: secModal.abbreviation ?? '' }}
+                    initial={
+                        secModal === 'new'
+                            ? undefined
+                            : {
+                                  name: secModal.name,
+                                  abbreviation: secModal.abbreviation ?? '',
+                              }
+                    }
                 />
             )}
-            {moveModal && (() => {
-                const currentDivision = divisions.find(d => d.id === moveModal.division_id);
-                return currentDivision ? (
-                    <MoveSectionModal
-                        section={moveModal}
-                        currentDivision={currentDivision}
-                        divisions={divisions}
-                        onClose={() => { setMoveModal(null); setMoveError(undefined); }}
-                        onMove={targetDivisionId => moveSection(moveModal, targetDivisionId)}
-                        moving={moving}
-                        error={moveError}
-                    />
-                ) : null;
-            })()}
+            {moveModal &&
+                (() => {
+                    const currentDivision = divisions.find(
+                        (d) => d.id === moveModal.division_id,
+                    );
+                    return currentDivision ? (
+                        <MoveSectionModal
+                            section={moveModal}
+                            currentDivision={currentDivision}
+                            divisions={divisions}
+                            onClose={() => {
+                                setMoveModal(null);
+                                setMoveError(undefined);
+                            }}
+                            onMove={(targetDivisionId) =>
+                                moveSection(moveModal, targetDivisionId)
+                            }
+                            moving={moving}
+                            error={moveError}
+                        />
+                    ) : null;
+                })()}
 
-            <div className={`flex w-full flex-col overflow-hidden px-4 py-4 sm:px-6 lg:px-8 ${HEADER_OFFSET_CLS}`}>
+            <div
+                className={`flex w-full flex-col overflow-hidden px-4 py-4 sm:px-6 lg:px-8 ${HEADER_OFFSET_CLS}`}
+            >
                 <div className="mb-4 shrink-0">
-                    <h1 className="text-2xl font-bold text-gray-900">Divisions & Sections</h1>
-                    <p className="mt-1 text-sm text-gray-500">Manage divisions/offices and the sections/units within them.</p>
+                    <h1 className="text-2xl font-bold text-gray-900">
+                        Divisions & Sections
+                    </h1>
+                    <p className="mt-1 text-sm text-gray-500">
+                        Manage divisions/offices and the sections/units within
+                        them.
+                    </p>
                 </div>
 
                 {isDesktop ? (
@@ -593,9 +905,9 @@ export default function DivisionsSectionsIndex({ divisions }: Props) {
                                 showSelection
                                 search={search}
                                 onSearchChange={setSearch}
-                                onSelect={d => setSelectedId(d.id)}
+                                onSelect={(d) => setSelectedId(d.id)}
                                 onAdd={() => setDivModal('new')}
-                                onEdit={d => setDivModal(d)}
+                                onEdit={(d) => setDivModal(d)}
                                 onDelete={deleteDivision}
                                 deletingId={deletingDivisionId}
                             />
@@ -607,16 +919,24 @@ export default function DivisionsSectionsIndex({ divisions }: Props) {
                                     division={selectedDivision}
                                     variant="table"
                                     onAdd={() => setSecModal('new')}
-                                    onEdit={s => setSecModal(s)}
-                                    onMove={s => { setMoveModal(s); setMoveError(undefined); }}
+                                    onEdit={(s) => setSecModal(s)}
+                                    onMove={(s) => {
+                                        setMoveModal(s);
+                                        setMoveError(undefined);
+                                    }}
                                     onDelete={deleteSection}
                                     deletingId={deletingSectionId}
                                 />
                             ) : (
                                 <div className="flex h-full flex-col items-center justify-center gap-2 px-4 py-10 text-center">
                                     <Building2 className="h-8 w-8 text-gray-300" />
-                                    <p className="text-sm font-medium text-gray-500">No division selected</p>
-                                    <p className="text-xs text-gray-400">Add a division on the left to start managing its sections.</p>
+                                    <p className="text-sm font-medium text-gray-500">
+                                        No division selected
+                                    </p>
+                                    <p className="text-xs text-gray-400">
+                                        Add a division on the left to start
+                                        managing its sections.
+                                    </p>
                                 </div>
                             )}
                         </div>
@@ -631,9 +951,12 @@ export default function DivisionsSectionsIndex({ divisions }: Props) {
                                 showSelection={false}
                                 search={search}
                                 onSearchChange={setSearch}
-                                onSelect={d => { setSelectedId(d.id); setMobileView('detail'); }}
+                                onSelect={(d) => {
+                                    setSelectedId(d.id);
+                                    setMobileView('detail');
+                                }}
                                 onAdd={() => setDivModal('new')}
-                                onEdit={d => setDivModal(d)}
+                                onEdit={(d) => setDivModal(d)}
                                 onDelete={deleteDivision}
                                 deletingId={deletingDivisionId}
                             />
@@ -643,8 +966,11 @@ export default function DivisionsSectionsIndex({ divisions }: Props) {
                                 variant="cards"
                                 onBack={() => setMobileView('list')}
                                 onAdd={() => setSecModal('new')}
-                                onEdit={s => setSecModal(s)}
-                                onMove={s => { setMoveModal(s); setMoveError(undefined); }}
+                                onEdit={(s) => setSecModal(s)}
+                                onMove={(s) => {
+                                    setMoveModal(s);
+                                    setMoveError(undefined);
+                                }}
                                 onDelete={deleteSection}
                                 deletingId={deletingSectionId}
                             />

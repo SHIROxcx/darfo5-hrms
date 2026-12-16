@@ -46,7 +46,7 @@ class ImportServiceRecords
 
         if (! empty($missing)) {
             fclose($handle);
-            throw new \RuntimeException('CSV is missing expected column(s): ' . implode(', ', $missing));
+            throw new \RuntimeException('CSV is missing expected column(s): '.implode(', ', $missing));
         }
 
         $columnCount = count($normalizedHeader);
@@ -75,10 +75,11 @@ class ImportServiceRecords
 
             if (count($csvRow) !== $columnCount) {
                 $invalid[] = [
-                    'row'             => $rowNumber,
+                    'row' => $rowNumber,
                     'employee_number' => $csvRow[0] ?? '',
-                    'reason'          => 'Row has ' . count($csvRow) . " column(s), expected {$columnCount}.",
+                    'reason' => 'Row has '.count($csvRow)." column(s), expected {$columnCount}.",
                 ];
+
                 continue;
             }
 
@@ -88,10 +89,11 @@ class ImportServiceRecords
 
             if ($employeeNumber === '' || $userId === null) {
                 $notFound[] = [
-                    'row'             => $rowNumber,
+                    'row' => $rowNumber,
                     'employee_number' => $employeeNumber,
-                    'reason'          => 'Employee number not found.',
+                    'reason' => 'Employee number not found.',
                 ];
+
                 continue;
             }
 
@@ -102,25 +104,26 @@ class ImportServiceRecords
             );
 
             $validator = ValidatorFacade::make($normalizedRow, [
-                'date_from'                   => 'required|date',
-                'date_to'                     => 'nullable|date',
-                'designation'                 => 'required|string|max:255',
-                'employment_status'           => 'required|string|max:255',
-                'salary'                      => 'required|numeric|min:0',
+                'date_from' => 'required|date',
+                'date_to' => 'nullable|date',
+                'designation' => 'required|string|max:255',
+                'employment_status' => 'required|string|max:255',
+                'salary' => 'required|numeric|min:0',
                 'station_place_of_assignment' => 'required|string|max:255',
-                'branch'                      => 'nullable|string|max:255',
-                'leave_without_pay'           => 'nullable|string',
-                'separation_date'             => 'nullable|date',
-                'separation_cause'            => 'nullable|string|max:255',
-                'remarks'                     => 'nullable|string|max:255',
+                'branch' => 'nullable|string|max:255',
+                'leave_without_pay' => 'nullable|string',
+                'separation_date' => 'nullable|date',
+                'separation_cause' => 'nullable|string|max:255',
+                'remarks' => 'nullable|string|max:255',
             ]);
 
             if ($validator->fails()) {
                 $invalid[] = [
-                    'row'             => $rowNumber,
+                    'row' => $rowNumber,
                     'employee_number' => $employeeNumber,
-                    'reason'          => implode(' ', $validator->errors()->all()),
+                    'reason' => implode(' ', $validator->errors()->all()),
                 ];
+
                 continue;
             }
 
@@ -130,10 +133,11 @@ class ImportServiceRecords
                 $fields = $this->normalizeDates($fields);
             } catch (\Exception $e) {
                 $invalid[] = [
-                    'row'             => $rowNumber,
+                    'row' => $rowNumber,
                     'employee_number' => $employeeNumber,
-                    'reason'          => 'Unrecognized date format.',
+                    'reason' => 'Unrecognized date format.',
                 ];
+
                 continue;
             }
 
@@ -141,9 +145,9 @@ class ImportServiceRecords
 
             if (! isset($employeeMeta[$userId])) {
                 $employeeMeta[$userId] = [
-                    'user_id'         => $userId,
+                    'user_id' => $userId,
                     'employee_number' => $employeeNumber,
-                    'name'            => optional(User::find($userId))->full_name ?? $employeeNumber,
+                    'name' => optional(User::find($userId))->full_name ?? $employeeNumber,
                 ];
             }
 
@@ -159,17 +163,17 @@ class ImportServiceRecords
         fclose($handle);
 
         return [
-            'new_rows'       => $newRows,
+            'new_rows' => $newRows,
             'duplicate_rows' => $duplicateRows,
-            'summary'        => [
-                'new_count'           => array_sum(array_map('count', $newRows)),
-                'duplicate_count'     => array_sum(array_map('count', $duplicateRows)),
-                'not_found_count'     => count($notFound),
-                'invalid_count'       => count($invalid),
-                'new_employees'       => array_values(array_intersect_key($employeeMeta, $seenNewUserIds)),
+            'summary' => [
+                'new_count' => array_sum(array_map('count', $newRows)),
+                'duplicate_count' => array_sum(array_map('count', $duplicateRows)),
+                'not_found_count' => count($notFound),
+                'invalid_count' => count($invalid),
+                'new_employees' => array_values(array_intersect_key($employeeMeta, $seenNewUserIds)),
                 'duplicate_employees' => array_values(array_intersect_key($employeeMeta, $seenDuplicateUserIds)),
-                'not_found'           => $notFound,
-                'invalid'             => $invalid,
+                'not_found' => $notFound,
+                'invalid' => $invalid,
             ],
         ];
     }
@@ -213,8 +217,8 @@ class ImportServiceRecords
         });
 
         return [
-            'inserted_count'           => $insertedCount,
-            'appended_employee_count'  => $appendedEmployeeCount,
+            'inserted_count' => $insertedCount,
+            'appended_employee_count' => $appendedEmployeeCount,
         ];
     }
 

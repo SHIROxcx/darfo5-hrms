@@ -9,13 +9,13 @@ import axios from 'axios';
 const appName = import.meta.env.VITE_APP_NAME || 'HRIS';
 
 axios.interceptors.response.use(
-    response => response,
-    error => {
+    (response) => response,
+    (error) => {
         if (error.response?.status === 419) {
             window.location.href = '/login';
         }
         return Promise.reject(error);
-    }
+    },
 );
 
 createInertiaApp({

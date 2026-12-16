@@ -8,9 +8,7 @@ use Illuminate\Support\Facades\Auth;
 
 class ServiceRecordPdfController extends Controller
 {
-    public function __construct(private ServiceRecordPdfService $pdfService)
-    {
-    }
+    public function __construct(private ServiceRecordPdfService $pdfService) {}
 
     /**
      * Download one employee's Service Record as a PDF attachment.
@@ -20,8 +18,8 @@ class ServiceRecordPdfController extends Controller
         $user = $this->resolveUser($userToken);
 
         return response($this->pdfService->buildPdf($user), 200, [
-            'Content-Type'        => 'application/pdf',
-            'Content-Disposition' => 'attachment; filename="' . $this->pdfService->filenameFor($user) . '"',
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="'.$this->pdfService->filenameFor($user).'"',
         ]);
     }
 
@@ -33,7 +31,7 @@ class ServiceRecordPdfController extends Controller
         $user = $this->resolveUser($userToken);
 
         return response($this->pdfService->buildPdf($user), 200, [
-            'Content-Type'        => 'application/pdf',
+            'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'inline; filename="service-record-preview.pdf"',
         ]);
     }
@@ -41,7 +39,7 @@ class ServiceRecordPdfController extends Controller
     private function resolveUser(?string $userToken): User
     {
         $authUser = Auth::user();
-        $user     = $userToken ? User::where('public_token', $userToken)->firstOrFail() : $authUser;
+        $user = $userToken ? User::where('public_token', $userToken)->firstOrFail() : $authUser;
 
         if ($user->id !== $authUser->id && ! $authUser->hasAnyRole(['admin', 'superadmin'])) {
             abort(403);

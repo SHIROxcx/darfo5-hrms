@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\PhProvince;
-use App\Models\PhCity;
 use App\Models\PhBarangay;
+use App\Models\PhCity;
+use App\Models\PhProvince;
 
 class LocationController extends Controller
 {

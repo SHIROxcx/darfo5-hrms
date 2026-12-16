@@ -9,8 +9,8 @@
 
 @theme {
     --font-sans:
-        'Atkinson Hyperlegible', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif,
-        'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
+        'Atkinson Hyperlegible', 'Instrument Sans', ui-sans-serif, system-ui,
+        sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
         'Noto Color Emoji';
 
     /*
@@ -248,18 +248,66 @@
         --background-color-gray-100: #212126;
         --background-color-gray-200: #2c2c32;
         --background-color-gray-300: #3f3f46;
-        --background-color-green-50: color-mix(in oklab, var(--color-green-500) 14%, var(--card));
-        --background-color-green-100: color-mix(in oklab, var(--color-green-500) 24%, var(--card));
-        --background-color-green-200: color-mix(in oklab, var(--color-green-500) 34%, var(--card));
-        --background-color-red-50: color-mix(in oklab, var(--color-red-500) 12%, var(--card));
-        --background-color-red-100: color-mix(in oklab, var(--color-red-500) 22%, var(--card));
-        --background-color-amber-50: color-mix(in oklab, var(--color-amber-500) 12%, var(--card));
-        --background-color-yellow-50: color-mix(in oklab, var(--color-yellow-500) 12%, var(--card));
-        --background-color-orange-50: color-mix(in oklab, var(--color-orange-500) 12%, var(--card));
-        --background-color-orange-100: color-mix(in oklab, var(--color-orange-500) 22%, var(--card));
-        --background-color-blue-50: color-mix(in oklab, var(--color-blue-500) 14%, var(--card));
-        --background-color-blue-100: color-mix(in oklab, var(--color-blue-500) 24%, var(--card));
-        --background-color-gold-50: color-mix(in oklab, var(--color-gold-500) 12%, var(--card));
+        --background-color-green-50: color-mix(
+            in oklab,
+            var(--color-green-500) 14%,
+            var(--card)
+        );
+        --background-color-green-100: color-mix(
+            in oklab,
+            var(--color-green-500) 24%,
+            var(--card)
+        );
+        --background-color-green-200: color-mix(
+            in oklab,
+            var(--color-green-500) 34%,
+            var(--card)
+        );
+        --background-color-red-50: color-mix(
+            in oklab,
+            var(--color-red-500) 12%,
+            var(--card)
+        );
+        --background-color-red-100: color-mix(
+            in oklab,
+            var(--color-red-500) 22%,
+            var(--card)
+        );
+        --background-color-amber-50: color-mix(
+            in oklab,
+            var(--color-amber-500) 12%,
+            var(--card)
+        );
+        --background-color-yellow-50: color-mix(
+            in oklab,
+            var(--color-yellow-500) 12%,
+            var(--card)
+        );
+        --background-color-orange-50: color-mix(
+            in oklab,
+            var(--color-orange-500) 12%,
+            var(--card)
+        );
+        --background-color-orange-100: color-mix(
+            in oklab,
+            var(--color-orange-500) 22%,
+            var(--card)
+        );
+        --background-color-blue-50: color-mix(
+            in oklab,
+            var(--color-blue-500) 14%,
+            var(--card)
+        );
+        --background-color-blue-100: color-mix(
+            in oklab,
+            var(--color-blue-500) 24%,
+            var(--card)
+        );
+        --background-color-gold-50: color-mix(
+            in oklab,
+            var(--color-gold-500) 12%,
+            var(--card)
+        );
 
         --text-color-black: var(--foreground);
         --text-color-gray-400: #92959c;
@@ -300,16 +348,56 @@
         --border-color-gray-100: #212126;
         --border-color-gray-200: #29292e;
         --border-color-gray-300: #3f3f46;
-        --border-color-green-100: color-mix(in oklab, var(--color-green-500) 35%, var(--card));
-        --border-color-green-200: color-mix(in oklab, var(--color-green-500) 35%, var(--card));
-        --border-color-green-300: color-mix(in oklab, var(--color-green-500) 55%, var(--card));
-        --border-color-red-100: color-mix(in oklab, var(--color-red-500) 35%, var(--card));
-        --border-color-red-200: color-mix(in oklab, var(--color-red-500) 35%, var(--card));
-        --border-color-amber-100: color-mix(in oklab, var(--color-amber-500) 35%, var(--card));
-        --border-color-amber-200: color-mix(in oklab, var(--color-amber-500) 35%, var(--card));
-        --border-color-orange-100: color-mix(in oklab, var(--color-orange-500) 35%, var(--card));
-        --border-color-orange-200: color-mix(in oklab, var(--color-orange-500) 35%, var(--card));
-        --border-color-gold-200: color-mix(in oklab, var(--color-gold-500) 35%, var(--card));
+        --border-color-green-100: color-mix(
+            in oklab,
+            var(--color-green-500) 35%,
+            var(--card)
+        );
+        --border-color-green-200: color-mix(
+            in oklab,
+            var(--color-green-500) 35%,
+            var(--card)
+        );
+        --border-color-green-300: color-mix(
+            in oklab,
+            var(--color-green-500) 55%,
+            var(--card)
+        );
+        --border-color-red-100: color-mix(
+            in oklab,
+            var(--color-red-500) 35%,
+            var(--card)
+        );
+        --border-color-red-200: color-mix(
+            in oklab,
+            var(--color-red-500) 35%,
+            var(--card)
+        );
+        --border-color-amber-100: color-mix(
+            in oklab,
+            var(--color-amber-500) 35%,
+            var(--card)
+        );
+        --border-color-amber-200: color-mix(
+            in oklab,
+            var(--color-amber-500) 35%,
+            var(--card)
+        );
+        --border-color-orange-100: color-mix(
+            in oklab,
+            var(--color-orange-500) 35%,
+            var(--card)
+        );
+        --border-color-orange-200: color-mix(
+            in oklab,
+            var(--color-orange-500) 35%,
+            var(--card)
+        );
+        --border-color-gold-200: color-mix(
+            in oklab,
+            var(--color-gold-500) 35%,
+            var(--card)
+        );
     }
 
     /* Pop-ups (SweetAlert2) set these on :root, so html.dark is needed to win. */

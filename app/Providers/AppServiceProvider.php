@@ -3,7 +3,6 @@
 namespace App\Providers;
 
 use App\Listeners\NotifyAdminsOnVerification;
-use App\Events\NewUserRegistered;  
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Events\Verified;
@@ -13,7 +12,6 @@ use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
-use Illuminate\Support\Facades\Event;  
 
 class AppServiceProvider extends ServiceProvider
 {

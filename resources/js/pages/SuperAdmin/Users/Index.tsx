@@ -1,8 +1,8 @@
-import AppLayout from '@/layouts/app-layout';
 import { Head, router } from '@inertiajs/react';
-import { useState } from 'react';
 import { Search, ShieldCheck, Trash2, UserCheck, UserX, X } from 'lucide-react';
+import { useState } from 'react';
 import Swal from 'sweetalert2';
+import AppLayout from '@/layouts/app-layout';
 
 // Types
 
@@ -42,16 +42,22 @@ interface Props {
 // Helpers
 
 function getFullName(user: User): string {
-    return [user.first_name, user.middle_name, user.last_name, user.name_ext]
-        .filter(Boolean).join(' ') || user.email;
+    return (
+        [user.first_name, user.middle_name, user.last_name, user.name_ext]
+            .filter(Boolean)
+            .join(' ') || user.email
+    );
 }
 
 function getInitials(user: User): string {
-    return `${user.first_name?.[0] ?? ''}${user.last_name?.[0] ?? ''}`.toUpperCase() || '??';
+    return (
+        `${user.first_name?.[0] ?? ''}${user.last_name?.[0] ?? ''}`.toUpperCase() ||
+        '??'
+    );
 }
 
 const roleBadgeColor: Record<string, string> = {
-    admin:    'bg-green-50 text-green-700',
+    admin: 'bg-green-50 text-green-700',
     employee: 'bg-blue-50 text-[#116ebb] dark:text-blue-300',
 };
 
@@ -91,54 +97,67 @@ function RoleModal({ user, roles, onClose }: RoleModalProps) {
                 onSuccess: () => {
                     setProcessing(false);
                     onClose();
-                    Toast.fire({ icon: 'success', title: `Role updated to '${selected}'.` });
+                    Toast.fire({
+                        icon: 'success',
+                        title: `Role updated to '${selected}'.`,
+                    });
                 },
                 onError: () => {
                     setProcessing(false);
-                    Toast.fire({ icon: 'error', title: 'Something went wrong.' });
+                    Toast.fire({
+                        icon: 'error',
+                        title: 'Something went wrong.',
+                    });
                 },
-            }
+            },
         );
     };
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
-            <div className="w-full max-w-md bg-white rounded-2xl shadow-xl">
-
+            <div className="w-full max-w-md rounded-2xl bg-white shadow-xl">
                 {/* Header */}
-                <div className="flex items-center justify-between px-6 py-4 border-b">
+                <div className="flex items-center justify-between border-b px-6 py-4">
                     <div className="flex items-center gap-3">
                         {user.photo ? (
                             <img
                                 src={`/storage/${user.photo}`}
-                                className="h-10 w-10 rounded-full object-cover border"
+                                className="h-10 w-10 rounded-full border object-cover"
                                 alt={getFullName(user)}
                             />
                         ) : (
-                            <div className="h-10 w-10 rounded-full bg-green-600 text-white/90 flex items-center justify-center font-semibold text-sm">
+                            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-green-600 text-sm font-semibold text-white/90">
                                 {getInitials(user)}
                             </div>
                         )}
                         <div>
-                            <p className="font-semibold text-gray-900">{getFullName(user)}</p>
-                            <p className="text-xs text-gray-400">{user.email}</p>
+                            <p className="font-semibold text-gray-900">
+                                {getFullName(user)}
+                            </p>
+                            <p className="text-xs text-gray-400">
+                                {user.email}
+                            </p>
                         </div>
                     </div>
-                    <button onClick={onClose} className="text-gray-400 hover:text-gray-600 cursor-pointer transition">
+                    <button
+                        onClick={onClose}
+                        className="cursor-pointer text-gray-400 transition hover:text-gray-600"
+                    >
                         <X className="h-5 w-5" />
                     </button>
                 </div>
 
                 {/* Body */}
                 <div className="px-6 py-5">
-                    <p className="text-sm text-gray-500 mb-4">
-                        Select the <strong>Role</strong> to assign to this user. This will replace their current role immediately.
+                    <p className="mb-4 text-sm text-gray-500">
+                        Select the <strong>Role</strong> to assign to this user.
+                        This will replace their current role immediately.
                     </p>
                     <div className="space-y-3">
-                        {roles.map(role => (
+                        {roles.map((role) => (
                             <label
                                 key={role.id}
-                                className={`flex items-center gap-4 p-4 rounded-xl border-2 cursor-pointer transition ${
+                                className={`flex cursor-pointer items-center gap-4 rounded-xl border-2 p-4 transition ${
                                     selected === role.name
                                         ? 'border-green-500 bg-green-50'
                                         : 'border-gray-200 hover:border-gray-300'
@@ -153,7 +172,9 @@ function RoleModal({ user, roles, onClose }: RoleModalProps) {
                                     className="accent-green-600"
                                 />
                                 <div>
-                                    <p className="font-semibold text-gray-900 capitalize">{role.name}</p>
+                                    <p className="font-semibold text-gray-900 capitalize">
+                                        {role.name}
+                                    </p>
                                     <p className="text-xs text-gray-500">
                                         {role.name === 'admin'
                                             ? 'Admins — can manage employees, payroll, and leave requests.'
@@ -161,7 +182,7 @@ function RoleModal({ user, roles, onClose }: RoleModalProps) {
                                     </p>
                                 </div>
                                 {selected === role.name && (
-                                    <ShieldCheck className="ml-auto h-5 w-5 text-green-600 shrink-0" />
+                                    <ShieldCheck className="ml-auto h-5 w-5 shrink-0 text-green-600" />
                                 )}
                             </label>
                         ))}
@@ -169,17 +190,17 @@ function RoleModal({ user, roles, onClose }: RoleModalProps) {
                 </div>
 
                 {/* Footer */}
-                <div className="px-6 py-4 border-t flex justify-end gap-3">
+                <div className="flex justify-end gap-3 border-t px-6 py-4">
                     <button
                         onClick={onClose}
-                        className="px-4 py-2 text-sm text-gray-600 border rounded-lg hover:bg-gray-50 transition cursor-pointer"
+                        className="cursor-pointer rounded-lg border px-4 py-2 text-sm text-gray-600 transition hover:bg-gray-50"
                     >
                         Cancel
                     </button>
                     <button
                         onClick={submit}
                         disabled={processing}
-                        className="px-4 py-2 text-sm cursor-pointer bg-green-600 text-white rounded-lg hover:bg-green-700 transition disabled:opacity-50"
+                        className="cursor-pointer rounded-lg bg-green-600 px-4 py-2 text-sm text-white transition hover:bg-green-700 disabled:opacity-50"
                     >
                         {processing ? 'Saving...' : 'Save Role'}
                     </button>
@@ -192,15 +213,19 @@ function RoleModal({ user, roles, onClose }: RoleModalProps) {
 // Main Page
 
 export default function Index({ users, roles, filters }: Props) {
-    const [search, setSearch]       = useState(filters.search ?? '');
+    const [search, setSearch] = useState(filters.search ?? '');
     const [roleFilter, setRoleFilter] = useState(filters.role ?? '');
-    const [roleModal, setRoleModal] = useState<User | null>(null);  // ← only modal left
+    const [roleModal, setRoleModal] = useState<User | null>(null); // ← only modal left
 
     const applyFilters = () => {
-        router.get('/superadmin/users', { search, role: roleFilter }, {
-            preserveState: true,
-            replace: true,
-        });
+        router.get(
+            '/superadmin/users',
+            { search, role: roleFilter },
+            {
+                preserveState: true,
+                replace: true,
+            },
+        );
     };
 
     // SweetAlert: Toggle Approval
@@ -217,18 +242,27 @@ export default function Index({ users, roles, filters }: Props) {
             cancelButtonColor: '#6b7280',
             confirmButtonText: isRevoking ? 'Yes, Revoke' : 'Yes, Approve',
             cancelButtonText: 'Cancel',
-        }).then(result => {
+        }).then((result) => {
             if (result.isConfirmed) {
-                router.post(`/superadmin/users/${user.id}/toggle-approval`, {}, {
-                    preserveScroll: true,
-                    onSuccess: () => Toast.fire({
-                        icon: 'success',
-                        title: isRevoking
-                            ? `Access revoked for ${getFullName(user)}.`
-                            : `${getFullName(user)} has been approved.`,
-                    }),
-                    onError: () => Toast.fire({ icon: 'error', title: 'Something went wrong.' }),
-                });
+                router.post(
+                    `/superadmin/users/${user.id}/toggle-approval`,
+                    {},
+                    {
+                        preserveScroll: true,
+                        onSuccess: () =>
+                            Toast.fire({
+                                icon: 'success',
+                                title: isRevoking
+                                    ? `Access revoked for ${getFullName(user)}.`
+                                    : `${getFullName(user)} has been approved.`,
+                            }),
+                        onError: () =>
+                            Toast.fire({
+                                icon: 'error',
+                                title: 'Something went wrong.',
+                            }),
+                    },
+                );
             }
         });
     };
@@ -244,12 +278,20 @@ export default function Index({ users, roles, filters }: Props) {
             cancelButtonColor: '#6b7280',
             confirmButtonText: 'Yes, Delete',
             cancelButtonText: 'Cancel',
-        }).then(result => {
+        }).then((result) => {
             if (result.isConfirmed) {
                 router.delete(`/superadmin/users/${user.id}`, {
                     preserveScroll: true,
-                    onSuccess: () => Toast.fire({ icon: 'success', title: `${getFullName(user)} has been deleted.` }),
-                    onError:   () => Toast.fire({ icon: 'error', title: 'Something went wrong.' }),
+                    onSuccess: () =>
+                        Toast.fire({
+                            icon: 'success',
+                            title: `${getFullName(user)} has been deleted.`,
+                        }),
+                    onError: () =>
+                        Toast.fire({
+                            icon: 'error',
+                            title: 'Something went wrong.',
+                        }),
                 });
             }
         });
@@ -267,34 +309,37 @@ export default function Index({ users, roles, filters }: Props) {
                 />
             )}
 
-            <div className="py-6 px-4 sm:px-6 lg:px-8 w-full mx-auto">
-
-
+            <div className="mx-auto w-full px-4 py-6 sm:px-6 lg:px-8">
                 {/* Header */}
                 <div className="mb-6">
-                    <h1 className="text-2xl font-bold text-gray-900">User Management</h1>
-                    <p className="text-sm text-gray-500 mt-1">
-                        {users.total} user{users.total !== 1 ? 's' : ''} (excluding superadmin)
+                    <h1 className="text-2xl font-bold text-gray-900">
+                        User Management
+                    </h1>
+                    <p className="mt-1 text-sm text-gray-500">
+                        {users.total} user{users.total !== 1 ? 's' : ''}{' '}
+                        (excluding superadmin)
                     </p>
                 </div>
 
                 {/* Filters */}
-                <div className="mb-4 flex gap-3 flex-wrap">
-                    <div className="relative flex-1 min-w-50">
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+                <div className="mb-4 flex flex-wrap gap-3">
+                    <div className="relative min-w-50 flex-1">
+                        <Search className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-gray-400" />
                         <input
                             type="text"
                             placeholder="Search name or email..."
                             value={search}
-                            onChange={e => setSearch(e.target.value)}
-                            onKeyDown={e => e.key === 'Enter' && applyFilters()}
-                            className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-green-500"
+                            onChange={(e) => setSearch(e.target.value)}
+                            onKeyDown={(e) =>
+                                e.key === 'Enter' && applyFilters()
+                            }
+                            className="w-full rounded-lg border border-gray-300 py-2 pr-4 pl-10 text-sm focus:ring-2 focus:ring-green-500 focus:outline-none"
                         />
                     </div>
                     <select
                         value={roleFilter}
-                        onChange={e => setRoleFilter(e.target.value)}
-                        className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-500"
+                        onChange={(e) => setRoleFilter(e.target.value)}
+                        className="rounded-lg border border-gray-300 px-3 py-2 text-sm focus:ring-2 focus:ring-green-500 focus:outline-none"
                     >
                         <option value="">All Roles</option>
                         <option value="admin">Admin</option>
@@ -302,7 +347,7 @@ export default function Index({ users, roles, filters }: Props) {
                     </select>
                     <button
                         onClick={applyFilters}
-                        className="bg-green-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-green-700 cursor-pointer transition"
+                        className="cursor-pointer rounded-lg bg-green-600 px-4 py-2 text-sm text-white transition hover:bg-green-700"
                     >
                         Search
                     </button>
@@ -311,24 +356,33 @@ export default function Index({ users, roles, filters }: Props) {
                 {/* Table — scrolls sideways as a fallback, and stacks into one block per user on phones. */}
                 <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white shadow-sm">
                     <table className="w-full text-sm">
-                        <thead className="bg-gray-50 text-xs uppercase tracking-wider text-gray-600 max-md:sr-only">
+                        <thead className="bg-gray-50 text-xs tracking-wider text-gray-600 uppercase max-md:sr-only">
                             <tr>
                                 <th className="px-4 py-3 text-left">User</th>
                                 <th className="px-4 py-3 text-left">Role</th>
-                                <th className="px-4 py-3 text-center">Email Verified</th>
-                                <th className="px-4 py-3 text-center">Account Status</th>
-                                <th className="px-4 py-3 text-center">Actions</th>
+                                <th className="px-4 py-3 text-center">
+                                    Email Verified
+                                </th>
+                                <th className="px-4 py-3 text-center">
+                                    Account Status
+                                </th>
+                                <th className="px-4 py-3 text-center">
+                                    Actions
+                                </th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-gray-100">
                             {users.data.length === 0 ? (
                                 <tr>
-                                    <td colSpan={5} className="text-center py-12 text-gray-400">
+                                    <td
+                                        colSpan={5}
+                                        className="py-12 text-center text-gray-400"
+                                    >
                                         No users found.
                                     </td>
                                 </tr>
                             ) : (
-                                users.data.map(user => (
+                                users.data.map((user) => (
                                     <tr
                                         key={user.id}
                                         onClick={() => setRoleModal(user)}
@@ -340,17 +394,21 @@ export default function Index({ users, roles, filters }: Props) {
                                                 {user.photo ? (
                                                     <img
                                                         src={`/storage/${user.photo}`}
-                                                        className="h-9 w-9 rounded-full object-cover border"
+                                                        className="h-9 w-9 rounded-full border object-cover"
                                                         alt={getFullName(user)}
                                                     />
                                                 ) : (
-                                                    <div className="h-9 w-9 rounded-full bg-green-600 text-white/90 flex items-center justify-center font-semibold text-xs">
+                                                    <div className="flex h-9 w-9 items-center justify-center rounded-full bg-green-600 text-xs font-semibold text-white/90">
                                                         {getInitials(user)}
                                                     </div>
                                                 )}
                                                 <div className="min-w-0">
-                                                    <p className="font-medium text-gray-900">{getFullName(user)}</p>
-                                                    <p className="text-xs text-gray-400 break-all">{user.email}</p>
+                                                    <p className="font-medium text-gray-900">
+                                                        {getFullName(user)}
+                                                    </p>
+                                                    <p className="text-xs break-all text-gray-400">
+                                                        {user.email}
+                                                    </p>
                                                 </div>
                                             </div>
                                         </td>
@@ -358,58 +416,82 @@ export default function Index({ users, roles, filters }: Props) {
                                         {/* Role Badge */}
                                         <td className="px-4 py-3 max-md:w-full max-md:px-0 max-md:py-0">
                                             {user.roles[0] ? (
-                                                <span className={`px-2 py-0.5 rounded-full text-xs font-medium capitalize ${roleBadgeColor[user.roles[0].name] ?? 'bg-gray-100 text-gray-600'}`}>
+                                                <span
+                                                    className={`rounded-full px-2 py-0.5 text-xs font-medium capitalize ${roleBadgeColor[user.roles[0].name] ?? 'bg-gray-100 text-gray-600'}`}
+                                                >
                                                     {user.roles[0].name}
                                                 </span>
                                             ) : (
-                                                <span className="text-xs text-gray-300 italic">No role</span>
+                                                <span className="text-xs text-gray-300 italic">
+                                                    No role
+                                                </span>
                                             )}
                                         </td>
 
                                         {/* Email Verified */}
                                         <td className="px-4 py-3 text-center max-md:w-full max-md:px-0 max-md:py-0 max-md:text-left">
                                             {user.email_verified_at ? (
-                                                <span className="px-2 py-0.5 bg-green-50 text-green-700 rounded-full text-xs font-medium">Verified</span>
+                                                <span className="rounded-full bg-green-50 px-2 py-0.5 text-xs font-medium text-green-700">
+                                                    Verified
+                                                </span>
                                             ) : (
-                                                <span className="px-2 py-0.5 bg-gray-100 text-gray-500 rounded-full text-xs">Unverified</span>
+                                                <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-500">
+                                                    Unverified
+                                                </span>
                                             )}
                                         </td>
 
                                         {/* Approval Status */}
                                         <td className="px-4 py-3 text-center max-md:w-full max-md:px-0 max-md:py-0 max-md:text-left">
                                             {user.is_approved ? (
-                                                <span className="px-2 py-0.5 bg-green-50 text-green-700 rounded-full text-xs font-medium">Approved</span>
+                                                <span className="rounded-full bg-green-50 px-2 py-0.5 text-xs font-medium text-green-700">
+                                                    Approved
+                                                </span>
                                             ) : (
-                                                <span className="px-2 py-0.5 bg-yellow-50 text-yellow-700 rounded-full text-xs font-medium">Pending</span>
+                                                <span className="rounded-full bg-yellow-50 px-2 py-0.5 text-xs font-medium text-yellow-700">
+                                                    Pending
+                                                </span>
                                             )}
                                         </td>
 
                                         {/* Actions */}
                                         <td
                                             className="px-4 py-3 text-center max-md:w-full max-md:px-0 max-md:py-0 max-md:text-left"
-                                            onClick={e => e.stopPropagation()}
+                                            onClick={(e) => e.stopPropagation()}
                                         >
                                             <div className="flex items-center justify-center gap-2 max-md:justify-start">
-
                                                 <button
-                                                    onClick={() => toggleApproval(user)}
-                                                    className={`rounded-lg p-2 transition cursor-pointer md:p-1.5 ${
-                                                        user.is_approved
-                                                            ? 'hover:bg-yellow-50 text-yellow-600'
-                                                            : 'hover:bg-green-50 text-green-600'
-                                                    }`}
-                                                    aria-label={user.is_approved ? 'Revoke access' : 'Approve account'}
-                                                    title={user.is_approved ? 'Revoke Access' : 'Approve Account'}
-                                                >
-                                                    {user.is_approved
-                                                        ? <UserX className="h-4 w-4" />
-                                                        : <UserCheck className="h-4 w-4" />
+                                                    onClick={() =>
+                                                        toggleApproval(user)
                                                     }
+                                                    className={`cursor-pointer rounded-lg p-2 transition md:p-1.5 ${
+                                                        user.is_approved
+                                                            ? 'text-yellow-600 hover:bg-yellow-50'
+                                                            : 'text-green-600 hover:bg-green-50'
+                                                    }`}
+                                                    aria-label={
+                                                        user.is_approved
+                                                            ? 'Revoke access'
+                                                            : 'Approve account'
+                                                    }
+                                                    title={
+                                                        user.is_approved
+                                                            ? 'Revoke Access'
+                                                            : 'Approve Account'
+                                                    }
+                                                >
+                                                    {user.is_approved ? (
+                                                        <UserX className="h-4 w-4" />
+                                                    ) : (
+                                                        <UserCheck className="h-4 w-4" />
+                                                    )}
                                                 </button>
 
                                                 <button
-                                                    onClick={() => deleteUser(user)}
-                                                    className="rounded-lg p-2 text-red-500 transition cursor-pointer hover:bg-red-50 md:p-1.5"
+                                                    onClick={() =>
+                                                        deleteUser(user)
+                                                    }
+                                                    className="cursor-pointer rounded-lg p-2 text-red-500 transition hover:bg-red-50 md:p-1.5"
                                                     aria-label="Delete user"
                                                     title="Delete User"
                                                 >
@@ -427,15 +509,23 @@ export default function Index({ users, roles, filters }: Props) {
                 {/* Pagination */}
                 {users.last_page > 1 && (
                     <div className="mt-4 flex items-center justify-between text-sm text-gray-500">
-                        <p>Page {users.current_page} of {users.last_page}</p>
+                        <p>
+                            Page {users.current_page} of {users.last_page}
+                        </p>
                         <div className="flex gap-2">
                             {users.prev_page_url && (
-                                <a href={users.prev_page_url} className="px-3 py-1.5 border rounded-lg hover:bg-gray-50 transition">
+                                <a
+                                    href={users.prev_page_url}
+                                    className="rounded-lg border px-3 py-1.5 transition hover:bg-gray-50"
+                                >
                                     Previous
                                 </a>
                             )}
                             {users.next_page_url && (
-                                <a href={users.next_page_url} className="px-3 py-1.5 border rounded-lg hover:bg-gray-50 transition">
+                                <a
+                                    href={users.next_page_url}
+                                    className="rounded-lg border px-3 py-1.5 transition hover:bg-gray-50"
+                                >
                                     Next
                                 </a>
                             )}
