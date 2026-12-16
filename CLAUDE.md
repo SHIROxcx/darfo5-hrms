@@ -2,6 +2,14 @@
 
 DARFO5 HRMS: an HR information system. Laravel 12, React 19 + TypeScript, Inertia.js (no separate JSON API for pages), Tailwind v4, shadcn/radix-ui, Pest. Domains: employees, Personal Data Sheet (PDS), service records, leave, reference data, announcements, notifications, official-form PDFs.
 
+## Project context: the vault in `docs/vault`
+1. At the start of every task, read `docs/vault/00-Index.md` first, then only the notes relevant to the task.
+2. Use the vault as the source of truth for context. Open source files only when you need to edit them or the vault doesn't have the answer. If a note and the code disagree, the code wins: fix the note.
+3. Do not search the codebase broadly unless the vault is missing the information. If it is missing, find it, then add it to the vault. Finding the callers of code you are changing is part of the edit, not a broad search.
+4. After any code change, update the affected module note, `Changelog.md`, and `Decisions.md` (if a design choice was made), and set `last_updated`.
+5. Notes hold facts only. Keep `00-Index.md` short; other notes may be detailed. Write file paths from the repository root.
+6. Never write secrets, passwords, server addresses or personal employee data into the vault.
+
 ## Commands
 - `composer dev` — server, queue, Vite, Reverb and scheduler together (use this to run the app)
 - `composer test` — Pint check + Pest; single test: `php artisan test --filter=Name`
