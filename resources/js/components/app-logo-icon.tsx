@@ -1,6 +1,4 @@
-import type { SVGAttributes } from 'react';
-
-export default function AppLogoIcon(props: SVGAttributes<SVGElement>) {
+export default function AppLogoIcon() {
     return (
         <svg
             xmlns="http://www.w3.org/2000/svg"

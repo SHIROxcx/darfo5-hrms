@@ -128,7 +128,8 @@ export default function QuestionsSection({ pdsData, onSave, saving }: Props) {
                         );
 
                         if (!hasOtherActiveParent) {
-                            (next as any)[item.detailKey] = '';
+                            (next as Record<string, unknown>)[item.detailKey] =
+                                '';
                         }
                     }
                 });

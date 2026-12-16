@@ -1314,17 +1314,6 @@ export default function ProfileShow() {
 
     const [viewingPhoto, setViewingPhoto] = useState(false);
 
-    useEffect(() => {
-        const el = tabBarRef.current;
-        if (!el) return;
-        const obs = new IntersectionObserver(([e]) => {}, {
-            threshold: 0,
-            rootMargin: '-1px 0px 0px 0px',
-        });
-        obs.observe(el);
-        return () => obs.disconnect();
-    }, []);
-
     const updateMenuPos = () => {
         if (!avatarRef.current) return;
         const r = avatarRef.current.getBoundingClientRect();
@@ -1393,23 +1382,6 @@ export default function ProfileShow() {
             },
             onFinish: () => setPhotoSaving(false),
         });
-    }
-
-    // Re-crop the already-saved photo without choosing a new file
-    function openCropExisting() {
-        if (!avatar) return;
-        fetch(avatar)
-            .then((r) => {
-                if (!r.ok) throw new Error('Failed to fetch photo');
-                return r.blob();
-            })
-            .then((blob) => {
-                const url = URL.createObjectURL(blob);
-                setCropSrc(url);
-            })
-            .catch((err) =>
-                console.error('Could not load photo for editing:', err),
-            );
     }
 
     function updateDocMenuPos() {

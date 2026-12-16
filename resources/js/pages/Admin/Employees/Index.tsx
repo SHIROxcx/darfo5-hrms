@@ -16,7 +16,6 @@ import {
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import Swal from 'sweetalert2';
-import { StatusDot } from '@/components/status-dot';
 import { Spinner } from '@/components/ui/spinner';
 import AppLayout from '@/layouts/app-layout';
 import { employmentTypeLabel } from '@/lib/employment-type';
@@ -106,17 +105,11 @@ function firstErrorMessage(
 
 interface DetailModalProps {
     employee: Employee;
-    divisionAbbreviations: Record<string, string>;
     onClose: () => void;
     onApprove: (emp: Employee) => void;
 }
 
-function DetailModal({
-    employee,
-    divisionAbbreviations,
-    onClose,
-    onApprove,
-}: DetailModalProps) {
+function DetailModal({ employee, onClose, onApprove }: DetailModalProps) {
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
             <div className="w-full max-w-lg rounded-lg border border-gray-200 bg-white">
@@ -544,7 +537,9 @@ export default function Index({
                     message =
                         json.message ??
                         firstErrorMessage(json.errors ?? {}, message);
-                } catch {}
+                } catch {
+                    // the reply was not JSON: keep the default message
+                }
             }
             Toast.fire({ icon: 'error', title: message });
         } finally {
@@ -787,7 +782,6 @@ export default function Index({
             {detailModal && (
                 <DetailModal
                     employee={detailModal}
-                    divisionAbbreviations={divisionAbbreviations}
                     onClose={() => setDetailModal(null)}
                     onApprove={approve}
                 />

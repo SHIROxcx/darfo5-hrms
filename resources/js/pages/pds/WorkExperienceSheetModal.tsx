@@ -2,7 +2,6 @@ import {
     X,
     Download,
     Eye,
-    FileText,
     CheckSquare,
     Square,
     ChevronDown,
@@ -451,13 +450,15 @@ export default function WorkExperienceSheetModal({
     const toggleEntry = (i: number) =>
         setSelected((prev) => {
             const next = new Set(prev);
-            next.has(i) ? next.delete(i) : next.add(i);
+            if (next.has(i)) next.delete(i);
+            else next.add(i);
             return next;
         });
     const toggleExpand = (i: number) =>
         setExpanded((prev) => {
             const next = new Set(prev);
-            next.has(i) ? next.delete(i) : next.add(i);
+            if (next.has(i)) next.delete(i);
+            else next.add(i);
             return next;
         });
     const toggleAll = () =>

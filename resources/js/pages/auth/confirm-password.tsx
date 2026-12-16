@@ -1,5 +1,5 @@
 import { Form, Head } from '@inertiajs/react';
-import { LoaderCircle, Eye, EyeOff, ShieldCheck } from 'lucide-react';
+import { LoaderCircle, Eye, EyeOff } from 'lucide-react';
 import { useState } from 'react';
 import InputError from '@/components/input-error';
 import { store } from '@/routes/password/confirm';

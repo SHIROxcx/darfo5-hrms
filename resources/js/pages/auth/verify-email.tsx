@@ -7,16 +7,13 @@ export default function VerifyEmail() {
         auth: { user: { email: string; first_name: string } | null };
     }>().props;
     const email = auth?.user?.email ?? '';
-    const firstName = auth?.user?.first_name ?? '';
 
     const [otpDigits, setOtpDigits] = useState(['', '', '', '', '', '']);
     const [otpError, setOtpError] = useState('');
-    const [otpSuccess, setOtpSuccess] = useState('');
     const [otpSending, setOtpSending] = useState(false);
     const [otpVerifying, setOtpVerifying] = useState(false);
     const [otpSent, setOtpSent] = useState(false);
     const [resendCooldown, setResendCooldown] = useState(0);
-    const [resending, setResending] = useState(false);
 
     const otpRef0 = useRef<HTMLInputElement>(null);
     const otpRef1 = useRef<HTMLInputElement>(null);
@@ -56,7 +53,6 @@ export default function VerifyEmail() {
         }
         setOtpSending(true);
         setOtpError('');
-        setOtpSuccess('');
         try {
             const res = await fetch('/otp/send', {
                 method: 'POST',
@@ -100,15 +96,12 @@ export default function VerifyEmail() {
             }
 
             setOtpSent(true);
-            setResending(false);
-            setOtpSuccess(`A 6-digit code was sent to ${emailAddr}`);
             startResendCooldown();
             setTimeout(() => otpRef0.current?.focus(), 100);
         } catch {
             setOtpError('Failed to send code. Please check your connection.');
         } finally {
             setOtpSending(false);
-            setResending(false);
         }
     };
 
@@ -318,7 +311,6 @@ export default function VerifyEmail() {
                             type="button"
                             onClick={() => {
                                 setOtpDigits(['', '', '', '', '', '']);
-                                setResending(true);
                                 setOtpSent(false);
                                 sendOtp(email, true);
                             }}

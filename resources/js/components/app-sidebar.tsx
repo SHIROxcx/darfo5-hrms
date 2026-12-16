@@ -2,10 +2,8 @@ import { Link, usePage } from '@inertiajs/react';
 import {
     Calendar,
     FileText,
-    Folder,
     IdCard,
     LayoutGrid,
-    MessagesSquare,
     ScrollText,
     Settings,
     ShieldCheck,

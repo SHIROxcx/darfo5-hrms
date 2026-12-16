@@ -139,23 +139,6 @@ function PasswordInput({
     );
 }
 
-// Password strength
-function getPasswordStrength(password: string): {
-    level: 'low' | 'medium' | 'high';
-    color: string;
-    bars: number;
-} {
-    let score = 0;
-    if (password.length >= PASSWORD_MIN) score++;
-    if (/[A-Z]/.test(password)) score++;
-    if (/[a-z]/.test(password)) score++;
-    if (/[0-9]/.test(password)) score++;
-    if (/[\p{P}\p{S}\p{Z}]/u.test(password)) score++;
-    if (score <= 2) return { level: 'low', color: 'bg-red-500', bars: 1 };
-    if (score <= 4) return { level: 'medium', color: 'bg-yellow-400', bars: 2 };
-    return { level: 'high', color: 'bg-green-500', bars: 3 };
-}
-
 // Field
 function Field({
     label,

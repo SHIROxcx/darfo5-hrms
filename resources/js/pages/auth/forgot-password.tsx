@@ -1,7 +1,6 @@
 import { Form, Head, Link } from '@inertiajs/react';
 import { LoaderCircle } from 'lucide-react';
 import InputError from '@/components/input-error';
-import TextLink from '@/components/text-link';
 import { login } from '@/routes';
 import { email } from '@/routes/password';
 

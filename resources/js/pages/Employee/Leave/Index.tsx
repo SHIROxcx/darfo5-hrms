@@ -111,9 +111,6 @@ interface ModalProps {
 function LeaveModal({ leaveTypes, editing, onClose }: ModalProps) {
     const isEdit = !!editing;
 
-    const [typeId, setTypeId] = useState<string>(
-        editing ? String(editing.leave_type) : '',
-    );
     const [startDate, setStartDate] = useState(editing?.start_date ?? '');
     const [endDate, setEndDate] = useState(editing?.end_date ?? '');
     const [reason, setReason] = useState(editing?.reason ?? '');
@@ -439,7 +436,6 @@ export default function EmployeeLeaveIndex({
     requests,
     credits,
     leaveTypes,
-    stats,
     year,
     canFileCscForm,
 }: Props) {

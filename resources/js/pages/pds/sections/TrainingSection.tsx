@@ -10,7 +10,6 @@ import {
     BookOpen,
     AlertCircle,
     ExternalLink,
-    Bookmark,
     BookMarked,
 } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';

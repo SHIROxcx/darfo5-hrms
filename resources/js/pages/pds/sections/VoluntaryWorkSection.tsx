@@ -63,7 +63,7 @@ type RowErrors = Partial<
     Record<keyof VoluntaryWorkEntry | 'attachment_file', string>
 >;
 
-function validateRow(row: VoluntaryWorkEntry, rowFile: RowFile): RowErrors {
+function validateRow(row: VoluntaryWorkEntry): RowErrors {
     const errs: RowErrors = {};
     if (!row.organization_name?.trim()) errs.organization_name = 'Required.';
     if (!row.organization_address?.trim())
@@ -671,7 +671,7 @@ export default function VoluntaryWorkSection({
 
     // Sync after Inertia reload
     const vwKey = JSON.stringify(
-        (pdsData.voluntary_work ?? []).map((e: any) => ({
+        (pdsData.voluntary_work ?? []).map((e) => ({
             id: e.id,
             attachment: e.attachment,
         })),
@@ -749,7 +749,7 @@ export default function VoluntaryWorkSection({
 
     const handleModalSubmit = () => {
         setSubmitted(true);
-        const errs = validateRow(draft, draftFile);
+        const errs = validateRow(draft);
         if (Object.keys(errs).length > 0) {
             setDraftErrors(errs);
             return;

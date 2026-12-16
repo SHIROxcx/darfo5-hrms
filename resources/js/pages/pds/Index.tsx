@@ -1,12 +1,10 @@
 import { Head, router, usePage } from '@inertiajs/react';
-import axios from 'axios';
+import axios, { type AxiosError } from 'axios';
 import {
     User as UserIcon,
     Users,
     Award,
-    Briefcase,
     Download,
-    Heart,
     BookMarked,
     Info,
     HelpCircle,
@@ -29,9 +27,7 @@ import AppLayout from '@/layouts/app-layout';
 
 // Section components
 import { getSectionCompletion } from '@/lib/pds-completion';
-import EducationSection, {
-    isEducationComplete,
-} from '@/pages/pds/sections/EducationSection';
+import EducationSection from '@/pages/pds/sections/EducationSection';
 import EligibilitySection from '@/pages/pds/sections/EligibilitySection';
 import FamilyBackgroundSection from '@/pages/pds/sections/FamilyBackgroundSection';
 import OtherInfoSection from '@/pages/pds/sections/OtherInfoSection';
@@ -44,8 +40,6 @@ import WorkExperienceSection from '@/pages/pds/sections/WorkExperienceSection';
 
 // Work Experience Sheet modal
 import WorkExperienceSheetModal from '@/pages/pds/WorkExperienceSheetModal';
-
-import type { BreadcrumbItem } from '@/types';
 import type { User, PdsData, PdsSaveCallback } from '@/types/pds';
 
 interface Props {
@@ -348,7 +342,10 @@ export default function PdsIndex({ user, pdsData }: Props) {
 
             router.reload({ only: ['pdsData'] });
             return true;
-        } catch (e: any) {
+        } catch (error) {
+            const e = error as AxiosError<{
+                errors?: Record<string, string[]>;
+            }>;
             if (e.response?.status === 422) {
                 const errors = e.response.data?.errors ?? {};
                 const firstError = (

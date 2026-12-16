@@ -519,16 +519,18 @@ export default function PersonalInfoSection({
         }
         setErrors({});
         // Strip UI-only ID fields before sending to server
-        const {
-            res_province_id,
-            res_city_id,
-            res_barangay_id,
-            perm_province_id,
-            perm_city_id,
-            perm_barangay_id,
-            ...payload
-        } = form;
-        onSave('personal', payload as unknown as Record<string, unknown>);
+        const payload: Record<string, unknown> = { ...form };
+        for (const key of [
+            'res_province_id',
+            'res_city_id',
+            'res_barangay_id',
+            'perm_province_id',
+            'perm_city_id',
+            'perm_barangay_id',
+        ]) {
+            delete payload[key];
+        }
+        onSave('personal', payload);
 
         markClean(); // changes saved
     };

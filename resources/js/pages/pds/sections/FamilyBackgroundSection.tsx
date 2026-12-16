@@ -66,7 +66,7 @@ function validate(
 ): { formErrors: FormErrors; childErrors: ChildErrors } {
     const formErrors: FormErrors = {};
 
-    for (const { key, label } of REQUIRED_FIELDS) {
+    for (const { key } of REQUIRED_FIELDS) {
         const val = form[key as keyof FamilyForm];
         if (!val || String(val).trim() === '') {
             formErrors[key as keyof FamilyForm] =

@@ -665,7 +665,7 @@ export function NotificationDrawer({ open, onClose, onUnreadChange }: Props) {
                     onSuccess: () => {
                         removePending(user.id);
                         setApprovedUsers((prev) => [
-                            { ...user, _approved: true } as any,
+                            { ...user, _approved: true } as PendingUser,
                             ...prev,
                         ]);
                         window.dispatchEvent(

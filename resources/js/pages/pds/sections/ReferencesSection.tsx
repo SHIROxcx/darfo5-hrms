@@ -4,7 +4,6 @@ import {
     Trash2,
     Upload,
     X,
-    Camera,
     PenLine,
     ZoomIn,
     ZoomOut,

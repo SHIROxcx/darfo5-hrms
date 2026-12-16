@@ -1,5 +1,5 @@
 import { Head } from '@inertiajs/react';
-import { BadgeCheck, ShieldX, Building2, Briefcase } from 'lucide-react';
+import { ShieldX } from 'lucide-react';
 
 type Employee = {
     employee_number: string;

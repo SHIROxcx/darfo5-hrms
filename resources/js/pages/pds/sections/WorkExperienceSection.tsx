@@ -632,7 +632,7 @@ function BulletTextarea({
             const pasted = e.clipboardData.getData('text');
             const cleaned = pasted
                 .split('\n')
-                .map((l) => l.replace(/^[•\-\*]\s?/, '').trim())
+                .map((l) => l.replace(/^[•\-*]\s?/, '').trim())
                 .join('\n');
 
             const start = el.selectionStart;
@@ -690,7 +690,6 @@ interface ModalProps {
     draft: WorkExperienceEntry;
     draftFile: RowFile;
     errors: RowErrors;
-    submitted: boolean;
     positions: PositionOption[];
     loadingPos: boolean;
     onFieldChange: (k: keyof WorkExperienceEntry, v: string | boolean) => void;
@@ -707,7 +706,6 @@ function WorkExperienceModal({
     draft,
     draftFile,
     errors,
-    submitted,
     positions,
     loadingPos,
     onFieldChange,
@@ -731,10 +729,6 @@ function WorkExperienceModal({
     const err = `${base} border-red-400 focus:ring-red-400 bg-red-50`;
     const ic = (k: keyof WorkExperienceEntry) => (errors[k] ? err : ok);
     const { grade, step } = splitGradeStep(draft.salary_grade);
-
-    const taBase =
-        'w-full border rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-1 bg-white transition-colors resize-none';
-    const taOk = `${taBase} border-gray-200 focus:ring-green-500`;
 
     return createPortal(
         <div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4">
@@ -1354,7 +1348,7 @@ export default function WorkExperienceSection({
     }, []);
 
     const workKey = JSON.stringify(
-        (pdsData.work_experience ?? []).map((e: any) => ({
+        (pdsData.work_experience ?? []).map((e) => ({
             id: e.id,
             attachment: e.attachment,
         })),
@@ -1582,7 +1576,6 @@ export default function WorkExperienceSection({
                 draft={draft}
                 draftFile={draftFile}
                 errors={draftErrors}
-                submitted={submitted}
                 positions={positions}
                 loadingPos={loadingPos}
                 onFieldChange={handleFieldChange}

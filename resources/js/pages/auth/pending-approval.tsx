@@ -1,5 +1,4 @@
 import { Head, Link } from '@inertiajs/react';
-import { CheckCircle, Clock } from 'lucide-react';
 import { login } from '@/routes';
 
 export default function PendingApproval() {
