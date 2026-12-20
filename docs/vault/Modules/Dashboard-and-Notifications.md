@@ -1,7 +1,7 @@
 ---
 tags: [module, dashboard, notifications, realtime]
 status: in progress
-last_updated: 2026-12-09
+last_updated: 2026-12-18
 related_files:
   - app/Http/Controllers/DashboardController.php
   - app/Services/DashboardService.php
@@ -47,23 +47,27 @@ related_files:
 A welcome panel only.
 
 ## Menu by role (`app-sidebar.tsx`)
-| Superadmin | HR admin | Employee |
-|---|---|---|
-| Dashboard | Dashboard | Dashboard |
-| User Management | Personal Data Sheet | Personal Data Sheet |
-| Leave Management | Employee Management | My ID |
-| Memos & Announcements | ID Requests | My Leave |
-| Settings | Leave Management | Memos & Announcements |
-| | Memos & Announcements | |
-| | Settings | |
+| Superadmin | HR admin | Employee | Applicant |
+|---|---|---|---|
+| Dashboard | Dashboard | Dashboard | Job Openings |
+| User Management | Personal Data Sheet | Personal Data Sheet | My Application |
+| Leave Management | Employee Management | My ID | Personal Data Sheet |
+| Messages | Recruitment | My Leave | Messages |
+| Memos & Announcements | ID Requests | Messages | |
+| Settings | Leave Management | Memos & Announcements | |
+| | Messages | | |
+| | Memos & Announcements | | |
+| | Settings | | |
 
-**Settings** = reference data ([[Reference-Data]]). Header: page title and actions, light/dark button, bell (shows up to "9+"), account menu.
+**Messages** ([[Chat]]) carries a red count of chats waiting (HR: chats with an unread employee message; employee: 1 at most), and does not pre-load when the pointer rests on it, because opening the page marks the chat read.
+
+**Settings** = reference data ([[Reference-Data]]) and the Chat Email Alerts switch ([[Chat]]). An applicant has no dashboard: `/dashboard` sends them to the job board ([[Hiring]]). The account menu hides **Profile** for applicants. Header: page title and actions, light/dark button, bell (shows up to "9+"), account menu.
 
 ## Notification drawer
-- Loads the newest 20 on opening (`GET /notifications`). Tabs: All, Unread, Pending (HR).
+- Loads the newest 20 on opening (`GET /notifications`). Tabs: All, Unread, Pending (HR `admin` only; superadmin and every other role see only All and Unread). The tabs share the drawer width equally.
 - **Mark all as read**; clicking a row marks it and follows its link.
 - **Pending** rows: **Approve**, or **Decline**, which **permanently deletes** the account ([[Employees]]).
-- Badge = unread bell rows + (role `admin` only) accounts waiting for approval.
+- Badge = unread bell rows + (role `admin` only) accounts waiting for approval. Superadmins receive the leave and approval channel events but not the new-registration badge or toast.
 - Bell rows older than 30 days are deleted daily at 00:10 (`notifications:prune`).
 
 ## What sends what
@@ -77,14 +81,15 @@ A welcome panel only.
 | Leave calendar / cancel | none | none | `leave-calendar-updated`, `leave-request-cancelled` → `admin.notifications` |
 | ID requested | role `admin` | none | `id-request-updated` → `user.{id}` |
 | ID ready or returned | employee | queued | `id-request-updated` → `user.{id}` |
-| Memo published | everyone approved + verified | queued | `memo-published` → `memos` |
-| Announcement posted (at once or at its scheduled time) | everyone approved + verified except the poster | queued | `AnnouncementPosted` → `memos` |
+| Memo published | every approved + verified user except the publisher and applicants | queued | `memo-published` → `memos` |
+| Announcement posted (at once or at its scheduled time) | every approved + verified user except the poster and applicants | queued | `AnnouncementPosted` → `memos` |
+| Chat message ([[Chat]]) | the other side, once per unread run: the employee, or every HR account without an unread entry for that chat | the employee only, when HR switched it on: one email, "You have 3 unread messages from HR", 10 minutes after the message if still unread (scheduled `chat:email-unread`, queued) | `chat-message` → `user.{employeeId}`, `admin.notifications` (no message text in it) |
 
 ## Channels (`routes/channels.php`)
 | Channel | Who may join |
 |---|---|
-| `admin.notifications` | admin, superadmin |
-| `user.{id}` | that user |
+| `admin.notifications` | admin, superadmin (also carries `chat-message`) |
+| `user.{id}` | that user (also carries `chat-message` for that employee) |
 | `memos` | HR, or approved and verified |
 | `App.Models.User.{id}` | Laravel default, unused here |
 
@@ -111,6 +116,5 @@ Because the header does the subscribing, a page without the app layout gets no l
 
 ## Open items
 - Build the superadmin dashboard.
-- Superadmin sees a **Pending** tab that is always empty (server fills it for role `admin` only).
 - Dashboard "today" is UTC: before 8:00 AM Manila it shows the previous day's leave and waiting days.
 - Drawer avatars for pending accounts without a photo come from `ui-avatars.com`, which sends the person's name to an outside service.

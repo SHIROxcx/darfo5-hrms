@@ -126,9 +126,12 @@ export default function Password() {
     const [newPassword, setNewPassword] = useState('');
 
     return (
-        <AppLayout breadcrumbs={breadcrumbs}>
+        <AppLayout
+            breadcrumbs={breadcrumbs}
+            title="Password"
+            subtitle="Change the password you sign in with."
+        >
             <Head title="Password settings" />
-            <h1 className="sr-only">Password Settings</h1>
 
             <SettingsLayout>
                 <div className="space-y-6">
@@ -194,7 +197,7 @@ export default function Password() {
 
                                 <div className="flex items-center gap-4">
                                     <button
-                                        className="cursor-pointer rounded-xl bg-green-600 px-3 py-2 text-sm font-semibold text-white hover:bg-green-700"
+                                        className="cursor-pointer rounded-md bg-green-600 px-3 py-2 text-sm font-semibold text-white hover:bg-green-700"
                                         disabled={processing}
                                         data-test="update-password-button"
                                     >

@@ -16,6 +16,11 @@ class MemoChannel
             return true;
         }
 
+        // Applicants have approved accounts too, but are not employees.
+        if ($user->hasRole('applicant')) {
+            return false;
+        }
+
         return (bool) $user->is_approved && $user->email_verified_at !== null;
     }
 }

@@ -1,7 +1,7 @@
 ---
 tags: [api, routes]
 status: current
-last_updated: 2026-12-09
+last_updated: 2026-12-18
 related_files:
   - routes/web.php
   - routes/settings.php
@@ -11,7 +11,7 @@ related_files:
 
 # Routes
 
-Session-based web routes for Inertia pages; there is no separate public API. Generated from `php artisan route:list` on 2026-12-08 (171 routes).
+Session-based web routes for Inertia pages; there is no separate public API. Generated from `php artisan route:list` on 2026-12-08 (171 routes); `/apply`, `/admin/applicants`, `/admin/recruitment` and the job pages were added on 2026-12-17 by hand. A signed-in applicant can open only the routes listed under Applicant in [[Roles-and-Permissions]], whatever the Access column says.
 Front-end code imports addresses from the generated `resources/js/routes` and `resources/js/actions` (never edit them).
 
 ## Access words
@@ -31,8 +31,10 @@ Admin and superadmin are also sent to set up two-factor first ([[Sign-in]]).
 | Method | Path | Does | Access |
 |---|---|---|---|
 | GET | `/` | start page: login, or dashboard when signed in | public |
+| GET | `/register` | the one sign-up page: New applicant / Past employee / Existing employee (`?type=new\|past_employee\|employee` picks a card); applicant forms post here with `account_type=applicant` ([[Hiring]], [[Sign-in]]) | guest |
+| GET | `/apply` | redirects to `/register?type=new` | guest |
 | GET | `/captcha` | security-code picture | public, 120/min |
-| GET | `/divisions` | divisions and sections for sign-up (no throttle) | public |
+| GET | `/divisions` | divisions and sections for sign-up (240/min per address, counter `lists`) | public |
 | POST | `/email/verification-notification` | Laravel resend; sends nothing here | auth, 6/min |
 | GET | `/email/verify` | enter-the-code page (sends a code) | auth |
 | GET | `/email/verify/{id}/{hash}` | verify by emailed link | signed link, 20/min |
@@ -44,7 +46,7 @@ Admin and superadmin are also sent to set up two-factor first ([[Sign-in]]).
 | POST | `/otp/send` | send or resend the code | auth |
 | POST | `/otp/verify` | check the code | auth |
 | GET | `/pending-approval` | waiting-for-HR page | public |
-| GET | `/positions` | positions for sign-up (no throttle) | public |
+| GET | `/positions` | positions for sign-up (`id`, `title`, `salary_grade` only; 240/min per address, counter `lists`) | public |
 | GET | `/register` | sign-up page | guest |
 | POST | `/register` | create account (captcha first) | guest |
 | POST | `/reset-password` | set new password | guest |
@@ -112,14 +114,49 @@ Admin and superadmin are also sent to set up two-factor first ([[Sign-in]]).
 | GET    | `/pds/file`                          | private upload: owner or HR     | user         |
 | GET    | `/pds/html-preview/{userId?}`        | local environment only          | user         |
 | GET    | `/pds/preview/{userToken?}`          | PDF in the browser: owner or HR | user, 20/min |
+| GET    | `/profile-summary/preview/{userToken?}` | one-page profile summary, in the browser: owner or HR | user, 20/min |
+| GET    | `/profile-summary/download/{userToken?}` | the same, as a download | user, 20/min |
+| POST   | `/pds/import`                        | read an Excel PDS, return a draft (saves nothing) | user, 10/min |
 | POST   | `/pds/save/{section}`                | save one section                | user         |
 | GET    | `/pds/wes/download/{userToken?}`     | WES download: owner or HR       | user, 20/min |
 | GET    | `/pds/wes/preview/{userToken?}`      | WES preview: owner or HR        | user, 20/min |
 | GET    | `/pds/{userId}`                      | own PDS only                    | user         |
 
+## Applicant ([[Hiring]])
+| Method | Path | Does | Access |
+|---|---|---|---|
+| GET | `/applicant/application` | My Application page | applicant |
+| PUT | `/applicant/application` | save type, details and positions held | applicant |
+| POST | `/applicant/documents` | add a training or certificate (file optional), or a **Resume** / **Letter of intent** (file required; replaces the one already there) | applicant |
+| GET | `/applicant/documents/{document}` | open own file | applicant (owner) |
+| DELETE | `/applicant/documents/{document}` | remove an item and its file | applicant (owner) |
+| POST | `/new-hire-files/{requirement}` | a new hire uploads the scan for one requirement (replaces the old file; 403 unless hired from the applicants into a nonpermanent post; 404 for an unknown key) | signed in + verified, 60/min |
+| GET | `/new-hire-files/{newHireFile}` | open a scan | owner, admin, superadmin |
+| DELETE | `/new-hire-files/{newHireFile}` | remove a scan | owner |
+| GET | `/jobs` | **public job openings**: open postings only (status open, not past the closing day), card fields only | public, 120/min |
+| GET | `/jobs/{jobPosting}` | **public job details** (about, duties, qualifications); 404 when closed or past its date | public, 120/min |
+| GET | `/jobs/{jobPosting}/apply` | what the public page's Apply button opens: a guest goes to login and returns here; an applicant is sent to `/applicant/jobs/{id}`; staff go back to the public page | signed in + verified |
+| GET | `/applicant/jobs` | the job board: open postings (plus closed ones the person applied to), with the person's own status ([[Hiring]]) | applicant |
+| GET | `/applicant/jobs/{jobPosting}` | job details; 404 for a closed job unless the person applied to it | applicant |
+| POST | `/applicant/jobs/{jobPosting}/apply` | apply (refused when closed or past its date; a second press changes nothing) | applicant |
+| DELETE | `/applicant/jobs/{jobPosting}/apply` | withdraw own application while it is still Received | applicant (owner) |
+
 ## Employee Management ([[Employees]])
 | Method | Path | Does | Access |
 |---|---|---|---|
+| GET | `/admin/recruitment` | Recruitment overview: tiles, applications per job, applicant statistics (totals only) ([[Hiring]]) | HR only |
+| GET | `/admin/applicants` | applicants list: search, type filter, 25 a page ([[Hiring]]) | HR only |
+| GET | `/admin/applicants/{applicant}` | one applicant's answers, positions and certificates (404 unless an applicant) | HR only |
+| GET | `/admin/applicants/{applicant}/documents/{document}` | open one file (certificate, resume or letter of intent) | HR only |
+| GET | `/admin/applicants/{applicant}/pds` | the applicant's PDS as a PDF shown inline (built on request; 404 unless an applicant; 20 a minute) | HR only |
+| GET | `/admin/applicants/{applicant}/summary` | the applicant's one-page profile summary as a PDF shown inline (404 unless an applicant; 20 a minute) | HR only |
+| POST | `/admin/applicants/{applicant}/hire` | hire: the account becomes an employee account (role `employee`, new `employee_profiles` row); 404 unless a person who signed up as an applicant; refused if already hired or email not confirmed | HR only |
+| GET | `/admin/jobs` | job postings with applicant counts ([[Hiring]]) | HR only |
+| POST | `/admin/jobs` | post a job (always opens) | HR only |
+| GET | `/admin/jobs/{jobPosting}` | one posting and its applicants, 25 a page | HR only |
+| PUT | `/admin/jobs/{jobPosting}` | edit, close or reopen | HR only |
+| DELETE | `/admin/jobs/{jobPosting}` | delete (refused when anyone applied) | HR only |
+| PUT | `/admin/jobs/{jobPosting}/applications/{application}` | set an application's status (404 if it belongs to another posting) | HR only |
 | GET | `/admin/employees` | employee list | HR only |
 | DELETE | `/admin/employees/{user}` | delete permanently | HR only |
 | POST | `/admin/employees/{user}/approve` | approve account | HR only |
@@ -175,6 +212,16 @@ Admin and superadmin are also sent to set up two-factor first ([[Sign-in]]).
 | GET | `/my-id` | My ID | user |
 | POST | `/my-id` | request a card | user |
 | GET | `/my-id/preview` | own card preview | user |
+
+## Chat ([[Chat]])
+| Method | Path | Does | Access |
+|---|---|---|---|
+| GET | `/messages` | the person's chat with HR; marks it read (`?limit=` for earlier messages) | role `employee` or `applicant` |
+| POST | `/messages` | send (10/min and 200/day per person) | role `employee` or `applicant` |
+| GET | `/admin/messages` | HR inbox of every chat (`?q=` name, `?page=`); with `?q=` also lists employees and applicants with no chat matching the name | HR, SA |
+| GET / PUT | `/admin/settings/chat` | Settings > Chat Email Alerts: show / switch the unread-message emails on or off (`enabled`) | HR, SA |
+| GET | `/admin/messages/{employee}` | open one employee's chat (404 unless role `employee`); marks it read | HR, SA |
+| POST | `/admin/messages/{employee}` | answer (30/min) | HR, SA |
 
 ## Memos and announcements ([[Documents]])
 | Method | Path | Does | Access |
@@ -240,7 +287,7 @@ Admin and superadmin are also sent to set up two-factor first ([[Sign-in]]).
 |---|---|---|---|
 | GET | `/superadmin/users` | accounts | SA |
 | DELETE | `/superadmin/users/{user}` | delete permanently | SA |
-| POST | `/superadmin/users/{user}/role` | set admin or employee | SA |
+| POST | `/superadmin/users/{user}/role` | set admin or employee (refused for an applicant: use Hire) | SA |
 | POST | `/superadmin/users/{user}/toggle-approval` | revoke or restore | SA |
 
 ## Framework
@@ -256,8 +303,8 @@ Admin and superadmin are also sent to set up two-factor first ([[Sign-in]]).
 | Channel | Who may listen | Carries |
 |---|---|---|
 | `App.Models.User.{id}` | that user | Laravel default |
-| `user.{id}` | that user | account, leave and ID updates |
-| `admin.notifications` | admin, superadmin | registrations, leave, ID requests |
+| `user.{id}` | that user | account, leave, ID and chat (`chat-message`) updates |
+| `admin.notifications` | admin, superadmin | registrations, leave, ID requests, chat (`chat-message`) |
 | `memos` | rule in `app/Broadcasting/MemoChannel.php` | published memos; posted, edited, removed announcements |
 
 ## Scheduled commands (`routes/console.php`)
@@ -266,5 +313,6 @@ Admin and superadmin are also sent to set up two-factor first ([[Sign-in]]).
 | `announcements:delete-expired` | every minute |
 | `posts:publish-due` | every minute |
 | `notifications:prune` | daily 00:10 |
+| `chat:email-unread` | every 5 minutes; emails employees whose HR messages stayed unread, only when HR switched it on ([[Chat]]) |
 
 `php artisan mail:test {address}` sends a test email.

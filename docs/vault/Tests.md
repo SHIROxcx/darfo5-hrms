@@ -1,7 +1,7 @@
 ---
 tags: [tests]
 status: current
-last_updated: 2026-12-16
+last_updated: 2026-12-18
 related_files:
   - tests
   - phpunit.xml
@@ -10,7 +10,7 @@ related_files:
 
 # Tests
 
-77 test files, 512 test names (a test with a data set runs more than once). Last full run: 2026-12-16, **1103 passed, 5 skipped**, after the style cleanup.
+90 test files, 667 test names (a test with a data set runs more than once). Last full run: 2026-12-18, **1312 passed, 5 skipped** (serial, about 3 to 11 minutes). `CaptchaTest` "limited to 120 a minute" failed once when the PC was slow (it needs 121 requests inside one minute) and passed when run alone. With `--parallel`, seven `PdsPdfContinuationTest` tests fail on "undefined function pdsPageHtml()": a helper defined in another test file.
 Run: `php artisan test`, one file or name: `php artisan test --filter=Name`. Setup rules: [[Conventions]].
 
 Read from the test source, not from a run. **No tests exist** for [[Service-Records]], [[Reference-Data]] or [[Roles]].
@@ -45,7 +45,7 @@ See [[Sign-in]], [[Profile]].
 - forgot password refuses the 4th try for one email, whatever its letter case
 - sign-up refuses the 6th try for one email
 - different emails from one address all pass
-- the address ceiling stops a flood of different emails, but only after a whole office could have used it
+- the address ceiling stops a flood of different emails, but only after a whole office could have used it (2000 an hour for sign-up)
 - an email that is not text does not crash the form
 
 ### `tests/Feature/Auth/AuthenticationTest.php` (6)
@@ -199,6 +199,17 @@ See [[Sign-in]], [[Profile]].
 ## PDS
 See [[PDS]].
 
+### `tests/Feature/Pds/ProfileSummaryTest.php` (9)
+- gives the owner and HR the summary as a PDF, and turns everyone else away
+- sends a guest to the login page
+- lets HR open an applicant summary, and refuses everyone else
+- throttles every summary route to 20 a minute
+- prints the name, the headline and the personal details, with the newest job first
+- leaves out N/A, cuts each box to what fits and says how many were left out
+- escapes what people typed
+- renders for an applicant who has filled in nothing, and says what they apply as
+- adds the on-screen page outline only for the local preview
+
 ### `tests/Feature/Pds/PdfLimitsTest.php` (3)
 - PDS previews are limited to 20 a minute for each person
 - every employee-facing PDF route is throttled
@@ -217,6 +228,18 @@ See [[PDS]].
 - too many rows is reported without raw field names
 - any other error in a row names the row too
 - messages that were already written for people are left alone
+
+### `tests/Feature/Pds/PdsExcelImportTest.php` (10)
+- it reads a filled copy of the official 2026 form into PDS sections (fills the official blank template with dummy data; fails if a mapped cell is not in the template)
+- it says what it could not read instead of guessing
+- it turns typed places into the spelling of the Philippine lists
+- it reads a dual citizenship and its country from the drop-down
+- it refuses a file that is not the 2026 form
+- it reads text, numbers, ticks and dates the way Excel stores them (`XlsxReader`)
+- it lets a signed-in person read an upload and rejects other files
+- it saves nothing when a file is read
+- it needs a signed-in person
+- it refuses an Excel file with an oversized part (over 5 MB) instead of loading it into memory
 
 ### `tests/Feature/Pds/PdsFileAccessTest.php` (15)
 - the owner can open their own file
@@ -409,6 +432,132 @@ See [[Leave]].
 - approving a leave queues an email to the employee with the type, dates, result and remarks
 - denying a CSC Form 6 leave emails the reason for disapproval
 
+## Applicants
+See [[Hiring]].
+
+### `tests/Feature/Applicant/ApplicantAccountTest.php` (18)
+- the one sign-up page opens for a signed-out visitor, with the lists the past-employee questions use
+- the old `/apply` address leads to the sign-up page opened on New applicant, and is for signed-out visitors only
+- an applicant sign-up creates an approved account with the applicant role and no employee profile
+- a new applicant's type is kept, with no further answers
+- an applicant sign-up is checked like an employee one (no surname, bad mobile, bad email, weak password, no applicant type, unknown applicant type)
+- an email that is already registered cannot apply again
+- an applicant is sent to the job board from the dashboard and can open their own PDS
+- an applicant can log out, and keep a session alive
+- an applicant can save their PDS personal information without an employee number
+- an applicant is refused every employee and HR page (data set of 18 requests, GET and POST)
+- every sign-in page that is not on the applicant list is closed to an applicant (sweeps every GET page without a parameter; fails if the lock is widened)
+- an applicant cannot listen for memos
+- a signed-in applicant opening a public page (`/`, `/login`, `/register`, `/forgot-password`) is treated like anyone else, not shown Forbidden
+- HR is not alerted when an applicant verifies their email, but is for an employee
+- after the email code an applicant is sent to log in, an employee to the waiting page
+- HR sees only applicants, newest first, and can search them
+- HR sees each applicant's type and can filter by it (a made-up type is ignored; an applicant with no profile row shows no type)
+- only HR may open the applicants list
+
+### `tests/Feature/Applicant/ApplicantDemoSeederTest.php` (2)
+- makes 5 new applicants and 5 past employees, each with a PDS, a resume and a letter of intent, and can run again
+- is never run on the live server
+
+### `tests/Feature/Applicant/ApplicantApplicationTest.php` (29)
+- what a past employee answered at sign-up is already filled in on My Application (status, present division, unit and position, rate, first hired, stay choice, desired position, positions held)
+- a past employee's survey answers are saved at sign-up, and a blank row is dropped
+- a new applicant is asked nothing more, and past-employee answers sent with it are ignored
+- someone who wants to stay is not asked for, and does not keep, positions they want
+- someone open to both may choose no position
+- a past employee's answers are checked (data set of invalid answers)
+- an error in a past-position row names the row the person typed in, even after a blank row above it
+- a person still working in a past position may leave the end year empty
+- the sign-up page offers the divisions with their units, and the positions
+- an applicant opens My Application with what they saved
+- only an applicant may open or save My Application
+- saving My Application replaces the positions held and keeps them when the person switches to new applicant
+- My Application refuses bad answers and changes nothing
+- saving My Application never touches another applicant
+- an applicant adds a certificate with its file, kept on the private disk
+- a training can be listed without a file
+- a bad certificate is refused (data set: text file, program, over 5 MB, future date, zero hours, unknown kind)
+- an applicant can keep only so many items (15)
+- an applicant opens their own file; another applicant gets nothing
+- removing an item deletes its file
+- deleting an applicant's account deletes their uploaded files
+- HR opens an applicant and sees the answers and the certificate
+- HR cannot open an employee as an applicant, or a file under the wrong applicant
+- only HR may open an applicant or an applicant's file
+- an applicant uploads a resume and a letter of intent, titled automatically
+- a new resume replaces the old one and deletes its file
+- a resume needs a file, and only a PDF, JPG or PNG is accepted
+- the resume and letter of intent do not count toward the limit of trainings and certificates
+- HR sees the resume and letter of intent among the applicant documents and can open the file
+
+The sweep tests GET pages only. A POST route that is not on the list is covered only by the data set above.
+
+### `tests/Feature/NewHireRequirementsTest.php` (9)
+- emails and notifies the applicant when HR hires them, and points a nonpermanent hire to the requirements
+- says nothing about requirements to a permanent hire, and sends nothing when the hire is refused
+- shows a hired person the hired banner data and the requirements, without the forms HR provides
+- has no requirements for a permanent hire, an ordinary employee or an applicant
+- lets HR see the same list on the employee profile, with the files sent
+- lets the hired person upload a scan, and a new upload replaces the old file
+- refuses a wrong file type, a big file, no file, an unknown requirement, and anyone who is not a nonpermanent new hire
+- lets only the owner and HR open a file, and only the owner remove it
+- removes the scanned requirements from the disk when the account is deleted
+
+### `tests/Feature/PublicJobsTest.php` (7)
+- shows the open jobs to a visitor who is not logged in, and no closed or past ones (a job closing today still shows)
+- sends only what an advertisement says, never HR or application data
+- does not find a job that is closed, past its closing day or missing
+- sends a guest who presses Apply to the login page, and brings them back to the job after they sign in
+- lets a signed-in applicant read the public pages and use Apply, and sends staff back to the public page
+- sends an applicant who has not confirmed their email to confirm it before Apply
+- counts the closing day in Manila time, not UTC (travels the clock across 31 Dec 10:00 and 18:00 UTC)
+
+### `tests/Feature/Admin/JobPostingTest.php` (21)
+- a guest is sent to the login page on every job route
+- employees and applicants cannot open, post, edit or delete HR job screens
+- HR and employees cannot open the applicant job screens or apply
+- HR posts a job: it opens at once and records who posted it
+- a status sent with a new job is ignored
+- a job with no position, no slots or a bad salary grade is rejected
+- HR edits, closes and reopens a job; a made-up status is rejected
+- a job nobody applied to is deleted; one with applications is kept
+- HR sees the postings with their applicant counts
+- an applicant sees only jobs that take applications (open, not past the closing day, closing day itself counts)
+- an applicant applies once (a second press changes nothing) and sees the status
+- a closed job or one past its date refuses an application
+- a closed job stays in the list of someone who already applied
+- an applicant withdraws only their own application and only while Received
+- an applicant is opened on the job board when they sign in
+- the duties of a job are saved and all three text parts show on the details page
+- the details of an open job open, and a closed one only for someone who applied (404 otherwise)
+- guests, HR and employees are kept out of the applicant job details
+- HR sees who applied and sets each application's status; a made-up status is rejected
+- an application cannot be changed through another job's address
+- deleting an account removes its applications
+
+### `tests/Feature/Admin/HireApplicantTest.php` (12)
+- a guest is sent to the login page; employees and applicants cannot hire
+- hiring swaps the role to employee, makes the employee record, copies the employee number to the PDS and keeps the applicant's answers and job applications
+- the new employee opens employee pages and is refused the applicant pages
+- the new employee is in the Employees list and no longer in the Applicants list
+- missing details, a made-up employment type, a salary grade over 33 and a taken employee number are refused and nothing changes
+- an employee number and salary grade can be left empty
+- an applicant who has not confirmed their email is refused
+- a person is hired only once
+- an ordinary employee or an HR account is a 404 on hire and on the applicant page
+- the Hire window starts from the job applied to, a shortlisted one first
+- after the hire the applicant page opens and offers no second Hire
+- the superadmin role screen refuses to change an applicant's role
+
+### `tests/Feature/Admin/RecruitmentTest.php` (7)
+- guests, employees and applicants are kept out of the overview and the PDS preview
+- applicants are counted by type, sex, age, eligibility and wanted position, and the people who have not filled the PDS in are counted as "Not filled in yet"
+- jobs and applications are counted per job and by status
+- the overview data holds totals only: no name or email
+- HR gets the applicant's PDS as an inline PDF (the PDF builder is mocked)
+- the PDS preview is a 404 for an employee or an HR account, and is throttled
+- the HR applicant page lists the jobs the applicant applied to
+
 ## Employees
 See [[Employees]].
 
@@ -418,6 +567,9 @@ See [[Employees]].
 - an employee number that another employee has is refused, and one's own number is accepted
 - text longer than its box is refused instead of crashing
 - an employee cannot edit company information, not even their own
+
+### `tests/Feature/Admin/EmployeeListTest.php` (1)
+- lists employees with only the fields the page shows, and no applicant
 
 ### `tests/Feature/Admin/EmployeeActionsGuardTest.php` (3)
 - HR cannot change, revoke or delete an HR or superadmin account
@@ -681,6 +833,43 @@ See [[Dashboard-and-Notifications]].
 
 ### `tests/Feature/NotificationReadAllTest.php` (1)
 - read-all marks every unread notification of the signed-in user, and nobody else's
+
+## Chat
+See [[Chat]].
+
+### `tests/Feature/Chat/ChatEmailTest.php` (10)
+- nothing is sent while HR has the switch off, which is how it starts
+- an employee is emailed how many HR messages are unread, once, only after 10 minutes; not again while still unread, even with new messages; again after they have read the chat
+- no email to an employee who has read the messages or whose own reply came last
+- only HR's messages are counted, not the employee's replies in between
+- no email to someone who cannot sign in (waiting for approval, unverified, inactive), and their turn is not used up
+- two runs of the command send one email
+- the email says how many (singular and plural), greets by name, links to Messages and has no message text
+- the command is scheduled every five minutes
+- only HR and superadmin can switch it; guests, employees and applicants cannot; bad values are refused
+- an applicant is emailed too when HR wrote to them and they have not read it
+
+### `tests/Feature/Chat/ChatTest.php` (20)
+- guests and the wrong side are turned away (HR has no chat of their own; an employee or an applicant cannot open HR's inbox or another person's chat)
+- an applicant has the same chat: either side writes first, the bell and menu count work, HR finds them in the search with an Applicant tag, and the chat is kept when they are hired
+- an employee writes to HR: every HR account gets one bell entry for the unread run, the sender none, and the live push carries no message text
+- HR answers: the staff member's name is shown, and only that employee is told; another employee's page shows nothing
+- a chat is marked read for the side that opens it, together with that person's bell entry; the inbox page alone marks nothing
+- a pre-loaded page (`Purpose: prefetch`) does not count as read
+- an HR account with an unread bell entry for a chat does not get a second one
+- the shared unread count: HR counts chats, an employee 0 or 1
+- empty, blank and over-2000-character messages are refused (both sides)
+- 10 messages a minute are allowed, the 11th gets 429
+- one account is stopped at 200 messages a day (minute counter cleared each time), the 201st gets 429
+- the message is kept when the live server is down
+- HR's inbox: newest first, unread flags, search by name, only the fields the list needs
+- HR can open an employee's chat before anyone has written (nothing is created)
+- HR gets 404 for someone who is not an employee (an applicant, another HR account), to open or write to
+- the newest 50 messages load, more on request, and a silly limit is held at 500
+- an HR staff member's messages stay, shown as plain "HR", after their account is deleted
+- the Message button (`canMessage`) shows only to HR on an employee's profile
+- HR's search lists every employee with no chat yet (those who can sign in first, with employee number, position and division; waiting for approval, unverified, revoked and inactive ones with the reason), the matching applicants separately with no more than id, name and photo, finds words in any order across first, middle and last name, and HR can still write to an employee who cannot sign in yet
+- the list of people found is held to 10 employees; `%` is a plain letter in a search; `?q[]=` does not crash the page
 
 ## Other
 

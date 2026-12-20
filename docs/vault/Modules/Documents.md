@@ -81,7 +81,7 @@ Announcement write routes carry only `auth, verified`; the admin role is checked
 PDF, JPG, PNG, DOC, DOCX; up to 10 MB. Stored on the private disk at `memos/{id}/file`. `MemoFiles::fileOf` only returns a path inside that memo's own folder. PDF and images are sent inline, Word as a download, with `nosniff`. Same numbers in `resources/js/lib/memo-limits.ts` (kept equal by `MemoLimitsParityTest`).
 
 ### Who is told on publish (`MemoNotifier`)
-Every approved and verified user except the publisher, 100 at a time:
+Every approved and verified user except the publisher and applicants (applicants cannot open memos), 100 at a time:
 - bell `MemoPublishedNotification` ("New memo: …", link `/memos/{id}`), saved at once
 - email `MemoEmailNotification`, queued
 - live event `MemoPublished` → `memo-published` on private channel `memos`
@@ -89,7 +89,7 @@ Every approved and verified user except the publisher, 100 at a time:
 ## Announcements
 
 ### Post, edit, remove (`AnnouncementController`, `AnnouncementService`)
-- **Post:** title typed or from the file name, tag `General`, date = today (Manila), `body` null. Optional time, optional **auto-delete** with a date after today (and after the publish day). Posting now sends bell + queued email to approved, verified users except the poster, and a live event.
+- **Post:** title typed or from the file name, tag `General`, date = today (Manila), `body` null. Optional time, optional **auto-delete** with a date after today (and after the publish day). Posting now sends bell + queued email to approved, verified non-applicant users except the poster, and a live event.
 - **Edit:** a new file replaces all old files (old ones deleted, title follows unless typed). A waiting one can get another time, or an empty time to publish now. A time sent for one that has already gone out is refused ("This announcement has already gone out, so your changes were not saved."). Edit and removal lock the row against the minute job. Nobody is notified again.
 - **Remove:** files move to the private archive `announcements/archive/{id}/`, bell rows deleted, soft delete, live event (none for a waiting one). Goes back to the HR list.
 - Old text announcements keep their `body` and tag and can still be read.

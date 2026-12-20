@@ -55,7 +55,7 @@ export function StatTile({
                     waiting ? 'text-gold-800' : 'text-gray-900',
                 )}
             >
-                {value}
+                {value.toLocaleString()}
                 {suffix && (
                     <span className="block text-sm font-normal text-gray-500 sm:ml-2 sm:inline">
                         {suffix}

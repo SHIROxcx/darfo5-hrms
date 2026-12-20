@@ -93,6 +93,7 @@ class AnnouncementService
         try {
             User::where('is_approved', true)
                 ->whereNotNull('email_verified_at')
+                ->whereDoesntHave('roles', fn ($query) => $query->where('name', 'applicant'))
                 ->where('id', '!=', $announcement->created_by)
                 ->select(['id', 'first_name', 'email'])
                 ->chunkById(100, fn ($users) => $users->each(function (User $recipient) use ($bell, $email) {

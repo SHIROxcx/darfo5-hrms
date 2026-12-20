@@ -15,6 +15,7 @@ import echo from '@/echo';
 import { useAppearance } from '@/hooks/use-appearance';
 import { useInitials } from '@/hooks/use-initials';
 import type { BreadcrumbItem as BreadcrumbItemType } from '@/types';
+import type { ChatMessagePush } from '@/types/chat';
 import type { PendingUser } from '@/types/notification';
 
 type Announcement = {
@@ -56,6 +57,10 @@ export function AppSidebarHeader({
     const roles = Array.isArray(user?.roles) ? user.roles : [];
     const userId = user?.id;
     const isAdmin = roles.includes('admin') || roles.includes('superadmin');
+    // Pending approvals are HR admin business; superadmins can subscribe to the channel but have no pending list.
+    const canApprove = roles.includes('admin');
+    // An applicant is refused on the memos channel by the server, so do not ask (one 403 per page load per applicant).
+    const isApplicant = roles.includes('applicant');
 
     const getInitials = useInitials();
     const { resolvedAppearance, updateAppearance } = useAppearance();
@@ -71,9 +76,35 @@ export function AppSidebarHeader({
     useEffect(() => {
         if (!userId) return;
 
+        // A chat message. Open chat pages reload their own messages. A new unread chat also gets a bell entry and a
+        // menu badge, but only for the side that received it (not the sender's other tabs), and not when the person
+        // is looking at that very chat (it is read as it arrives).
+        const onChatMessage = (push: ChatMessagePush) => {
+            window.dispatchEvent(
+                new CustomEvent('chat:message', { detail: push }),
+            );
+
+            if (push.from === (isAdmin ? 'hr' : 'employee') || !push.new_unread)
+                return;
+
+            const entry = isAdmin ? push.for_hr : push.for_employee;
+            if (
+                document.visibilityState === 'visible' &&
+                window.location.pathname === entry.url
+            )
+                return;
+
+            setUnreadCount((prev) => prev + 1);
+            window.dispatchEvent(new CustomEvent('chat:unread-bump'));
+            window.dispatchEvent(
+                new CustomEvent('notif:new-notification', { detail: entry }),
+            );
+        };
+
         if (isAdmin) {
             echo.private('admin.notifications')
                 .listen('.new-user-registered', function (data: PendingUser) {
+                    if (!canApprove) return;
                     setUnreadCount(function (prev) {
                         return prev + 1;
                     });
@@ -193,7 +224,8 @@ export function AppSidebarHeader({
                             }),
                         );
                     },
-                );
+                )
+                .listen('.chat-message', onChatMessage);
         }
 
         echo.private('user.' + userId)
@@ -265,19 +297,20 @@ export function AppSidebarHeader({
                         new CustomEvent('notif:id-request-updated'),
                     );
                 },
-            );
+            )
+            .listen('.chat-message', onChatMessage);
 
         return function () {
             if (isAdmin) echo.leave('admin.notifications');
             echo.leave('user.' + userId);
         };
-    }, [userId, isAdmin]);
+    }, [userId, isAdmin, canApprove]);
 
     // Memos and announcements. A published memo gives a drawer entry + badge (the payload is only {message, url}; the memo is
     // read on its own page). Announcements also tell open pages to refresh. Everyone signed in listens; the server lets
     // only approved, verified accounts and HR join the channel.
     useEffect(() => {
-        if (!userId) return;
+        if (!userId || isApplicant) return;
 
         echo.private('memos')
             .listen(
@@ -341,7 +374,7 @@ export function AppSidebarHeader({
         return function () {
             echo.leave('memos');
         };
-    }, [userId]);
+    }, [userId, isApplicant]);
 
     useEffect(() => {
         function onDecrement() {

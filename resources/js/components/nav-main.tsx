@@ -7,6 +7,7 @@ import {
 } from '@/components/ui/collapsible';
 import {
     SidebarMenu,
+    SidebarMenuBadge,
     SidebarMenuButton,
     SidebarMenuItem,
     SidebarMenuSub,
@@ -24,7 +25,7 @@ export function NavMain({
     items: NavItem[];
     onNavClick?: () => void;
 }) {
-    const { isCurrentUrl } = useCurrentUrl();
+    const { currentUrl, isCurrentUrl } = useCurrentUrl();
     const { state, setOpen } = useSidebar();
 
     // While the sidebar is icon-collapsed, its sub-items are hidden by CSS no
@@ -97,18 +98,28 @@ export function NavMain({
                     <SidebarMenuItem key={item.title}>
                         <SidebarMenuButton
                             asChild
-                            isActive={isCurrentUrl(item.href)}
+                            isActive={
+                                isCurrentUrl(item.href) ||
+                                !!item.activePrefixes?.some((prefix) =>
+                                    currentUrl.startsWith(prefix),
+                                )
+                            }
                             tooltip={{ children: item.title }}
                         >
                             <Link
                                 href={item.href}
-                                prefetch
+                                prefetch={!item.noPrefetch}
                                 onClick={onNavClick}
                             >
                                 {item.icon && <item.icon />}
                                 <span>{item.title}</span>
                             </Link>
                         </SidebarMenuButton>
+                        {!!item.badge && (
+                            <SidebarMenuBadge className="bg-red-700 text-white peer-hover/menu-button:text-white peer-data-[active=true]/menu-button:text-white">
+                                {item.badge > 9 ? '9+' : item.badge}
+                            </SidebarMenuBadge>
+                        )}
                     </SidebarMenuItem>
                 );
             })}

@@ -1,3 +1,4 @@
+import { usePage } from '@inertiajs/react';
 import { Save } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import LimitedInput from '@/components/limited-input';
@@ -101,9 +102,11 @@ const FORMAT_CHECKS: Array<{
     { key: 'tin_number', check: (v) => checkGovernmentId('tin_number', v) },
 ];
 
-function validate(form: PersonalForm): FormErrors {
+function validate(form: PersonalForm, isApplicant: boolean): FormErrors {
     const errors: FormErrors = {};
     for (const { key, label } of REQUIRED_FIELDS) {
+        // Someone applying for a position has no agency employee number yet.
+        if (isApplicant && key === 'agency_employee_no') continue;
         const val = form[key];
         if (!val || String(val).trim() === '') {
             errors[key] = `${label} is required.`;
@@ -125,6 +128,10 @@ export default function PersonalInfoSection({
     onDirtyChange,
 }: Props) {
     const profile = user.employee_profile;
+    const isApplicant =
+        usePage<{
+            auth: { user: { roles?: string[] } };
+        }>().props.auth.user.roles?.includes('applicant') ?? false;
 
     const res = usePhLocations();
     const perm = usePhLocations();
@@ -511,7 +518,7 @@ export default function PersonalInfoSection({
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         setSubmitted(true);
-        const errs = validate(form);
+        const errs = validate(form, isApplicant);
         if (Object.keys(errs).length > 0) {
             setErrors(errs);
             const firstKey = Object.keys(errs)[0];
@@ -743,7 +750,9 @@ export default function PersonalInfoSection({
                     <div>
                         <label className={labelClass}>
                             Agency Employee No.{' '}
-                            <span className="text-red-500">*</span>
+                            {!isApplicant && (
+                                <span className="text-red-500">*</span>
+                            )}
                         </label>
                         <LimitedInput
                             maxLength={PDS_MAX.agency_employee_no}

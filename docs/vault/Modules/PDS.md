@@ -1,14 +1,21 @@
 ---
 tags: [module, pds, forms]
 status: done
-last_updated: 2026-12-08
+last_updated: 2026-12-17
 related_files:
   - app/Http/Controllers/PdsController.php
   - app/Http/Controllers/PdsPdfController.php
   - app/Http/Controllers/PdsFileController.php
   - app/Http/Controllers/WesController.php
+  - app/Http/Controllers/PdsImportController.php
+  - app/Services/PdsExcelImportService.php
+  - app/Support/XlsxReader.php
+  - resources/js/lib/pds-import.ts
   - app/Http/Controllers/LocationController.php
   - app/Services/PdsPdfService.php
+  - app/Services/ProfileSummaryPdfService.php
+  - app/Http/Controllers/ProfileSummaryController.php
+  - resources/views/profile-summary
   - app/Support/PdsRules.php
   - app/Support/PdsFiles.php
   - app/Support/PdsFormat.php
@@ -78,6 +85,16 @@ The server rules are in `PdsController::saveSection`. "N/A" is the official way 
 
 Dashes and spaces are fine in ID numbers. Tests fail if the PHP and TypeScript tables differ (limits too: `pds-limits.ts`). Boxes stop typing at the limit and never cut stored text.
 
+## Import from Excel (2026-12-17)
+**Import from Excel** (PDS page header) reads a filled **CS Form No. 212 (Revised 2026)** `.xlsx` and fills the sections as an **unsaved draft**. Only the 2026 form works (the sheet C1 must say "Revised 2026"); there is no PDF reading and no AI service.
+- Flow: choose the file, the modal lists what was read and what could not be understood, **Start checking** loads it into the page. Each section with draft data shows an amber dot in the left list and a banner ("Read from your Excel file: not saved yet"). The person corrects the boxes and presses the section's normal **Save** (same server rules); Education, Family, Personal, Other, Questions and References have a Save button. Eligibility, Work, Trainings and Voluntary work have none, so the banner has **Save these N rows**. **Throw away what was read** drops a section's draft. A browser warning appears while a draft is open.
+- **Nothing saved is replaced:** a list is taken only when the saved list is empty; a form fills only its empty boxes (`resources/js/lib/pds-import.ts`).
+- Server: `POST /pds/import` (`PdsImportController`, 10 a minute, `.xlsx` up to 5 MB) returns JSON and writes nothing; the upload is not kept. `PdsExcelImportService` holds the cell map (sheets C1-C11; continuation sheets C5-C11 are read too) and `App\Support\XlsxReader` reads the zip and XML without a package (`ext-zip` is needed on the server).
+- Tick boxes are linked cells holding TRUE/FALSE (for example Male `D16`, Female `E16`, Single `D17`; the 12 YES/NO pairs of sheet C4 are `H`/`J` cells). Dates: real Excel dates and `dd/mm/yyyy` text. Units are stripped ("1.55 M", "50 kg"); a 10-digit mobile without its zero gets it back; appointment status must be one of the list; the grade is read as `NN-S`.
+- Province, city and barangay are matched to the Philippine lists and written in the list's spelling ("Butuan City (City)"); a name not in the list is kept as typed and reported.
+- **Not read:** photo, signature, thumbmark, date accomplished, details of YES answers (the person types them; a note says so), name (it stays as on the account), extra spouses, and for work experience the supervisor, place, duties and accomplishments (not in the PDS file; a note says so). The form's one "name & address" box goes into the organization name (the part past 100 letters into the address).
+- Checked against a copy of the official blank template filled with dummy data (the test fails if a mapped cell is not in the template) and in a browser. **Not yet checked against a real filled file from the office** (the sample received was a PDF).
+
 ## Saving
 - One section per request, in one database transaction. On failure, newly uploaded files are removed; replaced files are removed only after success.
 - Unknown section → 400.
@@ -107,6 +124,13 @@ Dashes and spaces are fine in ID numbers. Tests fail if the PHP and TypeScript t
 
 Empty boxes print "N/A", dates `dd/mm/yyyy`, money `P21,877.00`.
 
+**Profile summary** (2026-12-17, `ProfileSummaryPdfService`, `ProfileSummaryController`, `resources/views/profile-summary/pdf.blade.php`): a one-page A4 **Personal & Professional Profile** infographic, in the style of the owner's sample picture (green and blue boxes, photo, name bar, header and footer artwork drawn in SVG; the sample's own artwork is not used). It is a summary for a hiring panel or a file, **not CS Form 212**; the official PDS above is never restyled. Boxes: 1 Personal Information (name, age, sex, civil status, birth date and place, residential address, mobile, email), 2 Educational Background, 3 Civil Service Eligibility, 4 Work Experience, 5 Learning & Development / Trainings, 6 Other Information, 7 Reference Persons. The photo is the PDS passport photo, else the profile photo, else a grey silhouette. The headline bar shows position and division / section for an employee, and "Past DA employee" or "Applicant" with the present position for an applicant. Rules:
+- Every box holds a fixed number of rows, newest first by start date (education in level order): education 5, eligibility 3, work 4, trainings 8, 4 items per Other-Information line, references 3. More rows print as "+ N more in the PDS" (work: "+ N earlier jobs in the PDS"), and long text is cut with "…", so the page is always one page. "N/A" is left out (shown as "—").
+- The PDS keeps skills and hobbies in one list, so the box has one **Special Skills & Hobbies** line; **Academic Distinctions** are the education rows' honors; **Awards & Recognitions** are the PDS non-academic distinctions; **Association Membership** are the organization memberships.
+- Same access as the PDS PDF: the owner, HR (`admin`) and superadmin. Applicants cannot open it themselves (the applicant lock); HR opens an applicant's from the applicant page.
+- Printing: `PdfBrowsershot`, A4, no margins, background on; fonts Arial Narrow embedded; icons are Lucide (ISC) in `profile-summary/icons.blade.php`; made date in Asia/Manila.
+- Where to open it: the PDS preview window's top bar (**Profile summary**, the owner), the HR employee profile's ⋮ menu (**Download Profile Summary**), HR's applicant page (**Documents for HR** → **Profile summary** → Preview).
+
 **WES** (`WesController`, `resources/views/pds/wes.blade.php`): the employee ticks which work entries to include. 8.5 × 13 in, `Work_Experience_Sheet_{SURNAME}_{date}.pdf`.
 
 Both need Chrome and Node on the server ([[Conventions]]).
@@ -119,15 +143,18 @@ Both need Chrome and Node on the server ([[Conventions]]).
 |---|---|
 | GET `/pds`, `/pds/{userId}` | own only (403 otherwise) |
 | POST `/pds/save/{section}` | always saves the signed-in user |
+| POST `/pds/import` | reads an Excel file, returns a draft, saves nothing; 10 a minute |
 | GET `/pds/file?path=` | owner or HR |
 | GET `/pds/preview/{userToken?}`, `/pds/download/{userToken?}` | 20 a minute |
 | GET `/pds/wes/preview/{userToken?}`, `/pds/wes/download/{userToken?}` | 20 a minute |
+| GET `/profile-summary/preview/{userToken?}`, `/profile-summary/download/{userToken?}` | the one-page profile summary; owner, HR, superadmin; 20 a minute |
+| GET `/profile-summary/html-preview/{userId?}` | layout preview, local environment only |
 | GET `/pds/html-preview/{userId?}` | layout preview, local environment only |
 
 `{userToken}` is `users.public_token`.
 
 ## Tests
-`tests/Feature/Pds/` (21 files), `tests/Unit/PdsFormatTest.php`, `tests/Unit/PdsRowSplitterTest.php`. List: [[Tests]].
+`tests/Feature/Pds/` (23 files, incl. `PdsExcelImportTest.php` and `ProfileSummaryTest.php`), `tests/Unit/PdsFormatTest.php`, `tests/Unit/PdsRowSplitterTest.php`. List: [[Tests]].
 
 ## Open items
 - Next screen in line for the redesign.

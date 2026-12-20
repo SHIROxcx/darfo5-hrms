@@ -9,6 +9,8 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import Swal from 'sweetalert2';
+import { PageBody, pageAction } from '@/components/page-body';
+import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
 import type { BreadcrumbItem } from '@/types';
 
@@ -650,7 +652,29 @@ export default function HolidaysIndex({
     }
 
     return (
-        <AppLayout breadcrumbs={breadcrumbs}>
+        <AppLayout
+            breadcrumbs={breadcrumbs}
+            title="Holidays"
+            subtitle="Non-working days. Approved leave on these dates does not count against a leave balance."
+            actions={
+                <>
+                    <Button
+                        variant="outline"
+                        className={pageAction}
+                        onClick={runPrefill}
+                        title="Add the standard fixed-date PH regular holidays as recurring entries"
+                    >
+                        Prefill standard holidays
+                    </Button>
+                    <Button
+                        className={pageAction}
+                        onClick={() => setShowAdd(true)}
+                    >
+                        <Plus /> Add holiday
+                    </Button>
+                </>
+            }
+        >
             <Head title="Holidays" />
 
             {showAdd && (
@@ -702,36 +726,8 @@ export default function HolidaysIndex({
                 />
             )}
 
-            <div className="mx-auto w-full px-4 py-6 sm:px-6 lg:px-8">
-                <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
-                    <div>
-                        <h1 className="text-2xl font-bold text-gray-900">
-                            Holidays
-                        </h1>
-                        <p className="mt-1 text-sm text-gray-500">
-                            Manage regular and special non-working days.
-                            Approved leave requests spanning these dates don't
-                            count against an employee's leave balance.
-                        </p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                        <button
-                            onClick={runPrefill}
-                            className="cursor-pointer rounded-lg border border-gray-300 px-3 py-2 text-xs font-medium text-gray-600 transition hover:bg-gray-50"
-                            title="Add the standard fixed-date PH regular holidays as recurring entries"
-                        >
-                            Prefill standard holidays
-                        </button>
-                        <button
-                            onClick={() => setShowAdd(true)}
-                            className="flex cursor-pointer items-center gap-1.5 rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-green-700"
-                        >
-                            <Plus className="h-4 w-4" /> Add Holiday
-                        </button>
-                    </div>
-                </div>
-
-                <div className="mb-4 flex items-center gap-2">
+            <PageBody>
+                <div className="flex items-center gap-2">
                     <button
                         onClick={() => goToYear(year - 1)}
                         className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-gray-200 transition hover:bg-gray-50"
@@ -755,7 +751,7 @@ export default function HolidaysIndex({
                     )}
                 </div>
 
-                <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+                <div className="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm">
                     {/* Caps the visible list to ~10 rows and scrolls for the rest, with the header pinned in place */}
                     <div className="max-h-130 overflow-auto">
                         <table className="w-full text-sm">
@@ -880,7 +876,7 @@ export default function HolidaysIndex({
                         </table>
                     </div>
                 </div>
-            </div>
+            </PageBody>
         </AppLayout>
     );
 }

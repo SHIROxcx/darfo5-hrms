@@ -1,4 +1,4 @@
-import { Head, router, usePage } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
     Camera,
     Pencil,
@@ -33,10 +33,14 @@ import CompanySection from '@/pages/Profile/sections/CompanySection';
 import EducationSection from '@/pages/Profile/sections/EducationSection';
 import EligibilitySection from '@/pages/Profile/sections/EligibilitySection';
 import PersonalSection from '@/pages/Profile/sections/PersonalSection';
+import RequirementsSection from '@/pages/Profile/sections/RequirementsSection';
+import type { NewHire } from '@/pages/Profile/sections/RequirementsSection';
 import ServiceRecordSection, {
     type ServiceRecordRow,
 } from '@/pages/Profile/sections/ServiceRecordSection';
 import type { ProfileUser } from '@/pages/Profile/types';
+import { show as chatWith } from '@/routes/admin/chat';
+import { download as summaryDownload } from '@/routes/profile-summary';
 import type { BreadcrumbItem } from '@/types';
 import type { PdsData } from '@/types/pds';
 
@@ -57,6 +61,8 @@ interface PageProps {
     auth: { user: { id: number; roles: string[] } };
     profileUser: ProfileUser;
     canEditCompany: boolean;
+    canMessage: boolean;
+    newHire?: NewHire | null;
     pdsData: PdsData;
     serviceRecords: ServiceRecordRow[];
     divisionAbbreviations: Record<string, string>;
@@ -1274,13 +1280,15 @@ type Section =
     | 'company'
     | 'education'
     | 'eligibility'
-    | 'service-record';
+    | 'service-record'
+    | 'requirements';
 const ALL_NAV_ITEMS: { id: Section; label: string }[] = [
     { id: 'personal', label: 'About' },
     { id: 'company', label: 'Agency' },
     { id: 'education', label: 'Education' },
     { id: 'eligibility', label: 'Eligibility' },
     { id: 'service-record', label: 'Service Record' },
+    { id: 'requirements', label: 'Requirements' },
 ];
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -1294,6 +1302,8 @@ export default function ProfileShow() {
         auth,
         profileUser: user,
         canEditCompany,
+        canMessage,
+        newHire,
         pdsData,
         serviceRecords,
     } = usePage<PageProps>().props;
@@ -1305,17 +1315,22 @@ export default function ProfileShow() {
     const progress = calculatePdsCompletion(pdsData);
 
     // Service Record only applies to permanent employees.
-    const navItems = ALL_NAV_ITEMS.filter(
-        (item) =>
-            item.id !== 'service-record' ||
-            ep?.employment_type?.toLowerCase() === 'permanent',
+    const navItems = ALL_NAV_ITEMS.filter((item) =>
+        item.id === 'service-record'
+            ? ep?.employment_type?.toLowerCase() === 'permanent'
+            : item.id !== 'requirements' || !!newHire,
     );
 
     const avatarRef = useRef<HTMLButtonElement>(null);
 
     const photoInputRef = useRef<HTMLInputElement>(null);
     const tabBarRef = useRef<HTMLDivElement>(null);
-    const [activeSection, setActiveSection] = useState<Section>('personal');
+    // A new hire who has not sent everything yet opens on the requirements, the first thing they have to do.
+    const [activeSection, setActiveSection] = useState<Section>(
+        isOwn && newHire && newHire.required_done < newHire.required_total
+            ? 'requirements'
+            : 'personal',
+    );
     const [photoMenuOpen, setPhotoMenuOpen] = useState(false);
     const [menuPos, setMenuPos] = useState<{ top: number; left: number }>({
         top: 0,
@@ -1522,7 +1537,11 @@ export default function ProfileShow() {
     };
 
     return (
-        <AppLayout breadcrumbs={breadcrumbs}>
+        <AppLayout
+            breadcrumbs={breadcrumbs}
+            title={isOwn ? 'My profile' : 'Employee profile'}
+            subtitle={isOwn ? 'Your details and Personal Data Sheet.' : name}
+        >
             <Head title="My Profile" />
 
             {/* Photo Viewer Modal */}
@@ -1672,9 +1691,9 @@ export default function ProfileShow() {
                         <div className="pt-16 sm:pt-20 lg:pt-4 lg:pl-54">
                             <div className="min-w-0">
                                 <div className="flex flex-wrap items-center gap-2">
-                                    <h1 className="text-xl leading-tight font-semibold text-green-800 sm:text-2xl">
+                                    <h2 className="text-xl leading-tight font-semibold text-green-800 sm:text-2xl">
                                         {name}
-                                    </h1>
+                                    </h2>
                                 </div>
                                 <p className="mt-0.5 text-sm text-gray-500">
                                     {ep?.position ?? 'No position set'}
@@ -1691,13 +1710,15 @@ export default function ProfileShow() {
                                     </button>
                                 ) : (
                                     <>
-                                        <button
-                                            disabled
-                                            className="flex cursor-not-allowed items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-400"
-                                        >
-                                            <MessagesSquare className="h-4 w-4" />{' '}
-                                            Message
-                                        </button>
+                                        {canMessage && (
+                                            <Link
+                                                href={chatWith(user.id).url}
+                                                className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-900 transition hover:border-gray-400"
+                                            >
+                                                <MessagesSquare className="h-4 w-4" />{' '}
+                                                Message
+                                            </Link>
+                                        )}
                                         {canEditCompany ? (
                                             <div className="relative">
                                                 <button
@@ -1745,6 +1766,30 @@ export default function ProfileShow() {
                                                                     Download PDS
                                                                 </span>
                                                             </a>
+                                                            <a
+                                                                href={
+                                                                    summaryDownload(
+                                                                        user.public_token,
+                                                                    ).url
+                                                                }
+                                                                target="_blank"
+                                                                rel="noopener noreferrer"
+                                                                onClick={() =>
+                                                                    setDocMenuOpen(
+                                                                        false,
+                                                                    )
+                                                                }
+                                                                className="flex w-full cursor-pointer items-center gap-3 rounded-lg px-2 py-2 text-xs font-medium text-gray-700 transition hover:bg-gray-50"
+                                                            >
+                                                                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gray-50">
+                                                                    <Download className="h-4 w-4 text-gray-500" />
+                                                                </div>
+                                                                <span>
+                                                                    Download
+                                                                    Profile
+                                                                    Summary
+                                                                </span>
+                                                            </a>
                                                             <button
                                                                 onClick={() => {
                                                                     setDocMenuOpen(
@@ -1789,6 +1834,35 @@ export default function ProfileShow() {
                 >
                     <TabBar />
                 </div>
+
+                {/* A person hired from the applicants: says so, and points to the requirements they have to send. */}
+                {newHire && (
+                    <div className="mx-3 mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-900 sm:mx-1">
+                        <p>
+                            <strong>
+                                {isOwn ? 'You are hired' : 'Hired'}
+                                {newHire.position
+                                    ? ` as ${newHire.position}`
+                                    : ''}
+                                .
+                            </strong>{' '}
+                            {newHire.required_done < newHire.required_total
+                                ? `${newHire.required_done} of ${newHire.required_total} required files sent.`
+                                : 'All required files were sent.'}
+                        </p>
+                        {activeSection !== 'requirements' && (
+                            <button
+                                type="button"
+                                onClick={() => setActiveSection('requirements')}
+                                className="cursor-pointer rounded-lg border border-green-300 bg-white px-3 py-1.5 text-xs font-semibold text-green-800 transition hover:bg-green-100"
+                            >
+                                {isOwn
+                                    ? 'Upload requirements'
+                                    : 'See requirements'}
+                            </button>
+                        )}
+                    </div>
+                )}
 
                 {/* Mobile completion bar */}
                 {progress < 100 && (
@@ -1841,6 +1915,13 @@ export default function ProfileShow() {
 
                         {activeSection === 'eligibility' && (
                             <EligibilitySection user={user} />
+                        )}
+
+                        {activeSection === 'requirements' && newHire && (
+                            <RequirementsSection
+                                newHire={newHire}
+                                isOwn={isOwn}
+                            />
                         )}
 
                         {activeSection === 'service-record' && (

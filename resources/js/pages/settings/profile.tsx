@@ -29,10 +29,12 @@ export default function Profile({
     const { auth } = usePage().props;
 
     return (
-        <AppLayout breadcrumbs={breadcrumbs}>
+        <AppLayout
+            breadcrumbs={breadcrumbs}
+            title="Profile settings"
+            subtitle="Your name and email address."
+        >
             <Head title="Profile settings" />
-
-            <h1 className="sr-only">Profile Settings</h1>
 
             <SettingsLayout>
                 <div className="space-y-6">

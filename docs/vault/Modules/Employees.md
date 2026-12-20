@@ -1,7 +1,7 @@
 ---
 tags: [module, hr, employees]
 status: done
-last_updated: 2026-12-08
+last_updated: 2026-12-17
 related_files:
   - app/Http/Controllers/Admin/EmployeeController.php
   - app/Models/User.php
@@ -34,6 +34,7 @@ A signed-in employee who is revoked or made inactive is signed out on the next r
 - `?review={id}` opens that account (used by the dashboard).
 - Select rows → **Generate Service Records**; header **Import Service Records** ([[Service-Records]]).
 - Updates live when anyone registers, approves or revokes.
+- Only role `employee` is listed. People who signed up to apply for a position (role `applicant`) are under **Applicants** (`/admin/applicants`, [[Hiring]]). HR's **Hire** button there turns an applicant into an employee, who then appears in this list (employee record made from the Hire window; type, position, division, unit, grade, date hired, employee number).
 
 ## Actions
 | Action | Route (POST unless noted) | Notes |
@@ -55,7 +56,7 @@ Deleting a user removes their profile, PDS rows and files, leave, service record
 `tests/Feature/Admin/EmployeeActionsGuardTest.php`, `tests/Feature/Auth/AccountStatusTest.php`. List: [[Tests]].
 
 ## Open items
-- The list loads every employee at once (no pagination); revisit before 500+ users.
+- The list loads every employee at once (no pagination); revisit before 500+ users. Checked with 1,000 employees on 2026-12-17: about 2 s to show, 91 MB of browser memory; 5,000 would be heavy. It sends only the columns the screen shows (`EmployeeController::index`; `EmployeeListTest` pins them), so a new column on the screen must be added there too.
 - Delete cannot be undone and there is no archive.
 - No history of who approved, revoked or deleted.
 - Table scrolls sideways on phones.

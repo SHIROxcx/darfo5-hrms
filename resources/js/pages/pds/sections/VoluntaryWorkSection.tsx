@@ -546,7 +546,7 @@ function VoluntaryWorkCard({ row, rowFile, onEdit, onDelete }: CardProps) {
 
     return (
         <div className="flex items-stretch gap-3 overflow-hidden p-4 transition-colors">
-            <div className="mt-0.5 hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-green-600 text-white sm:flex">
+            <div className="mt-0.5 hidden h-10 w-10 shrink-0 items-center justify-center rounded-md bg-green-600 text-white sm:flex">
                 <HeartHandshake className="h-5 w-5" />
             </div>
 
@@ -616,7 +616,7 @@ function VoluntaryWorkCard({ row, rowFile, onEdit, onDelete }: CardProps) {
                 {menuOpen && (
                     <div
                         ref={menuRef}
-                        className="absolute top-5 right-0 z-20 mt-1 w-36 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-lg"
+                        className="absolute top-5 right-0 z-20 mt-1 w-36 overflow-hidden rounded-lg border border-gray-200 bg-white shadow-lg"
                     >
                         <button
                             type="button"
@@ -848,7 +848,7 @@ export default function VoluntaryWorkSection({
                     <p className="text-xs">Click to get started</p>
                 </div>
             ) : (
-                <div className="divide-y divide-gray-100 rounded-xl border border-gray-200">
+                <div className="divide-y divide-gray-100 rounded-lg border border-gray-200">
                     {rows.map((row, i) => (
                         <VoluntaryWorkCard
                             key={i}

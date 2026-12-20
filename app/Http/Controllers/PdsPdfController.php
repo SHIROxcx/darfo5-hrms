@@ -65,7 +65,7 @@ class PdsPdfController extends Controller
         $viewer = Auth::user();
 
         abort_unless(
-            $target->id === $viewer->id || $viewer->hasAnyRole(['admin', 'superadmin', 'hr']),
+            $target->id === $viewer->id || $viewer->hasAnyRole(['admin', 'superadmin']),
             403
         );
 

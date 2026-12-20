@@ -202,10 +202,13 @@ export default function AdminLeaveReview({
     }
 
     return (
-        <AppLayout>
+        <AppLayout
+            title="Application for leave"
+            subtitle={`${app.employee}${app.position ? ` · ${app.position}` : ''} · filed ${fmtDate(app.date_of_filing)}`}
+        >
             <Head title={`Leave application — ${app.employee}`} />
 
-            <div className="w-full space-y-5 px-4 py-6 sm:px-6 lg:px-8">
+            <div className="flex w-full flex-col gap-4 p-3 md:p-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                         <Link
@@ -215,14 +218,6 @@ export default function AdminLeaveReview({
                             <ArrowLeft className="h-3.5 w-3.5" /> Leave
                             Management
                         </Link>
-                        <h1 className="text-2xl font-bold text-green-700">
-                            Application for Leave
-                        </h1>
-                        <p className="mt-0.5 text-sm text-gray-500">
-                            {app.employee}
-                            {app.position ? ` · ${app.position}` : ''} · filed{' '}
-                            {fmtDate(app.date_of_filing)}
-                        </p>
                     </div>
                     <div className="flex items-center gap-2">
                         <span
@@ -241,7 +236,7 @@ export default function AdminLeaveReview({
 
                 <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-5">
                     {/* The form */}
-                    <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm xl:col-span-3">
+                    <div className="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm xl:col-span-3">
                         <div className="flex items-center justify-between border-b border-gray-100 px-4 py-2.5">
                             <p className="text-sm font-semibold text-gray-700">
                                 {editable
@@ -269,7 +264,7 @@ export default function AdminLeaveReview({
 
                     {/* Section 7 */}
                     <div className="space-y-4 xl:col-span-2">
-                        <div className="grid grid-cols-2 gap-3 rounded-2xl border border-gray-200 bg-white p-5 text-sm shadow-sm">
+                        <div className="grid grid-cols-2 gap-3 rounded-lg border border-gray-200 bg-white p-5 text-sm shadow-sm">
                             <div>
                                 <p className="text-[11px] tracking-wide text-gray-400 uppercase">
                                     Leave type
@@ -308,7 +303,7 @@ export default function AdminLeaveReview({
                         </div>
 
                         {/* 7.A */}
-                        <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+                        <section className="rounded-lg border border-gray-200 bg-white p-5 shadow-sm">
                             <h2 className="text-sm font-semibold text-green-800">
                                 7.A Certification of leave credits
                             </h2>
@@ -405,7 +400,7 @@ export default function AdminLeaveReview({
                         </section>
 
                         {/* 7.B */}
-                        <section className="space-y-2 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+                        <section className="space-y-2 rounded-lg border border-gray-200 bg-white p-5 shadow-sm">
                             <h2 className="mb-1 text-sm font-semibold text-green-800">
                                 7.B Recommendation
                             </h2>
@@ -457,7 +452,7 @@ export default function AdminLeaveReview({
                         </section>
 
                         {/* 7.C / 7.D */}
-                        <section className="space-y-3 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+                        <section className="space-y-3 rounded-lg border border-gray-200 bg-white p-5 shadow-sm">
                             <div className="flex gap-1 rounded-xl bg-gray-100 p-1">
                                 {(['approve', 'deny'] as const).map((d) => (
                                     <button

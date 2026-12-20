@@ -16,7 +16,7 @@ use Spatie\Permission\Models\Role;
 // category are filled in by the system. HR can still choose to have it removed on a date.
 
 beforeEach(function () {
-    foreach (['admin', 'superadmin', 'employee'] as $role) {
+    foreach (['admin', 'superadmin', 'employee', 'applicant'] as $role) {
         Role::findOrCreate($role);
     }
     Notification::fake();
@@ -53,6 +53,7 @@ function postedAnnouncement(User $by, array $overrides = []): Announcement
 test('an admin posts a file: the title is its name, the date is today, and employees are told by bell and email', function () {
     $admin = announcementUser('admin');
     $employee = announcementUser('employee');
+    $applicant = announcementUser('applicant');
     $pending = announcementUser('employee', ['is_approved' => false]);
 
     $this->actingAs($admin)->post('/announcements', announcementInput())->assertSessionHas('success');
@@ -72,6 +73,8 @@ test('an admin posts a file: the title is its name, the date is today, and emplo
     Notification::assertSentTo($employee, AnnouncementEmailNotification::class);
     Notification::assertNotSentTo($pending, AnnouncementEmailNotification::class);
     Notification::assertNotSentTo($admin, AnnouncementEmailNotification::class);
+    Notification::assertNotSentTo($applicant, AnnouncementNotification::class);
+    Notification::assertNotSentTo($applicant, AnnouncementEmailNotification::class);
 });
 
 test('the history says the announcement was created, with its title', function () {

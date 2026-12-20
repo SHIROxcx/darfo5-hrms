@@ -616,7 +616,7 @@ export default function ServiceRecordSection({
                     </p>
                 )
             ) : (
-                <div className="w-full max-w-full overflow-x-auto rounded-xl border border-gray-200">
+                <div className="w-full max-w-full overflow-x-auto rounded-lg border border-gray-200">
                     <table className="w-full text-sm">
                         <thead className="border-b border-gray-100 bg-gray-50 text-xs tracking-wider text-gray-600 uppercase">
                             <tr>

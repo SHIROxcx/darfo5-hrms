@@ -10,7 +10,6 @@ import {
     Ban,
     FileText,
     AlertCircle,
-    Download,
     HeartPulse,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -20,6 +19,8 @@ import {
     countWorkingDays,
     fmt,
 } from '@/components/leave/calendar-picker';
+import { PageBody, pageAction } from '@/components/page-body';
+import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
 import { apply, pdf } from '@/routes/leave';
 import { edit as editApplication } from '@/routes/leave/apply';
@@ -249,7 +250,7 @@ function LeaveModal({ leaveTypes, editing, onClose }: ModalProps) {
                     </div>
 
                     {/* Calendar */}
-                    <div className="rounded-xl border border-gray-200 p-4">
+                    <div className="rounded-lg border border-gray-200 p-4">
                         <CalendarPicker
                             startDate={startDate}
                             endDate={endDate}
@@ -390,7 +391,7 @@ function CreditBar({ credit }: { credit: LeaveCredit }) {
             : 0;
 
     return (
-        <div className="rounded-xl border border-gray-200 bg-white p-3">
+        <div className="rounded-lg border border-gray-200 bg-white p-3">
             <div className="mb-1.5 flex items-center justify-between">
                 <div className="flex items-center gap-1.5">
                     <span className={`h-2 w-2 rounded-full ${color}`} />
@@ -555,7 +556,26 @@ export default function EmployeeLeaveIndex({
     }
 
     return (
-        <AppLayout>
+        <AppLayout
+            title={`My leave ${year}`}
+            subtitle="Request leave and see your credits."
+            actions={
+                <>
+                    {canFileCscForm && (
+                        <Button
+                            variant="outline"
+                            className={pageAction}
+                            onClick={openWellness}
+                        >
+                            <HeartPulse /> Wellness leave
+                        </Button>
+                    )}
+                    <Button className={pageAction} onClick={openCreate}>
+                        <Plus /> Apply for leave
+                    </Button>
+                </>
+            }
+        >
             <Head title="My Leave" />
 
             {showModal && (
@@ -569,41 +589,7 @@ export default function EmployeeLeaveIndex({
                 />
             )}
 
-            <div className="w-full px-4 py-6 sm:px-6 lg:px-8">
-                {/* Header */}
-                <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                        <h1 className="flex items-center gap-2 text-2xl font-bold text-green-700">
-                            My Leave — {year}
-                        </h1>
-                        <p className="mt-0.5 text-sm text-gray-500">
-                            Manage your leave requests and track your credits
-                        </p>
-                    </div>
-                    <div className="flex gap-2">
-                        <button
-                            onClick={openCreate}
-                            className="flex cursor-pointer items-center gap-2 rounded-xl bg-green-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-green-700"
-                        >
-                            <Plus className="h-4 w-4" />
-                            Apply for Leave
-                        </button>
-                        {canFileCscForm && (
-                            <button
-                                onClick={openWellness}
-                                className="flex cursor-pointer items-center gap-2 rounded-xl border border-green-600 bg-white px-4 py-2.5 text-sm font-semibold text-green-700 shadow-sm transition hover:bg-green-50"
-                            >
-                                <HeartPulse className="h-4 w-4" />
-                                Wellness Leave
-                            </button>
-                        )}
-                        <button className="flex cursor-pointer items-center gap-2 rounded-xl bg-green-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-green-700">
-                            <Download className="h-4 w-4" />
-                            Download Leave History
-                        </button>
-                    </div>
-                </div>
-
+            <PageBody>
                 <div className="grid grid-cols-1 gap-6 lg:grid-cols-4">
                     {/* Left — Requests */}
                     <div className="space-y-4 lg:col-span-3">
@@ -614,7 +600,7 @@ export default function EmployeeLeaveIndex({
                                 { label: 'Approved', val: stats.approved, icon: <CheckCircle2 className="h-6 w-6" /> },
                                 { label: 'Denied',   val: stats.denied,   icon: <XCircle className="h-6 w-6" /> },
                             ].map(s => (
-                                <div key={s.label} className="bg-white rounded-2xl border border-gray-200 shadow-sm p-5 flex items-center gap-4">
+                                <div key={s.label} className="bg-white rounded-lg border border-gray-200 shadow-sm p-5 flex items-center gap-4">
                                     <div className="h-12 w-12 rounded-full flex items-center justify-center shrink-0 border border-green-200 bg-green-50 text-green-600">
                                         {s.icon}
                                     </div>
@@ -646,7 +632,7 @@ export default function EmployeeLeaveIndex({
                         </div>
 
                         {/* Requests list */}
-                        <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+                        <div className="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm">
                             {filtered.length === 0 ? (
                                 <div className="flex flex-col items-center justify-center gap-2 py-14 text-gray-400">
                                     <FileText className="h-8 w-8 opacity-30" />
@@ -790,7 +776,7 @@ export default function EmployeeLeaveIndex({
 
                     {/* Right — Credits */}
                     <div className="lg:col-span-1">
-                        <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+                        <div className="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm">
                             <div className="flex items-center gap-2 border-b border-gray-100 bg-gray-50 px-5 py-4">
                                 <Calendar className="h-4 w-4 text-green-700" />
                                 <h2 className="text-sm font-semibold text-green-800">
@@ -829,7 +815,7 @@ export default function EmployeeLeaveIndex({
                         </div>
                     </div>
                 </div>
-            </div>
+            </PageBody>
         </AppLayout>
     );
 }

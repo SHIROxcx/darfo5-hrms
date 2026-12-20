@@ -3,6 +3,7 @@ import { ArrowLeft, ExternalLink, Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import Swal from 'sweetalert2';
 import MemoFilePreview from '@/components/memo-file-preview';
+import { PageBody } from '@/components/page-body';
 import AppLayout from '@/layouts/app-layout';
 import { formatMemoDate, formatMemoDateTime } from '@/lib/memo-format';
 import { MEMO_MAX } from '@/lib/memo-limits';
@@ -166,13 +167,17 @@ export default function MemosShow({ memo, events, can }: Props) {
     };
 
     return (
-        <AppLayout breadcrumbs={breadcrumbs}>
+        <AppLayout
+            breadcrumbs={breadcrumbs}
+            title="Memo or announcement"
+            subtitle="Details, file and history."
+        >
             <Head title={memo.subject} />
 
-            <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 lg:px-8">
+            <PageBody className="mx-auto max-w-5xl">
                 <Link
                     href={index().url}
-                    className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-gray-600 transition hover:text-green-700"
+                    className="inline-flex items-center gap-1.5 self-start text-sm font-medium text-gray-600 transition hover:text-green-700"
                 >
                     <ArrowLeft className="h-4 w-4" /> Back to all posts
                 </Link>
@@ -186,9 +191,9 @@ export default function MemosShow({ memo, events, can }: Props) {
                                 }
                             />
                         </div>
-                        <h1 className="mt-2 text-2xl font-bold break-words text-gray-900">
+                        <h2 className="mt-2 text-2xl font-bold break-words text-gray-900">
                             {memo.subject}
-                        </h1>
+                        </h2>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
@@ -258,7 +263,7 @@ export default function MemosShow({ memo, events, can }: Props) {
                 {memo.publish_at && (
                     <div
                         role="status"
-                        className="mb-6 rounded-xl border border-gray-200 bg-blue-50 px-4 py-3 text-sm text-blue-700"
+                        className="mb-6 rounded-lg border border-gray-200 bg-blue-50 px-4 py-3 text-sm text-blue-700"
                     >
                         <p className="font-semibold">
                             Scheduled to publish on{' '}
@@ -287,7 +292,7 @@ export default function MemosShow({ memo, events, can }: Props) {
                 <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
                     <div className="space-y-6">
                         <section
-                            className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm"
+                            className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm"
                             aria-label="Memo"
                         >
                             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
@@ -340,7 +345,7 @@ export default function MemosShow({ memo, events, can }: Props) {
                     </div>
 
                     <section
-                        className="h-fit rounded-xl border border-gray-200 bg-white p-6 shadow-sm"
+                        className="h-fit rounded-lg border border-gray-200 bg-white p-6 shadow-sm"
                         aria-label="History"
                     >
                         <h2 className="mb-4 text-xs font-semibold tracking-wider text-gray-600 uppercase">
@@ -376,7 +381,7 @@ export default function MemosShow({ memo, events, can }: Props) {
                         )}
                     </section>
                 </div>
-            </div>
+            </PageBody>
         </AppLayout>
     );
 }

@@ -23,6 +23,7 @@ class MemoNotifier
 
         User::where('is_approved', true)
             ->whereNotNull('email_verified_at')
+            ->whereDoesntHave('roles', fn ($query) => $query->where('name', 'applicant'))
             ->when($memo->published_by, fn ($query, $publisherId) => $query->where('id', '!=', $publisherId))
             ->select(['id', 'first_name', 'email'])
             ->chunkById(100, fn ($users) => $users->each(function (User $recipient) use ($bell, $email) {

@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import Swal from 'sweetalert2';
+import { PageBody } from '@/components/page-body';
 import AppLayout from '@/layouts/app-layout';
 import { review } from '@/routes/admin/leave';
 
@@ -333,34 +334,43 @@ function LeaveScoreboard({
     ];
 
     return (
-        <div className="overflow-hidden rounded-2xl border border-green-600 bg-green-600 text-white shadow-sm">
-            <div className="flex items-center justify-between px-5 pt-4 pb-2">
-                <p className="text-xs font-semibold tracking-widest text-white uppercase">
-                    Leave Requests Scoreboard
-                </p>
-                <p className="text-[11px]">
-                    {requestTotal.toLocaleString()} total requests
-                </p>
+        <section aria-label="Leave requests" className="space-y-2">
+            <p className="text-sm text-gray-500">
+                {requestTotal.toLocaleString()} leave requests in all
+            </p>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+                {tiles.map((t) => {
+                    const waiting = t.key === 'pending' && t.value > 0;
+
+                    return (
+                        <div
+                            key={t.key}
+                            className={`flex min-w-0 flex-col rounded-lg border p-3 shadow-sm md:px-4 md:py-3.5 ${
+                                waiting
+                                    ? 'border-gold-200 bg-gold-50'
+                                    : 'border-gray-200 bg-white'
+                            }`}
+                        >
+                            <span className="text-sm font-bold text-gray-900">
+                                {t.label}
+                            </span>
+                            <span
+                                className={`mt-1 text-4xl leading-tight font-bold tabular-nums ${
+                                    waiting ? 'text-gold-800' : 'text-gray-900'
+                                }`}
+                            >
+                                {t.value.toLocaleString()}
+                            </span>
+                            <span
+                                className={`text-sm ${waiting ? 'text-gold-800' : 'text-gray-500'}`}
+                            >
+                                {t.pct}%
+                            </span>
+                        </div>
+                    );
+                })}
             </div>
-            <div className="grid grid-cols-2 divide-x divide-y divide-white/60 sm:grid-cols-3 sm:divide-y-0 lg:grid-cols-5">
-                {tiles.map((t) => (
-                    <div
-                        key={t.key}
-                        className="flex flex-col items-center justify-center px-4 py-5 text-center"
-                    >
-                        <span className="text-4xl font-bold text-white tabular-nums">
-                            {t.value.toLocaleString()}
-                        </span>
-                        <span className="mt-1.5 text-[11px] font-semibold tracking-wide text-white uppercase">
-                            {t.label}
-                        </span>
-                        <span className="mt-0.5 text-[10px] text-white">
-                            {t.pct}%
-                        </span>
-                    </div>
-                ))}
-            </div>
-        </div>
+        </section>
     );
 }
 
@@ -403,7 +413,7 @@ function DayPopover({
     return (
         <div
             ref={innerRef}
-            className={`absolute top-full z-20 mt-1.5 ${position} w-56 rounded-xl border border-gray-200 bg-white p-3 text-left shadow-lg`}
+            className={`absolute top-full z-20 mt-1.5 ${position} w-56 rounded-lg border border-gray-200 bg-white p-3 text-left shadow-lg`}
             onClick={(e) => e.stopPropagation()}
         >
             <div className="mb-2 flex items-center justify-between">
@@ -496,7 +506,7 @@ function MonthCalendar({
     }, []);
 
     return (
-        <div className="flex flex-col rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+        <div className="flex flex-col rounded-lg border border-gray-200 bg-white p-5 shadow-sm">
             <div className="mb-3 flex items-center justify-between">
                 <p className="text-sm font-semibold text-gray-800">
                     {calendar.monthLabel}
@@ -606,7 +616,7 @@ function MonthCalendar({
 
 function UpcomingLeavesCard({ items }: { items: UpcomingLeave[] }) {
     return (
-        <div className="flex flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+        <div className="flex flex-col overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm">
             <div className="border-b border-gray-100 px-5 py-4">
                 <p className="py-3 text-xs font-semibold tracking-wide text-gray-400 uppercase">
                     Employee Leaves
@@ -1151,7 +1161,10 @@ export default function AdminLeaveIndex({
     }
 
     return (
-        <AppLayout>
+        <AppLayout
+            title="Leave management"
+            subtitle="See who's out today and review requests."
+        >
             <Head title="Leave Management" />
 
             {viewing && (
@@ -1163,16 +1176,7 @@ export default function AdminLeaveIndex({
                 />
             )}
 
-            <div className="w-full space-y-5 px-4 py-6 sm:px-6 lg:px-8">
-                <div>
-                    <h1 className="text-2xl font-bold text-green-700">
-                        Leave Management
-                    </h1>
-                    <p className="mt-1 text-sm text-gray-500">
-                        See who's out today and review requests.
-                    </p>
-                </div>
-
+            <PageBody>
                 {/* Today's snapshot */}
                 <LeaveScoreboard
                     stats={stats}
@@ -1191,7 +1195,7 @@ export default function AdminLeaveIndex({
                 </div>
 
                 {/* Leave activity */}
-                <div className="rounded-2xl border border-gray-200 bg-white shadow-sm">
+                <div className="rounded-lg border border-gray-200 bg-white shadow-sm">
                     <div className="flex flex-wrap items-center gap-3 border-b border-gray-100 px-5 py-4">
                         <p className="mr-auto flex items-center gap-2 text-sm font-semibold text-gray-800">
                             <CalendarDays className="h-4 w-4 text-green-700" />{' '}
@@ -1496,7 +1500,7 @@ export default function AdminLeaveIndex({
                         </div>
                     )}
                 </div>
-            </div>
+            </PageBody>
         </AppLayout>
     );
 }

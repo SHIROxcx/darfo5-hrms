@@ -105,6 +105,14 @@ class OtpController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return response()->json(['message' => 'Email verified successfully.']);
+        // Same as the "Verify my email" link: an account that needs no approval (an applicant) goes to log in.
+        if ($user->is_approved) {
+            $request->session()->flash('status', 'Your email is verified. You can log in.');
+        }
+
+        return response()->json([
+            'message' => 'Email verified successfully.',
+            'redirect' => $user->is_approved ? '/login' : '/pending-approval',
+        ]);
     }
 }

@@ -268,7 +268,7 @@ export default function ServiceRecordImportModal({
 
                             {(s!.not_found.length > 0 ||
                                 s!.invalid.length > 0) && (
-                                <div className="rounded-xl border border-gray-200 bg-gray-50 p-3">
+                                <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
                                     <p className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-gray-700">
                                         <FileWarning className="h-3.5 w-3.5" />{' '}
                                         Skipped rows (will not be imported):

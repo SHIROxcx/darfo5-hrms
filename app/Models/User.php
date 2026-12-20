@@ -39,6 +39,8 @@ class User extends Authenticatable implements MustVerifyEmail
         // The database rows go with the account (cascade); the uploaded PDS files have to be removed here.
         static::deleted(function (User $user) {
             PdsFiles::disk()->deleteDirectory("pds/{$user->id}");
+            PdsFiles::disk()->deleteDirectory("applicant/{$user->id}");
+            PdsFiles::disk()->deleteDirectory("new-hire/{$user->id}");
         });
     }
 
@@ -139,6 +141,26 @@ class User extends Authenticatable implements MustVerifyEmail
     public function employeeProfile(): HasOne
     {
         return $this->hasOne(EmployeeProfile::class);
+    }
+
+    public function applicantProfile(): HasOne
+    {
+        return $this->hasOne(ApplicantProfile::class);
+    }
+
+    public function newHireFiles(): HasMany
+    {
+        return $this->hasMany(NewHireFile::class);
+    }
+
+    public function applicantPositions(): HasMany
+    {
+        return $this->hasMany(ApplicantPosition::class);
+    }
+
+    public function applicantDocuments(): HasMany
+    {
+        return $this->hasMany(ApplicantDocument::class);
     }
 
     public function pdsPersonalInfo()

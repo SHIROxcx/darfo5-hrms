@@ -1046,7 +1046,7 @@ export default function ReferencesSection({
                 <h3 className="mb-3 border-b border-gray-100 pb-2 text-sm font-medium text-green-700 uppercase">
                     Government Issued ID
                 </h3>
-                <div className="rounded-xl border border-gray-200 bg-gray-50/40 p-4">
+                <div className="rounded-lg border border-gray-200 bg-gray-50/40 p-4">
                     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                         <div id="field-id_type">
                             <label className={labelClass}>

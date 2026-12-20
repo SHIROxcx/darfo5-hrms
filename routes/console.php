@@ -14,3 +14,5 @@ Artisan::command('inspire', function () {
 Schedule::command('announcements:delete-expired')->everyMinute();
 Schedule::command('posts:publish-due')->everyMinute();
 Schedule::command('notifications:prune')->dailyAt('00:10');
+// Emails employees who still have unread HR messages, when HR has switched chat emails on. Needs the queue worker.
+Schedule::command('chat:email-unread')->everyFiveMinutes()->withoutOverlapping();

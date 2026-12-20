@@ -29,6 +29,11 @@ class DashboardController extends Controller
             ]);
         }
 
+        // An applicant's first page is the job board.
+        if ($user->hasRole('applicant')) {
+            return redirect()->route('applicant.jobs.index');
+        }
+
         return Inertia::render('Dashboards/EmployeeDashboard', [
             'user' => $user,
             ...$dashboard->employee($user),

@@ -69,6 +69,11 @@ class UserController extends Controller
             return back()->with('error', 'The superadmin account cannot be modified.');
         }
 
+        // An applicant becomes an employee only through HR's Hire step: it also makes the employee record this screen cannot.
+        if ($user->hasRole('applicant')) {
+            return back()->with('error', 'An applicant becomes an employee when HR hires them, on the Applicants page.');
+        }
+
         $user->syncRoles([$request->role]);
 
         return back()->with('success', "Role updated to '{$request->role}' for {$user->first_name} {$user->last_name}.");

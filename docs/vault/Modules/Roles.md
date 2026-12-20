@@ -1,7 +1,7 @@
 ---
 tags: [module, roles]
 status: in progress
-last_updated: 2026-12-08
+last_updated: 2026-12-17
 related_files:
   - app/Http/Controllers/SuperAdmin/UserController.php
   - resources/js/pages/SuperAdmin/Users/Index.tsx
@@ -32,7 +32,8 @@ Superadmin can only be created by the seeder.
 - Revoked accounts show as "Pending" in this table.
 
 ## Open items
-- Co-Admin, Division Chief, Director/ORED, Applicant roles do not exist.
+- Co-Admin, Division Chief, Director/ORED roles do not exist.
+- Applicants ([[Hiring]]) appear in this list, but the role filter and the role window offer only Admin and Employee. Changing an applicant's role here is refused ("An applicant becomes an employee when HR hires them"): the role alone would make an employee with no `employee_profiles` row. The way is **Hire** on the HR applicant page ([[Hiring]]).
 - Role changes, revocations and deletions are not logged.
 - Unused permissions (`manage users`, `manage roles`, `view own profile`, `view payroll`) and checks for a non-existent `hr` role.
 - The admin role's description mentions payroll, which does not exist.

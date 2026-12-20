@@ -1,7 +1,7 @@
 ---
 tags: [security]
 status: current
-last_updated: 2026-12-09
+last_updated: 2026-12-18
 related_files:
   - bootstrap/app.php
   - app/Http/Middleware
@@ -44,7 +44,11 @@ Ordered by how much they matter.
 | 6 | Pending-account avatars send names to `ui-avatars.com` | [[Dashboard-and-Notifications]] |
 | 7 | No audit log for approvals, role changes, deletions, leave edits (memos and announcements have one) | [[Roles]] |
 | 8 | Admins can approve their own leave | [[Leave]] |
-| 9 | `/divisions`, `/positions` public with no throttle (organization lists only) | [[API]] |
+| 9 | `/divisions`, `/positions` are public (organization lists only), limited since 2026-12-18 to 240 a minute per address on their own counter | [[API]] |
+| 10 | Applicant sign-up (the New applicant and Past employee cards on `/register`) is meant for people outside the office: the server must be reachable from outside, the certificate on it is self-signed, accounts that never verify are never removed, and the sign-up limit is 2000 an hour per IP (5 an hour per email) | [[Sign-in]], [[Hiring]], [[Operations]] |
+| 11 | An applicant's account is approved, so only `RestrictApplicants` keeps them out of employee pages. A new route (also one without a name, or a new live channel) must be checked for applicants; the route sweep test covers GET pages only | [[Roles-and-Permissions]] |
+| 13 | Applicant uploads (certificates) are on the private disk with owner/HR checks, but are not in any scheduled backup and can fill the disk (15 items x 5 MB per applicant, no total cap). `/pds/import` reads an uploaded `.xlsx` (zip) in memory: entries over 5 MB are refused (the official blank form's biggest part is 0.25 MB), but there is no antivirus scan | [[Hiring]], [[PDS]] |
+| 12 | The consent wording on the applicant sign-up form is not approved by HR or a data protection officer, and no retention rule exists for applicants' data | [[Hiring]] |
 
 ## Rules when changing code
 - New route: run the `hrms-authz-check` checklist.

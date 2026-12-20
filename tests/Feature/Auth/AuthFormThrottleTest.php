@@ -53,7 +53,7 @@ test('the address ceiling stops a flood of different emails, but only after a wh
 
     $this->post($url, ['email' => 'second@example.com']);
     expect(refusedAsTooMany())->toBeTrue();
-})->with([['/forgot-password', 'password.email', 100], ['/register', 'register.store', 300]]);
+})->with([['/forgot-password', 'password.email', 100], ['/register', 'register.store', 2000]]);
 
 test('an email that is not text does not crash the form', function () {
     $this->post('/forgot-password', ['email' => ['x']])

@@ -1,7 +1,7 @@
 ---
 tags: [module, hr, reference-data]
 status: in progress
-last_updated: 2026-12-08
+last_updated: 2026-12-18
 related_files:
   - app/Http/Controllers/Admin/ReferenceData
   - app/Services/HolidayService.php
@@ -13,7 +13,7 @@ related_files:
 
 # Reference Data
 
-Lists used across the system. Menu name: **Settings**. Access: admin and superadmin only.
+Lists used across the system. Menu name: **Settings**. Access: admin and superadmin only. The menu also holds **Chat Email Alerts** (a switch, not a list; see [[Chat]]).
 
 | List | Table | Fields | Used by | Delete is refused when |
 |---|---|---|---|---|

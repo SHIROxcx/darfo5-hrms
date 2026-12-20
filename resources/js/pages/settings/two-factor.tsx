@@ -43,10 +43,12 @@ export default function TwoFactor({
     const [showSetupModal, setShowSetupModal] = useState<boolean>(false);
 
     return (
-        <AppLayout breadcrumbs={breadcrumbs}>
+        <AppLayout
+            breadcrumbs={breadcrumbs}
+            title="Two-factor authentication"
+            subtitle="Add a second step when you sign in."
+        >
             <Head title="Two-Factor Authentication" />
-
-            <h1 className="sr-only">Two-Factor Authentication Settings</h1>
 
             <SettingsLayout>
                 <div className="space-y-6">

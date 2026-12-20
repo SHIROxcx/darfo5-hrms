@@ -815,7 +815,11 @@ export default function DivisionsSectionsIndex({ divisions }: Props) {
     }
 
     return (
-        <AppLayout breadcrumbs={breadcrumbs}>
+        <AppLayout
+            breadcrumbs={breadcrumbs}
+            title="Divisions & Sections"
+            subtitle="Divisions or offices and the sections or units within them."
+        >
             <Head title="Divisions & Sections" />
 
             {divModal && (
@@ -884,21 +888,11 @@ export default function DivisionsSectionsIndex({ divisions }: Props) {
                 })()}
 
             <div
-                className={`flex w-full flex-col overflow-hidden px-4 py-4 sm:px-6 lg:px-8 ${HEADER_OFFSET_CLS}`}
+                className={`flex w-full flex-col overflow-hidden p-3 md:p-5 ${HEADER_OFFSET_CLS}`}
             >
-                <div className="mb-4 shrink-0">
-                    <h1 className="text-2xl font-bold text-gray-900">
-                        Divisions & Sections
-                    </h1>
-                    <p className="mt-1 text-sm text-gray-500">
-                        Manage divisions/offices and the sections/units within
-                        them.
-                    </p>
-                </div>
-
                 {isDesktop ? (
                     <div className="flex min-h-0 flex-1 gap-4">
-                        <div className="flex min-h-0 w-80 shrink-0 flex-col rounded-xl border border-gray-200 bg-white shadow-sm">
+                        <div className="flex min-h-0 w-80 shrink-0 flex-col rounded-lg border border-gray-200 bg-white shadow-sm">
                             <DivisionsPanel
                                 divisions={filteredDivisions}
                                 hasAnyDivisions={divisions.length > 0}
@@ -914,7 +908,7 @@ export default function DivisionsSectionsIndex({ divisions }: Props) {
                             />
                         </div>
 
-                        <div className="flex min-h-0 flex-1 flex-col rounded-xl border border-gray-200 bg-white shadow-sm">
+                        <div className="flex min-h-0 flex-1 flex-col rounded-lg border border-gray-200 bg-white shadow-sm">
                             {selectedDivision ? (
                                 <SectionsPanel
                                     division={selectedDivision}
@@ -943,7 +937,7 @@ export default function DivisionsSectionsIndex({ divisions }: Props) {
                         </div>
                     </div>
                 ) : (
-                    <div className="flex min-h-0 flex-1 flex-col rounded-xl border border-gray-200 bg-white shadow-sm">
+                    <div className="flex min-h-0 flex-1 flex-col rounded-lg border border-gray-200 bg-white shadow-sm">
                         {mobileView === 'list' || !selectedDivision ? (
                             <DivisionsPanel
                                 divisions={filteredDivisions}

@@ -16,6 +16,8 @@ import {
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import Swal from 'sweetalert2';
+import { PageBody, pageAction } from '@/components/page-body';
+import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import AppLayout from '@/layouts/app-layout';
 import { employmentTypeLabel } from '@/lib/employment-type';
@@ -776,7 +778,19 @@ export default function Index({
     const selectionActive = selectedIds.size > 0;
 
     return (
-        <AppLayout>
+        <AppLayout
+            title="Employees"
+            subtitle={`${localEmployees.length.toLocaleString()} on record`}
+            actions={
+                <Button
+                    variant="outline"
+                    className={pageAction}
+                    onClick={() => setImportOpen(true)}
+                >
+                    <Upload /> Import service records
+                </Button>
+            }
+        >
             <Head title="Employee Management" />
 
             {detailModal && (
@@ -794,24 +808,7 @@ export default function Index({
                 />
             )}
 
-            <div className="mx-auto w-full px-4 py-6 sm:px-6 lg:px-8">
-                <div className="mb-5 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-                    <div>
-                        <h1 className="text-xl font-semibold text-gray-900">
-                            Employees
-                        </h1>
-                        <p className="mt-0.5 text-sm text-gray-500">
-                            {localEmployees.length} on record
-                        </p>
-                    </div>
-                    <button
-                        onClick={() => setImportOpen(true)}
-                        className="flex w-full shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50 md:w-auto"
-                    >
-                        <Upload className="h-4 w-4" /> Import Service Records
-                    </button>
-                </div>
-
+            <PageBody>
                 {/* Registry */}
                 <div className="overflow-hidden rounded-lg border border-gray-200 bg-white">
                     {/* Toolbar — search/filters normally; swaps to a contextual bar once rows are selected */}
@@ -1141,7 +1138,7 @@ export default function Index({
                         </table>
                     </div>
                 </div>
-            </div>
+            </PageBody>
         </AppLayout>
     );
 }

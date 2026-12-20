@@ -6,6 +6,7 @@ use App\Http\Controllers\Concerns\BuildsPdsData;
 use App\Models\EmployeeProfile;
 use App\Models\PdsPersonalInfo;
 use App\Models\User;
+use App\Support\NewHireRequirements;
 use App\Support\PdsRules;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -34,7 +35,7 @@ class UserProfileController extends Controller
         ])->findOrFail($targetId);
 
         $isOwn = $authUser->id === (int) $targetId;
-        $isAdmin = $authUser->hasAnyRole(['admin', 'superadmin', 'hr']);
+        $isAdmin = $authUser->hasAnyRole(['admin', 'superadmin']);
 
         if (! $isOwn && ! $isAdmin) {
             abort(403, 'Unauthorized');
@@ -43,6 +44,10 @@ class UserProfileController extends Controller
         return Inertia::render('Profile/Show', [
             'profileUser' => $this->formatUser($user),
             'canEditCompany' => $authUser->can('manage employees'),
+            // The Message button: HR (admin or superadmin) opening an employee's profile; HR's inbox is the page it links to.
+            'canMessage' => ! $isOwn && $authUser->hasAnyRole(['admin', 'superadmin']) && $user->hasRole('employee'),
+            // A person hired from the applicants into a nonpermanent post: the "you are hired" banner and the requirements tab.
+            'newHire' => NewHireRequirements::forUser($user),
             'pdsData' => $this->getPdsData($targetId),   // ← confirm this line exists
             'serviceRecords' => $user->serviceRecords,
             'divisionAbbreviations' => \App\Models\Division::pluck('abbreviation', 'name'),
@@ -171,7 +176,7 @@ class UserProfileController extends Controller
     {
         $user = Auth::user();
         $isOwn = $user->id === $targetId;
-        $isAdmin = $user->hasAnyRole(['admin', 'superadmin', 'hr']);
+        $isAdmin = $user->hasAnyRole(['admin', 'superadmin']);
 
         if (! $isOwn && ! $isAdmin) {
             abort(403, 'Unauthorized');

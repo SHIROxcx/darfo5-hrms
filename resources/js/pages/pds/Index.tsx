@@ -20,13 +20,25 @@ import {
     HeartHandshake,
     BriefcaseBusiness,
     ClipboardList,
+    FileSpreadsheet,
 } from 'lucide-react';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import Swal from 'sweetalert2';
+import { pageAction } from '@/components/page-body';
+import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
 
 // Section components
 import { getSectionCompletion } from '@/lib/pds-completion';
+import {
+    LIST_SECTIONS,
+    pendingSections,
+    SECTION_KEYS,
+    withoutSection,
+    type ImportDraft,
+    type ImportSectionId,
+} from '@/lib/pds-import';
+import PdsImportModal from '@/pages/pds/PdsImportModal';
 import EducationSection from '@/pages/pds/sections/EducationSection';
 import EligibilitySection from '@/pages/pds/sections/EligibilitySection';
 import FamilyBackgroundSection from '@/pages/pds/sections/FamilyBackgroundSection';
@@ -40,6 +52,7 @@ import WorkExperienceSection from '@/pages/pds/sections/WorkExperienceSection';
 
 // Work Experience Sheet modal
 import WorkExperienceSheetModal from '@/pages/pds/WorkExperienceSheetModal';
+import { preview as summaryPreview } from '@/routes/profile-summary';
 import type { User, PdsData, PdsSaveCallback } from '@/types/pds';
 
 interface Props {
@@ -134,6 +147,14 @@ function PdfPreviewModal({
                     </span>
                 </div>
                 <div className="flex items-center gap-2">
+                    <a
+                        href={summaryPreview(userToken).url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center gap-1.5 rounded-lg bg-white/10 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-white/20"
+                    >
+                        <FileText className="h-3.5 w-3.5" /> Profile summary
+                    </a>
                     <a
                         href={downloadUrl}
                         target="_blank"
@@ -233,6 +254,26 @@ export default function PdsIndex({ user, pdsData }: Props) {
     const [saving, setSaving] = useState(false);
     const [showPreview, setShowPreview] = useState(false);
     const [showWes, setShowWes] = useState(false);
+
+    // ── Excel import ─────────────────────────────────────────────────────────
+    // What was read from an Excel file waits here, unsaved, until the person has checked a section and saved it.
+    const [showImport, setShowImport] = useState(false);
+    const [draft, setDraft] = useState<ImportDraft>({});
+    const [importNotes, setImportNotes] = useState<string[]>([]);
+    const [importKey, setImportKey] = useState(0); // remounts the open section so it picks the draft up
+    const pending = pendingSections(draft);
+    const sectionData = useMemo(
+        () => ({ ...pdsData, ...draft }),
+        [pdsData, draft],
+    );
+
+    useEffect(() => {
+        if (pending.length === 0) return;
+        const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+        window.addEventListener('beforeunload', warn);
+
+        return () => window.removeEventListener('beforeunload', warn);
+    }, [pending.length]);
 
     // ── Unsaved-changes guard ────────────────────────────────────────────────
     // Sections report their dirty state upward via the onDirtyChange prop.
@@ -340,6 +381,7 @@ export default function PdsIndex({ user, pdsData }: Props) {
                 },
             });
 
+            setDraft((current) => withoutSection(current, section));
             router.reload({ only: ['pdsData'] });
             return true;
         } catch (error) {
@@ -378,11 +420,52 @@ export default function PdsIndex({ user, pdsData }: Props) {
         }
     };
 
+    // The Work, Eligibility, Training and Voluntary Work pages have no Save button: each add or edit saves the whole list.
+    // A draft list is saved from the review banner instead.
+    const saveDraftRows = async () => {
+        const listKey = LIST_SECTIONS[activeSection as ImportSectionId];
+        const rows = listKey ? (draft[listKey] as unknown[] | undefined) : null;
+        if (!listKey || !rows) return;
+
+        await handleSave(activeSection, {
+            [listKey]: rows.map((row) => {
+                const r = row as Record<string, unknown>;
+
+                return activeSection === 'work_experience'
+                    ? {
+                          ...r,
+                          is_present: r.is_present ? 1 : 0,
+                          is_government_service: r.is_government_service
+                              ? 1
+                              : 0,
+                      }
+                    : r;
+            }),
+        });
+    };
+
+    const discardDraft = () => {
+        setDraft((current) => withoutSection(current, activeSection));
+        setImportKey((key) => key + 1);
+    };
+
+    const activeDraftKeys = SECTION_KEYS[
+        activeSection as ImportSectionId
+    ].filter((key) => key in draft);
+    const isListDraft = activeSection in LIST_SECTIONS;
+    const draftRowCount = isListDraft
+        ? ((
+              draft[LIST_SECTIONS[activeSection as ImportSectionId]!] as
+                  | unknown[]
+                  | undefined
+          )?.length ?? 0)
+        : 0;
+
     const renderSection = () => {
         // onDirtyChange lets each section report whether it has unsaved changes.
         const props = {
             user,
-            pdsData,
+            pdsData: sectionData,
             onSave: handleSave,
             saving,
             onDirtyChange: setIsDirty,
@@ -416,7 +499,21 @@ export default function PdsIndex({ user, pdsData }: Props) {
     const currentSectionIdx = SECTIONS.findIndex((s) => s.id === activeSection);
 
     return (
-        <AppLayout>
+        <AppLayout
+            title="PDS"
+            subtitle="Personal Data Sheet, CS Form No. 212 (2026)"
+            actions={
+                <Button
+                    className={pageAction}
+                    onClick={() => setShowPreview(true)}
+                    aria-label="Generate PDS"
+                    title="Generate PDS"
+                >
+                    <FileText />
+                    <span className="hidden sm:inline">Generate PDS</span>
+                </Button>
+            }
+        >
             <Head title="Personal Data Sheet" />
 
             {showPreview && (
@@ -425,6 +522,19 @@ export default function PdsIndex({ user, pdsData }: Props) {
                     onClose={() => setShowPreview(false)}
                 />
             )}
+
+            <PdsImportModal
+                open={showImport}
+                onClose={() => setShowImport(false)}
+                saved={pdsData}
+                onApply={(imported, notes) => {
+                    setDraft((current) => ({ ...current, ...imported }));
+                    setImportNotes(notes);
+                    setImportKey((key) => key + 1);
+                    const first = pendingSections(imported)[0];
+                    if (first) setActiveSection(first);
+                }}
+            />
 
             <WorkExperienceSheetModal
                 open={showWes}
@@ -439,54 +549,45 @@ export default function PdsIndex({ user, pdsData }: Props) {
                 className="flex flex-col overflow-hidden"
                 style={{ height: 'calc(100dvh - 4rem)' }}
             >
-                {/* Header */}
-                <div className="shrink-0 border-b border-gray-200 bg-white p-4">
-                    <div className="block items-center justify-between sm:flex">
-                        <div className="flex items-center gap-3">
-                            <div className="hidden h-12 w-12 items-center justify-center rounded-lg bg-green-600 lg:flex">
-                                <FileText className="h-6 w-6 text-white" />
-                            </div>
-                            <div>
-                                <h1 className="sm:text-md text-sm font-semibold text-green-800 md:text-lg">
-                                    CS Form No. 212 — Personal Data Sheet
-                                </h1>
-                                <div className="flex items-center gap-2 text-right">
-                                    <div className="mt-1 h-2 w-32 rounded-full bg-gray-200">
-                                        <div
-                                            className="h-full rounded-full bg-green-600 transition-all duration-500"
-                                            style={{ width: `${progressPct}%` }}
-                                        />
-                                    </div>
-                                    <div className="text-xs font-semibold text-green-700">
-                                        {progressPct}% Complete
-                                    </div>
-                                </div>
-                            </div>
+                {/* Progress and the two helper actions; the page title and the main action are in the top bar. */}
+                <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-gray-200 bg-white px-4 py-3 md:px-5">
+                    <div className="flex items-center gap-2">
+                        <div className="h-2 w-32 rounded-full bg-gray-200">
+                            <div
+                                className="h-full rounded-full bg-green-600 transition-all duration-500"
+                                style={{ width: `${progressPct}%` }}
+                            />
                         </div>
+                        <span className="text-xs font-semibold text-green-700">
+                            {progressPct}% complete
+                        </span>
+                    </div>
 
-                        {/* Action buttons */}
-                        <div className="mt-3 flex items-center justify-end gap-2 sm:mt-0">
-                            <button
-                                onClick={() => setShowWes(true)}
-                                title="Generate Work Experience Sheet"
-                                className="flex shrink-0 cursor-pointer items-center gap-2 rounded-lg border border-green-600 bg-white p-3 text-xs font-semibold text-green-700 shadow-sm transition-colors hover:bg-green-50"
-                            >
-                                <ClipboardList className="h-3.5 w-3.5" />
-                                <span className="hidden sm:inline">
-                                    Work Experience Sheet
-                                </span>
-                                <span className="sm:hidden">WES</span>
-                            </button>
-
-                            <button
-                                onClick={() => setShowPreview(true)}
-                                title="Generate PDS"
-                                className="flex shrink-0 cursor-pointer items-center gap-2 rounded-lg bg-green-600 p-3 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-green-700"
-                            >
-                                <FileText className="h-3.5 w-3.5" /> Generate
-                                PDS
-                            </button>
-                        </div>
+                    <div className="flex items-center gap-2">
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setShowImport(true)}
+                            title="Fill this form from your Excel PDS file"
+                        >
+                            <FileSpreadsheet />
+                            <span className="hidden sm:inline">
+                                Import from Excel
+                            </span>
+                            <span className="sm:hidden">Import</span>
+                        </Button>
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setShowWes(true)}
+                            title="Generate Work Experience Sheet"
+                        >
+                            <ClipboardList />
+                            <span className="hidden sm:inline">
+                                Work experience sheet
+                            </span>
+                            <span className="sm:hidden">WES</span>
+                        </Button>
                     </div>
                 </div>
 
@@ -520,6 +621,12 @@ export default function PdsIndex({ user, pdsData }: Props) {
                                         <span className="hidden flex-1 truncate font-medium lg:block">
                                             {section.label}
                                         </span>
+                                        {pending.includes(section.id) && (
+                                            <span
+                                                title="Imported from Excel: check it"
+                                                className="hidden h-2 w-2 shrink-0 rounded-full bg-amber-400 lg:block"
+                                            />
+                                        )}
                                         {isDone ? (
                                             <>
                                                 <CheckCircle2
@@ -590,6 +697,12 @@ export default function PdsIndex({ user, pdsData }: Props) {
                                             }`}
                                         >
                                             {section.label}
+                                            {pending.includes(section.id) && (
+                                                <span
+                                                    title="Imported from Excel: check it"
+                                                    className="ml-1.5 inline-block h-2 w-2 rounded-full bg-amber-400 align-middle"
+                                                />
+                                            )}
                                             {isDone && (
                                                 <span
                                                     aria-hidden="true"
@@ -604,7 +717,67 @@ export default function PdsIndex({ user, pdsData }: Props) {
 
                         <main className="flex-1 overflow-y-auto">
                             <div className="lg:max-w-8xl mx-auto max-w-full p-4 md:p-6">
-                                <div className="animate-in duration-200 fade-in slide-in-from-bottom-2">
+                                {activeDraftKeys.length > 0 && (
+                                    <div
+                                        role="status"
+                                        className="mb-4 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900"
+                                    >
+                                        <p className="font-semibold">
+                                            Read from your Excel file: not saved
+                                            yet
+                                        </p>
+                                        <p className="mt-1">
+                                            The reader can miss or misread
+                                            things. Check every box against your
+                                            own records.{' '}
+                                            {isListDraft
+                                                ? 'When the rows are right, press "Save these rows". If saving says something is missing, open that row and fill it in.'
+                                                : 'Correct anything that is wrong, then press Save at the bottom of this section.'}
+                                        </p>
+                                        {importNotes.length > 0 && (
+                                            <details className="mt-2">
+                                                <summary className="cursor-pointer font-medium">
+                                                    What the reader could not
+                                                    understand (
+                                                    {importNotes.length})
+                                                </summary>
+                                                <ul className="mt-1 list-disc space-y-0.5 pl-5 text-xs">
+                                                    {importNotes.map(
+                                                        (note, i) => (
+                                                            <li key={i}>
+                                                                {note}
+                                                            </li>
+                                                        ),
+                                                    )}
+                                                </ul>
+                                            </details>
+                                        )}
+                                        <div className="mt-3 flex flex-wrap gap-2">
+                                            {isListDraft && (
+                                                <button
+                                                    type="button"
+                                                    disabled={saving}
+                                                    onClick={saveDraftRows}
+                                                    className="cursor-pointer rounded-lg bg-green-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-green-700 disabled:opacity-60"
+                                                >
+                                                    Save these {draftRowCount}{' '}
+                                                    rows
+                                                </button>
+                                            )}
+                                            <button
+                                                type="button"
+                                                onClick={discardDraft}
+                                                className="cursor-pointer rounded-lg border border-amber-400 bg-white px-3 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-100"
+                                            >
+                                                Throw away what was read
+                                            </button>
+                                        </div>
+                                    </div>
+                                )}
+                                <div
+                                    key={`${activeSection}-${importKey}`}
+                                    className="animate-in duration-200 fade-in slide-in-from-bottom-2"
+                                >
                                     {renderSection()}
                                 </div>
                             </div>

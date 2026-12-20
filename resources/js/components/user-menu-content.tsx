@@ -41,18 +41,23 @@ export function UserMenuContent({ user }: Props) {
             <DropdownMenuSeparator />
 
             <DropdownMenuGroup>
-                {/* Profile — new */}
-                <DropdownMenuItem asChild>
-                    <Link
-                        className="block w-full cursor-pointer"
-                        href="/profile"
-                        prefetch
-                        onClick={cleanup}
-                    >
-                        <UserRound className="mr-2 h-4 w-4" />
-                        Profile
-                    </Link>
-                </DropdownMenuItem>
+                {/* Profile — new. Not for applicants: the server closes that page to them (RestrictApplicants). */}
+                {!(
+                    Array.isArray(user.roles) &&
+                    user.roles.includes('applicant')
+                ) && (
+                    <DropdownMenuItem asChild>
+                        <Link
+                            className="block w-full cursor-pointer"
+                            href="/profile"
+                            prefetch
+                            onClick={cleanup}
+                        >
+                            <UserRound className="mr-2 h-4 w-4" />
+                            Profile
+                        </Link>
+                    </DropdownMenuItem>
+                )}
 
                 {/* Settings — existing */}
                 <DropdownMenuItem asChild>

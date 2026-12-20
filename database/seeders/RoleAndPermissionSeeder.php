@@ -22,6 +22,7 @@ class RoleAndPermissionSeeder extends Seeder
         $superadmin = Role::create(['name' => 'superadmin']);
         $admin = Role::create(['name' => 'admin']);
         $employee = Role::create(['name' => 'employee']);
+        Role::create(['name' => 'applicant']);
 
         // create permissions
         Permission::create(['name' => 'manage users']);

@@ -1,5 +1,6 @@
 import { Head, Link, usePage } from '@inertiajs/react';
 import { dashboard, login, register } from '@/routes';
+import { index as jobOpenings } from '@/routes/public/jobs';
 
 export default function Welcome({
     canRegister = true,
@@ -71,6 +72,12 @@ export default function Welcome({
                         <p className="mt-2 text-sm font-medium text-white/80">
                             Human Resource Information System
                         </p>
+                        <Link
+                            href={jobOpenings()}
+                            className="mt-8 inline-block rounded-full bg-white px-8 py-3 text-sm font-bold text-green-800 shadow-lg transition hover:bg-green-50"
+                        >
+                            View job openings
+                        </Link>
                     </div>
                 </main>
 

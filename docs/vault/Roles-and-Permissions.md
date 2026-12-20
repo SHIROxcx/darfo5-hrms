@@ -1,7 +1,7 @@
 ---
 tags: [roles, security]
 status: current
-last_updated: 2026-12-08
+last_updated: 2026-12-18
 related_files:
   - database/seeders/RoleAndPermissionSeeder.php
   - app/Models/User.php
@@ -24,7 +24,7 @@ related_files:
 | Co-Admin | none | planned, duties not defined |
 | Division Chief | none | needed for [[Travel-Order]] |
 | Director / ORED | none | ORED exists only as an office name |
-| Applicant | none | needed for [[Hiring]] |
+| Applicant | `applicant` | built 2026-12-17 ([[Hiring]]); signs up at `/register` (New applicant or Past employee card), no HR approval, fenced by `RestrictApplicants`; becomes `employee` only when HR presses **Hire** (the role is swapped, not added) |
 
 Each account has one role. Superadmin changes it between `admin` and `employee` ([[Roles]]).
 
@@ -46,12 +46,33 @@ Each account has one role. Superadmin changes it between `admin` and `employee` 
 | Request an ID ([[ID-Creation]]) | route only | route only | yes |
 | ID request queue | **no** | yes | no |
 | Preview or print any ARTA ID | yes | yes | no |
+| Chat with employees and applicants, answer in HR's shared inbox ([[Chat]]) | yes | yes | no (an employee or an applicant has their own chat with HR) |
 | Manage memos and announcements ([[Documents]]) | yes | yes | no |
 | Read published memos | yes | yes | yes |
 | Reference data ([[Reference-Data]]) | yes | yes | no |
 | User management, role change ([[Roles]]) | yes | no | no |
 
-Anyone, without signing in: sign-up, login, password reset, and the QR check page.
+Anyone, without signing in: sign-up (the one `/register` page for employees and applicants; `/apply` redirects there), login, password reset, the QR check page, and the **job openings** (`/jobs`, `/jobs/{id}`: open jobs only, advertisement text only; [[Hiring]]).
+
+## Applicant
+An applicant's account is approved and verified like an employee's, so the "signed in" checks alone would let them into every employee page. `RestrictApplicants` (global web middleware, runs before route-model binding) refuses everything except:
+
+| Allowed | Route names or paths |
+|---|---|
+| Home | `dashboard` (sends the applicant to the job board) |
+| Apply button of the public job page | `public.jobs.apply` (`/jobs/{id}/apply`: sends the applicant to the job's page in their own corner; the public job pages themselves need no login, so the lock does not touch them) |
+| My Application, job openings | `applicant.*`: `/applicant/application`, certificates and their files, `/applicant/jobs`, a job's details page and applying (the controllers check the owner; the routes also need the role `applicant`) |
+| Own PDS and its PDFs | `pds.*` (the controllers still allow the owner only) |
+| Bell | `notifications.*` |
+| Messages (own chat with HR, [[Chat]]) | `chat.*`: `/messages` |
+| Email code, session | `verification.*`, `/otp/*`, `session.*`, `logout` |
+| Account settings | `profile.edit`, `profile.update`, `user-password.*`, `appearance.edit`, `two-factor.*`, `password.confirm*`, `/settings` |
+| Lists the PDS needs | `/api/locations/*`, `/api/eligibilities` |
+| Live channels | `/broadcasting/auth` (the `memos` and `admin.notifications` channels refuse them; their own user channels work) |
+
+Only pages that need a login are guarded: a public page (home, login, `/apply`, register, password reset) is open to a signed-in applicant like anyone else, and is **not** 403. Everything else that needs a login is 403: leave, ID, memos, announcements, the employee profile page, service records, all `admin/*` and `superadmin/*`. A page added later is closed until it is added to the list in `app/Http/Middleware/RestrictApplicants.php`, and to the copy in `tests/Feature/Applicant/ApplicantAccountTest.php`.
+
+Hiring: `POST /admin/applicants/{id}/hire` (role `admin` only) removes `applicant`, assigns `employee` and creates the `employee_profiles` row in one step. The superadmin role screen refuses to change an applicant's role. Someone hired keeps their `applicant_profiles` row, so HR can still open their application page (`admin.applicants.show`); everyone else without that row, an ordinary employee included, is 404 there. Their scanned new-hire requirements (`new-hire-files.*`, [[Hiring]]): the owner uploads, opens and removes; admin and superadmin open anyone's; applicants are locked out (not on the list).
 
 ## Where access is enforced
 Checked in this order on every request.
@@ -61,6 +82,7 @@ Checked in this order on every request.
 | `EnsureAccountIsActive` | signs out an employee who lost approval or became inactive. Skips admin and superadmin, and unverified users |
 | `RequireTwoFactorForAdmins` | admin and superadmin without two-factor can only set it up or log out (JSON requests get 403) |
 | `ThrottleAuthForms` | limits sign-up and forgot-password per email and IP |
+| `RestrictApplicants` | an applicant can open only the pages listed under Applicant above (403 otherwise) |
 | Route middleware | `auth`, `verified`, `role:` ([[API]]) |
 | Controller | ownership checks (PDS save and files, PDFs, profile), admin check for announcements, `manage employees` for agency details |
 | Policy | `MemoPolicy` and the `visibleTo` scope (a hidden memo is 404) |

@@ -7,12 +7,14 @@ use App\Concerns\PasswordValidationRules;
 use App\Models\EmployeeProfile;
 use App\Models\PdsPersonalInfo;
 use App\Models\User;
+use App\Services\ApplicantApplicationService;
 use App\Support\PdsRules;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Laravel\Fortify\Contracts\CreatesNewUsers;
+use Spatie\Permission\Models\Role;
 
 class CreateNewUser implements CreatesNewUsers
 {
@@ -33,28 +35,46 @@ class CreateNewUser implements CreatesNewUsers
         // not run, and cannot be used to probe the user list, by someone who has not solved the picture.
         Validator::make($input, ['captcha' => $this->captchaRules()], $this->captchaMessages())->validate();
 
+        // Someone applying for a position (/apply) has no agency, division, position or employee number yet.
+        $applicant = ($input['account_type'] ?? null) === 'applicant';
+        $applications = app(ApplicantApplicationService::class);
+
+        if ($applicant) {
+            $input = $applications->clean($input);
+        }
+
         // The names, mobile number and employee number are copied into the person's PDS, so they follow the PDS limits
         // and formats (App\Support\PdsRules): an account must never be created with a value the PDS would then refuse.
-        Validator::make($input, [
+        $rules = [
             'first_name' => ['bail', 'required', 'string', 'max:100', PdsRules::personName('First name')],
             'middle_name' => ['bail', 'nullable', 'string', 'max:100', PdsRules::personName('Middle name', true)],
             'last_name' => ['bail', 'required', 'string', 'max:100', PdsRules::personName('Surname')],
             'name_ext' => ['nullable', 'string', Rule::in(['Jr.', 'Sr.', 'I', 'II', 'III', 'IV', 'V'])],
             'email' => ['bail', 'required', 'string', 'max:255', 'email', PdsRules::email(), 'unique:users'],
             'mobile_number' => ['bail', 'required', 'string', 'max:20', PdsRules::mobile()],
-            'agency' => ['required', 'string', 'max:255'],
-            'division' => ['required', 'string', 'max:255'],
-            'section_unit' => ['required', 'string', 'max:255'],
-            'position' => ['required', 'string', 'max:255'],
-            // 0 is what the page sends when the position was typed instead of picked from the list.
-            'salary_grade' => ['required', 'integer', 'between:0,33'],
-            'employment_type' => ['required', 'string', Rule::in(EmployeeProfile::EMPLOYMENT_TYPES)],
-            'employee_number' => ['nullable', 'string', 'max:30', 'unique:employee_profiles,employee_number'],
             'password' => ['bail', ...$this->passwordRules()],
-        ], $this->messages())->validate();
+        ];
+
+        if ($applicant) {
+            // New applicant or past employee, and the past employee's survey answers (shared with the My Application page).
+            $rules += $applications->rules($input);
+        } else {
+            $rules += [
+                'agency' => ['required', 'string', 'max:255'],
+                'division' => ['required', 'string', 'max:255'],
+                'section_unit' => ['required', 'string', 'max:255'],
+                'position' => ['required', 'string', 'max:255'],
+                // 0 is what the page sends when the position was typed instead of picked from the list.
+                'salary_grade' => ['required', 'integer', 'between:0,33'],
+                'employment_type' => ['required', 'string', Rule::in(EmployeeProfile::EMPLOYMENT_TYPES)],
+                'employee_number' => ['nullable', 'string', 'max:30', 'unique:employee_profiles,employee_number'],
+            ];
+        }
+
+        $validated = Validator::make($input, $rules, $applicant ? $this->messages() + $applications->messages() : $this->messages())->validate();
 
         // All or nothing: a half-made account has no profile and blocks its email from being registered again.
-        return DB::transaction(function () use ($input) {
+        return DB::transaction(function () use ($input, $validated, $applicant, $applications) {
             $user = User::create([
                 'name' => trim("{$input['first_name']} ".($input['middle_name'] ?? '')." {$input['last_name']}"),
                 'first_name' => $input['first_name'],
@@ -63,27 +83,34 @@ class CreateNewUser implements CreatesNewUsers
                 'name_ext' => $input['name_ext'] ?? null,
                 'email' => $input['email'],
                 'password' => Hash::make($input['password']),
-                'is_approved' => false,
+                // An applicant needs no HR approval. Approved only lets them sign in: the applicant role (RestrictApplicants)
+                // keeps them out of every employee page.
+                'is_approved' => $applicant,
             ]);
 
-            $user->employeeProfile()->create([
-                'employment_type' => $input['employment_type'],
-                'employee_number' => $input['employee_number'] ?? null,
-                'position' => $input['position'],
-                'salary_grade' => $input['salary_grade'],
-                'division' => $input['division'],
-                'section' => $input['section_unit'],
-                'place_assign' => $input['agency'],
-            ]);
+            if ($applicant) {
+                $applications->save($user, $validated);
+            } else {
+                $user->employeeProfile()->create([
+                    'employment_type' => $input['employment_type'],
+                    'employee_number' => $input['employee_number'] ?? null,
+                    'position' => $input['position'],
+                    'salary_grade' => $input['salary_grade'],
+                    'division' => $input['division'],
+                    'section' => $input['section_unit'],
+                    'place_assign' => $input['agency'],
+                ]);
+            }
 
             PdsPersonalInfo::create([
                 'user_id' => $user->id,
                 'mobile_number' => $input['mobile_number'],
                 // Kept in sync with employee_profiles.employee_number (see PdsController / UserProfileController)
-                'agency_employee_no' => $input['employee_number'] ?? null,
+                'agency_employee_no' => $applicant ? null : ($input['employee_number'] ?? null),
             ]);
 
-            $user->assignRole('employee');
+            // findOrCreate: the role did not exist on servers set up before applicants.
+            $user->assignRole($applicant ? Role::findOrCreate('applicant') : 'employee');
 
             return $user;
         });

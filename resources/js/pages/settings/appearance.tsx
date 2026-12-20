@@ -15,10 +15,12 @@ const breadcrumbs: BreadcrumbItem[] = [
 
 export default function Appearance() {
     return (
-        <AppLayout breadcrumbs={breadcrumbs}>
+        <AppLayout
+            breadcrumbs={breadcrumbs}
+            title="Appearance"
+            subtitle="Choose how the system looks to you."
+        >
             <Head title="Appearance settings" />
-
-            <h1 className="sr-only">Appearance Settings</h1>
 
             <SettingsLayout>
                 <div className="space-y-6">

@@ -511,7 +511,7 @@ export default function EducationSection({ pdsData, onSave, saving }: Props) {
             </div>
 
             {/* Cards */}
-            <div className="divide-y divide-gray-100 rounded-xl border border-gray-200">
+            <div className="divide-y divide-gray-100 rounded-lg border border-gray-200">
                 {rows.map((row, i) => (
                     <EducationCard
                         key={row.level}

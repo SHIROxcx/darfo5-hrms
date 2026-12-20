@@ -26,7 +26,7 @@ export default function EligibilitySection({ user }: Props) {
                             key={e.id}
                             className="flex items-start gap-3 rounded-xl border border-gray-100 p-4 transition hover:bg-gray-50"
                         >
-                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-green-600 text-white">
+                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-green-600 text-white">
                                 <Award className="h-5 w-5" />
                             </div>
                             <div>

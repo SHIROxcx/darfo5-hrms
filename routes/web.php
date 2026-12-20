@@ -1,10 +1,15 @@
 <?php
 
 use App\Http\Controllers\Admin\AnnouncementHistoryController;
+use App\Http\Controllers\Admin\ApplicantController;
+use App\Http\Controllers\Admin\ChatController as AdminChatController;
+use App\Http\Controllers\Admin\ChatSettingsController;
 use App\Http\Controllers\Admin\EmployeeController;
 use App\Http\Controllers\Admin\IdRequestController as AdminIdRequestController;
+use App\Http\Controllers\Admin\JobPostingController;
 use App\Http\Controllers\Admin\LeaveController as AdminLeaveController;
 use App\Http\Controllers\Admin\MemoController as AdminMemoController;
+use App\Http\Controllers\Admin\RecruitmentController;
 use App\Http\Controllers\Admin\ReferenceData\BachelorsDegreeController;
 use App\Http\Controllers\Admin\ReferenceData\DivisionController;
 use App\Http\Controllers\Admin\ReferenceData\EligibilityController;
@@ -16,8 +21,12 @@ use App\Http\Controllers\Admin\ServiceRecordBulkPdfController;
 use App\Http\Controllers\Admin\ServiceRecordController;
 use App\Http\Controllers\Admin\ServiceRecordImportController;
 use App\Http\Controllers\AnnouncementController;
+use App\Http\Controllers\Applicant\ApplicationController as ApplicantApplicationController;
+use App\Http\Controllers\Applicant\DocumentController as ApplicantDocumentController;
+use App\Http\Controllers\Applicant\JobController as ApplicantJobController;
 use App\Http\Controllers\ArtaIdController;
 use App\Http\Controllers\CaptchaController;
+use App\Http\Controllers\ChatController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\IdRequestController;
 use App\Http\Controllers\LeaveApplicationController;
@@ -25,12 +34,16 @@ use App\Http\Controllers\LeaveController;
 use App\Http\Controllers\LocationController;
 use App\Http\Controllers\MemoController;
 use App\Http\Controllers\MemoFileController;
+use App\Http\Controllers\NewHireFileController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OtpController;
 use App\Http\Controllers\PdsController;
 use App\Http\Controllers\PdsFileController;
+use App\Http\Controllers\PdsImportController;
 use App\Http\Controllers\PdsPdfController;
+use App\Http\Controllers\ProfileSummaryController;
 use App\Http\Controllers\PublicEmployeeController;
+use App\Http\Controllers\PublicJobController;
 use App\Http\Controllers\ServiceRecordPdfController;
 use App\Http\Controllers\SessionController;
 use App\Http\Controllers\SuperAdmin\UserController as SuperAdminUserController;
@@ -54,6 +67,16 @@ Route::get('/', function () {
         'canRegister' => Features::enabled(Features::registration()),
     ]);
 })->name('home');
+
+// Old address of the applicant sign-up: there is one sign-up page now (/register), opened on "New applicant".
+Route::redirect('/apply', '/register?type=new')->middleware('guest')->name('apply');
+
+// Job openings for people with no account: no login on purpose (the link is given out publicly); it shows only open
+// jobs and only what the advertisement says. 120 a minute per address, like the other public pages. Apply is the only
+// part behind the login: a guest is sent to sign in and comes back to it (the login page remembers the address).
+Route::get('/jobs', [PublicJobController::class, 'index'])->middleware('throttle:120,1')->name('public.jobs.index');
+Route::get('/jobs/{jobPosting}', [PublicJobController::class, 'show'])->middleware('throttle:120,1')->name('public.jobs.show');
+Route::get('/jobs/{jobPosting}/apply', [PublicJobController::class, 'apply'])->middleware(['auth', 'verified'])->name('public.jobs.apply');
 
 // Employee QR details display
 Route::get('/employee/{employeeNumber}', [PublicEmployeeController::class, 'show'])
@@ -90,9 +113,46 @@ Route::middleware(['auth', 'verified', 'role:admin'])
         Route::delete('/employees/{user}', [EmployeeController::class, 'destroy'])->name('employees.destroy');
         Route::get('/employees/{user}/profile', [EmployeeController::class, 'show'])->name('employees.profile');
 
+        // Recruitment overview: numbers about applicants and job postings
+        Route::get('/recruitment', [RecruitmentController::class, 'index'])->name('recruitment.index');
+
+        // People who signed up to apply for a position (role applicant)
+        Route::get('/applicants', [ApplicantController::class, 'index'])->name('applicants.index');
+        Route::get('/applicants/{applicant}', [ApplicantController::class, 'show'])->name('applicants.show');
+        Route::get('/applicants/{applicant}/documents/{document}', [ApplicantController::class, 'document'])->name('applicants.documents.show');
+        Route::get('/applicants/{applicant}/pds', [ApplicantController::class, 'pds'])->middleware('throttle:20,1')->name('applicants.pds');
+        Route::get('/applicants/{applicant}/summary', [ApplicantController::class, 'summary'])->middleware('throttle:20,1')->name('applicants.summary');
+        Route::post('/applicants/{applicant}/hire', [ApplicantController::class, 'hire'])->name('applicants.hire');
+
+        // Job openings: HR posts them, applicants apply, HR moves each application along
+        Route::get('/jobs', [JobPostingController::class, 'index'])->name('jobs.index');
+        Route::post('/jobs', [JobPostingController::class, 'store'])->name('jobs.store');
+        Route::get('/jobs/{jobPosting}', [JobPostingController::class, 'show'])->name('jobs.show');
+        Route::put('/jobs/{jobPosting}', [JobPostingController::class, 'update'])->name('jobs.update');
+        Route::delete('/jobs/{jobPosting}', [JobPostingController::class, 'destroy'])->name('jobs.destroy');
+        Route::put('/jobs/{jobPosting}/applications/{application}', [JobPostingController::class, 'updateApplication'])->name('jobs.applications.update');
+
         // ID requests: HR checks each one, prints the ID and records where it is
         Route::get('/id-requests', [AdminIdRequestController::class, 'index'])->name('id-requests.index');
         Route::put('/id-requests/{idRequest}', [AdminIdRequestController::class, 'update'])->name('id-requests.update');
+    });
+
+// Applicants only: their own application details, trainings and certificates, and the open job postings
+Route::middleware(['auth', 'verified', 'role:applicant'])
+    ->prefix('applicant')
+    ->name('applicant.')
+    ->group(function () {
+        Route::get('/application', [ApplicantApplicationController::class, 'edit'])->name('application.edit');
+        Route::put('/application', [ApplicantApplicationController::class, 'update'])->name('application.update');
+        Route::post('/documents', [ApplicantDocumentController::class, 'store'])->name('documents.store');
+        Route::get('/documents/{document}', [ApplicantDocumentController::class, 'show'])->name('documents.show');
+        Route::delete('/documents/{document}', [ApplicantDocumentController::class, 'destroy'])->name('documents.destroy');
+
+        // Open job postings and applying to them
+        Route::get('/jobs', [ApplicantJobController::class, 'index'])->name('jobs.index');
+        Route::get('/jobs/{jobPosting}', [ApplicantJobController::class, 'show'])->name('jobs.show');
+        Route::post('/jobs/{jobPosting}/apply', [ApplicantJobController::class, 'apply'])->name('jobs.apply');
+        Route::delete('/jobs/{jobPosting}/apply', [ApplicantJobController::class, 'withdraw'])->name('jobs.withdraw');
     });
 
 // ARTA ID — admin and superadmin, because a superadmin can open any profile and press "Generate ARTA ID".
@@ -118,6 +178,33 @@ Route::middleware(['auth', 'verified', 'role:admin|superadmin'])
         Route::post('/leave/{leaveRequest}/approve', [AdminLeaveController::class, 'approve'])->name('leave.approve');
         Route::post('/leave/{leaveRequest}/deny', [AdminLeaveController::class, 'deny'])->name('leave.deny');
     });
+
+// Chat with employees — HR admin and superadmin share one inbox (every employee has one chat with HR).
+// Each message is one request, so a person can send at most 30 a minute.
+Route::middleware(['auth', 'verified', 'role:admin|superadmin'])
+    ->prefix('admin')
+    ->name('admin.')
+    ->group(function () {
+        Route::get('/messages', [AdminChatController::class, 'index'])->name('chat.index');
+        Route::get('/messages/{employee}', [AdminChatController::class, 'show'])->name('chat.show');
+        Route::post('/messages/{employee}', [AdminChatController::class, 'store'])->middleware('throttle:30,1')->name('chat.store');
+    });
+
+// Settings > Chat Email Alerts — the switch for emailing employees about unread HR messages.
+Route::middleware(['auth', 'verified', 'role:admin|superadmin'])
+    ->prefix('admin/settings')
+    ->name('admin.settings.')
+    ->group(function () {
+        Route::get('/chat', [ChatSettingsController::class, 'edit'])->name('chat.edit');
+        Route::put('/chat', [ChatSettingsController::class, 'update'])->name('chat.update');
+    });
+
+// Chat with HR — employees and applicants (RestrictApplicants lists chat.* so an applicant gets through).
+Route::middleware(['auth', 'verified', 'role:employee|applicant'])->group(function () {
+    Route::get('/messages', [ChatController::class, 'show'])->name('chat.show');
+    // 10 a minute and 200 a day (own counter, the third value): anyone can open an applicant account, so one account must not flood HR's inbox.
+    Route::post('/messages', [ChatController::class, 'store'])->middleware(['throttle:10,1', 'throttle:200,1440,chat-day'])->name('chat.store');
+});
 
 // Reference Data management — HR admin and superadmin
 Route::middleware(['auth', 'verified', 'role:admin|superadmin'])
@@ -212,6 +299,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/profile', [UserProfileController::class, 'show'])->name('profile.show');
     Route::get('/profile/{id}', [UserProfileController::class, 'show'])->name('profile.show.user');
     Route::post('/profile/photo', [UserProfileController::class, 'uploadPhoto'])->name('profile.photo');
+
+    // Scanned requirements of a new hire (hired from the applicants): the owner uploads; the owner and HR open; the owner removes.
+    Route::post('/new-hire-files/{requirement}', [NewHireFileController::class, 'store'])->middleware('throttle:60,1')->name('new-hire-files.store');
+    Route::get('/new-hire-files/{newHireFile}', [NewHireFileController::class, 'show'])->name('new-hire-files.show');
+    Route::delete('/new-hire-files/{newHireFile}', [NewHireFileController::class, 'destroy'])->name('new-hire-files.destroy');
     Route::post('/profile/personal', [UserProfileController::class, 'updatePersonal'])->name('profile.personal');
     Route::post('/profile/{id}/personal', [UserProfileController::class, 'updatePersonalFor'])->name('profile.personal.for');
     Route::post('/profile/{id}/company', [UserProfileController::class, 'updateCompany'])->name('profile.company');
@@ -241,6 +333,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     if (app()->environment('local')) {
         Route::get('/pds/html-preview/{userId?}', [PdsPdfController::class, 'htmlPreview'])
             ->middleware(['auth'])->name('pds.html-preview');
+
+        Route::get('/profile-summary/html-preview/{userId?}', [ProfileSummaryController::class, 'htmlPreview'])
+            ->middleware(['auth'])->name('profile-summary.html-preview');
 
         Route::get('/service-records/html-preview/{userId?}', function (?int $userId = null) {
             $authUser = Auth::user();
@@ -276,10 +371,16 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/pds/file', [PdsFileController::class, 'show'])->name('pds.file');
     Route::get('/pds/{userId}', [PdsController::class, 'show'])->name('pds.show');
     Route::post('/pds/save/{section}', [PdsController::class, 'saveSection'])->name('pds.save');
+    // Reads a filled Excel PDS and returns it as a draft; nothing is saved here.
+    Route::post('/pds/import', [PdsImportController::class, 'store'])->middleware('throttle:10,1')->name('pds.import');
 
     // PDS Work Experience Sheet Section
     Route::get('/pds/wes/preview/{userToken?}', [WesController::class, 'preview'])->middleware('throttle:20,1')->name('pds.wes.preview');
     Route::get('/pds/wes/download/{userToken?}', [WesController::class, 'download'])->middleware('throttle:20,1')->name('pds.wes.download');
+
+    // One-page "Personal & Professional Profile" infographic (owner, HR, superadmin), drawn like the PDS PDF
+    Route::get('/profile-summary/preview/{userToken?}', [ProfileSummaryController::class, 'preview'])->middleware('throttle:20,1')->name('profile-summary.preview');
+    Route::get('/profile-summary/download/{userToken?}', [ProfileSummaryController::class, 'download'])->middleware('throttle:20,1')->name('profile-summary.download');
 
     // Service Record PDF (AFD-HRMS-012-0)
     Route::get('/service-records/pdf/preview/{userToken?}', [ServiceRecordPdfController::class, 'preview'])->middleware('throttle:20,1')->name('service-records.pdf.preview');
@@ -360,8 +461,8 @@ Route::middleware('auth')->group(function () {
     Route::post('/session/idle-logout', [SessionController::class, 'idleLogout'])->name('session.idle-logout');
 });
 
-// Data Routes
-Route::get('/divisions', fn () => Division::with('sections')->get());
-Route::get('/positions', fn () => \App\Models\Position::orderBy('title')->get());
+// Data Routes (public on purpose: the sign-up form reads them). 240 a minute per visitor address on their own counter, two calls per page load.
+Route::get('/divisions', fn () => Division::with('sections')->get())->middleware('throttle:240,1,lists');
+Route::get('/positions', fn () => \App\Models\Position::orderBy('title')->get(['id', 'title', 'salary_grade']))->middleware('throttle:240,1,lists');
 
 require __DIR__.'/settings.php';

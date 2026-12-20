@@ -30,6 +30,7 @@ test('sends the bell row and the email to approved, verified employees, not to t
     $publisher = memoAdmin();
     $employee = memoAdmin('employee');
     $otherAdmin = memoAdmin('admin');
+    $applicant = pdsUser('applicant');
     $unapproved = User::factory()->create(['is_approved' => false]);
     $unverified = User::factory()->unverified()->create(['is_approved' => true]);
     $memo = publishedMemoFor(['published_by' => $publisher->id]);
@@ -40,7 +41,7 @@ test('sends the bell row and the email to approved, verified employees, not to t
         Notification::assertSentTo($recipient, MemoPublishedNotification::class);
         Notification::assertSentTo($recipient, MemoEmailNotification::class);
     }
-    foreach ([$publisher, $unapproved, $unverified] as $skipped) {
+    foreach ([$publisher, $applicant, $unapproved, $unverified] as $skipped) {
         Notification::assertNotSentTo($skipped, MemoPublishedNotification::class);
         Notification::assertNotSentTo($skipped, MemoEmailNotification::class);
     }

@@ -2,6 +2,8 @@ import { Head, router } from '@inertiajs/react';
 import { Pencil, Plus, Search, Trash2, X } from 'lucide-react';
 import { useState } from 'react';
 import Swal from 'sweetalert2';
+import { PageBody, pageAction } from '@/components/page-body';
+import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
 import type { BreadcrumbItem } from '@/types';
 
@@ -169,7 +171,16 @@ export default function LookupCrudTable<T extends LookupItem>({
     }
 
     return (
-        <AppLayout breadcrumbs={breadcrumbs}>
+        <AppLayout
+            breadcrumbs={breadcrumbs}
+            title={heading}
+            subtitle={description}
+            actions={
+                <Button className={pageAction} onClick={openCreate}>
+                    <Plus /> Add {itemNoun}
+                </Button>
+            }
+        >
             <Head title={pageTitle} />
 
             {modalItem && (
@@ -243,25 +254,8 @@ export default function LookupCrudTable<T extends LookupItem>({
                 </div>
             )}
 
-            <div className="mx-auto w-full px-4 py-6 sm:px-6 lg:px-8">
-                <div className="mb-6 flex items-start justify-between gap-4">
-                    <div>
-                        <h1 className="text-2xl font-bold text-gray-900">
-                            {heading}
-                        </h1>
-                        <p className="mt-1 text-sm text-gray-500">
-                            {description}
-                        </p>
-                    </div>
-                    <button
-                        onClick={openCreate}
-                        className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-green-700"
-                    >
-                        <Plus className="h-4 w-4" /> Add {itemNoun}
-                    </button>
-                </div>
-
-                <div className="relative mb-4 max-w-sm">
+            <PageBody>
+                <div className="relative max-w-sm">
                     <Search className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-gray-400" />
                     <input
                         type="text"
@@ -272,7 +266,7 @@ export default function LookupCrudTable<T extends LookupItem>({
                     />
                 </div>
 
-                <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+                <div className="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm">
                     {/* Caps the visible list to ~10 rows and scrolls for the rest, with the header pinned in place */}
                     <div className="max-h-130 overflow-auto">
                         <table className="w-full text-sm">
@@ -351,7 +345,7 @@ export default function LookupCrudTable<T extends LookupItem>({
                         </table>
                     </div>
                 </div>
-            </div>
+            </PageBody>
         </AppLayout>
     );
 }

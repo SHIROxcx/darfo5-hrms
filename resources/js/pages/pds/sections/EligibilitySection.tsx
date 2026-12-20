@@ -222,7 +222,7 @@ function EligibilityCombobox({ value, onChange, error }: ComboboxProps) {
               <div
                   ref={dropdownRef}
                   style={style}
-                  className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-xl"
+                  className="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-xl"
               >
                   <div className="border-b border-gray-100 p-1.5">
                       <input
@@ -753,7 +753,7 @@ function EligibilityCard({ row, rowFile, onEdit, onDelete }: CardProps) {
 
     return (
         <div className="flex items-stretch gap-3 overflow-hidden p-4">
-            <div className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-green-600 text-white sm:flex">
+            <div className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-md bg-green-600 text-white sm:flex">
                 <Award className="h-5 w-5" />
             </div>
 
@@ -850,7 +850,7 @@ function EligibilityCard({ row, rowFile, onEdit, onDelete }: CardProps) {
                 {menuOpen && (
                     <div
                         ref={menuRef}
-                        className="absolute top-6 right-0 z-20 mt-1 w-36 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-lg"
+                        className="absolute top-6 right-0 z-20 mt-1 w-36 overflow-hidden rounded-lg border border-gray-200 bg-white shadow-lg"
                     >
                         <button
                             type="button"
@@ -1145,7 +1145,7 @@ export default function EligibilitySection({ pdsData, onSave, saving }: Props) {
                     <p className="text-xs">Click here to add</p>
                 </div>
             ) : (
-                <div className="divide-y divide-gray-100 overflow-hidden rounded-xl border border-gray-200">
+                <div className="divide-y divide-gray-100 overflow-hidden rounded-lg border border-gray-200">
                     {rows.map((row, i) => (
                         <EligibilityCard
                             key={i}

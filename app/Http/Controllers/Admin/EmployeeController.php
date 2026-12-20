@@ -7,6 +7,7 @@ use App\Events\EmployeeApprovalUpdated;
 use App\Http\Controllers\Concerns\BuildsPdsData;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\NewHireRequirements;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
@@ -16,8 +17,10 @@ class EmployeeController extends Controller
 
     public function index()
     {
+        // Only what the list shows: the whole row of every employee made this page over a megabyte at a thousand people.
         $employees = User::role('employee')
-            ->with(['employeeProfile'])
+            ->select(['id', 'public_token', 'first_name', 'last_name', 'name_ext', 'email', 'photo', 'is_approved', 'access_revoked_at', 'email_verified_at', 'created_at'])
+            ->with('employeeProfile:user_id,employee_number,position,salary_grade,place_assign,division,section,employment_type,is_active')
             ->latest()
             ->get();
 
@@ -41,6 +44,7 @@ class EmployeeController extends Controller
         return Inertia::render('Profile/Show', [
             'profileUser' => $this->formatUser($user),
             'canEditCompany' => true,
+            'newHire' => NewHireRequirements::forUser($user),
             'pdsData' => $this->getPdsData($user->id),
             'serviceRecords' => $user->serviceRecords,
             'divisionAbbreviations' => \App\Models\Division::pluck('abbreviation', 'name'),

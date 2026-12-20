@@ -432,7 +432,8 @@ interface Props {
 export function NotificationDrawer({ open, onClose, onUnreadChange }: Props) {
     const { auth } = usePage<PageProps>().props;
     const roles = Array.isArray(auth?.user?.roles) ? auth.user.roles : [];
-    const isAdmin = roles.includes('admin') || roles.includes('superadmin');
+    // Only HR admins approve or decline accounts; superadmins never see pending rows.
+    const canApprove = roles.includes('admin');
 
     const [tab, setTab] = useState<Tab>('all');
     const [notifications, setNotifications] = useState<AppNotification[]>([]);
@@ -465,6 +466,7 @@ export function NotificationDrawer({ open, onClose, onUnreadChange }: Props) {
     useEffect(() => {
         // New pending registration
         function onNewPending(e: Event) {
+            if (!canApprove) return;
             const data = (e as CustomEvent<PendingUser>).detail;
             setPendingUsers((prev) =>
                 prev.some((u) => u.id === data.id) ? prev : [data, ...prev],
@@ -566,7 +568,7 @@ export function NotificationDrawer({ open, onClose, onUnreadChange }: Props) {
                 onAnnouncementDeleted,
             );
         };
-    }, []);
+    }, [canApprove]);
 
     // Escape key
     useEffect(() => {
@@ -819,14 +821,13 @@ export function NotificationDrawer({ open, onClose, onUnreadChange }: Props) {
                             adminOnly: true,
                         },
                     ]
-                        .filter((t) => !t.adminOnly || isAdmin)
+                        .filter((t) => !t.adminOnly || canApprove)
                         .map((t) => (
                             <button
                                 key={t.id}
                                 onClick={() => setTab(t.id)}
                                 className={
-                                    'flex cursor-pointer items-center gap-1.5 border-b-2 pt-1 pb-3 text-sm font-medium transition ' +
-                                    (t.id !== 'all' ? 'ml-5' : '') +
+                                    'flex flex-1 cursor-pointer items-center justify-center gap-1.5 border-b-2 pt-1 pb-3 text-sm font-medium whitespace-nowrap transition ' +
                                     (tab === t.id
                                         ? 'border-green-600 text-green-700'
                                         : 'border-transparent text-gray-400 hover:text-gray-600')

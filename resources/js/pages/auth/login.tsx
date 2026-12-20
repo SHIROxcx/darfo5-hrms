@@ -73,8 +73,8 @@ export default function Login({
             {/* Right Side — Login Form */}
             <div className="relative z-10 flex w-full items-center justify-center px-4 py-6 sm:px-8 lg:w-1/2">
                 <div className="w-full max-w-md rounded-xl border border-white/20 bg-white p-6 text-black/80 shadow-2xl backdrop-blur-sm sm:p-10">
-                    {/* Logo */}
-                    <div className="mb-2 flex justify-center">
+                    {/* The wallpaper already carries the seal on desktop, so the card shows it on small screens only. */}
+                    <div className="mb-2 flex justify-center lg:hidden">
                         <img
                             src="/images/da-masarig-logo.png"
                             alt="DA RFO 5 Masarig Logo"
@@ -236,7 +236,7 @@ export default function Login({
                                             href={register()}
                                             className="font-medium text-green-600 hover:text-green-700 hover:underline"
                                         >
-                                            Register
+                                            Create an account
                                         </Link>
                                     </p>
                                 )}

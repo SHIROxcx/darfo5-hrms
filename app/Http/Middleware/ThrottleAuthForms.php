@@ -19,10 +19,11 @@ class ThrottleAuthForms
 {
     /**
      * route name => [tries per email, email window in seconds, tries per IP, IP window in seconds].
-     * The IP numbers are high on purpose: a whole office can arrive from one address (sign-up day, for example).
+     * The IP numbers are high on purpose: a whole office can arrive from one address (sign-up day, for example). The sign-up
+     * ceiling counts every try, mistyped ones too, so 1000 people on one office connection need well over 1000.
      */
     private const LIMITS = [
-        'register.store' => [5, 3600, 300, 3600],
+        'register.store' => [5, 3600, 2000, 3600],
         'password.email' => [3, 900, 100, 3600],
     ];
 

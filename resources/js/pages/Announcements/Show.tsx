@@ -2,6 +2,7 @@ import { Head, Link } from '@inertiajs/react';
 import { ArrowLeft, ExternalLink } from 'lucide-react';
 import { fileIcon } from '@/components/announcements/file-icon';
 import MemoFilePreview from '@/components/memo-file-preview';
+import { PageBody } from '@/components/page-body';
 import AppLayout from '@/layouts/app-layout';
 import { formatMemoDate } from '@/lib/memo-format';
 import { show } from '@/routes/announcements';
@@ -27,22 +28,26 @@ export default function AnnouncementShow({ announcement }: Props) {
     const first = announcement.files[0];
 
     return (
-        <AppLayout breadcrumbs={breadcrumbs}>
+        <AppLayout
+            breadcrumbs={breadcrumbs}
+            title="Announcement"
+            subtitle={formatMemoDate(announcement.date)}
+        >
             <Head title={announcement.title} />
 
-            <div className="mx-auto w-full max-w-4xl px-4 py-6 sm:px-6 lg:px-8">
+            <PageBody narrow>
                 <Link
                     href={index().url}
-                    className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-gray-600 transition hover:text-green-700"
+                    className="inline-flex items-center gap-1.5 self-start text-sm font-medium text-gray-600 transition hover:text-green-700"
                 >
                     <ArrowLeft className="h-4 w-4" aria-hidden /> Back to the
                     list
                 </Link>
 
-                <article className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm sm:p-8">
-                    <h1 className="text-2xl font-bold break-words text-gray-900">
+                <article className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm sm:p-8">
+                    <h2 className="text-2xl font-bold break-words text-gray-900">
                         {announcement.title}
-                    </h1>
+                    </h2>
                     <p className="mt-1 text-sm text-gray-500">
                         Announcement, {formatMemoDate(announcement.date)}
                     </p>
@@ -89,7 +94,7 @@ export default function AnnouncementShow({ announcement }: Props) {
                         </div>
                     )}
                 </article>
-            </div>
+            </PageBody>
         </AppLayout>
     );
 }

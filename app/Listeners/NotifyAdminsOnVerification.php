@@ -20,6 +20,11 @@ class NotifyAdminsOnVerification
      */
     public function handle(Verified $event): void
     {
+        // Applicants need no approval, and a thousand alerts would bury the real ones. HR finds them in the Applicants list.
+        if ($event->user->hasRole('applicant')) {
+            return;
+        }
+
         NewUserRegistered::dispatch($event->user);
     }
 }

@@ -147,7 +147,7 @@ function Section({
     children: React.ReactNode;
 }) {
     return (
-        <section className="rounded-2xl border border-gray-200 bg-white shadow-sm">
+        <section className="rounded-lg border border-gray-200 bg-white shadow-sm">
             <header className="border-b border-gray-100 px-5 py-3.5">
                 <h2 className="text-sm font-semibold text-green-800">
                     {title}
@@ -405,7 +405,12 @@ export default function ApplyForLeave({
     }
 
     return (
-        <AppLayout>
+        <AppLayout
+            title={
+                isEdit ? 'Edit application for leave' : 'Application for leave'
+            }
+            subtitle="Civil Service Form No. 6, Revised 2020"
+        >
             <Head
                 title={
                     isEdit ? 'Edit Application for Leave' : 'Apply for Leave'
@@ -414,7 +419,7 @@ export default function ApplyForLeave({
 
             <div
                 ref={topRef}
-                className="mx-auto w-full max-w-5xl space-y-5 px-4 py-6 sm:px-6 lg:px-8"
+                className="mx-auto flex w-full max-w-5xl flex-col gap-4 p-3 md:p-5"
             >
                 {/* Header */}
                 <div className="flex flex-wrap items-start justify-between gap-3">
@@ -425,14 +430,6 @@ export default function ApplyForLeave({
                         >
                             <ArrowLeft className="h-3.5 w-3.5" /> My Leave
                         </Link>
-                        <h1 className="text-2xl font-bold text-green-700">
-                            {isEdit
-                                ? 'Edit Application for Leave'
-                                : 'Application for Leave'}
-                        </h1>
-                        <p className="mt-0.5 text-sm text-gray-500">
-                            Civil Service Form No. 6, Revised 2020
-                        </p>
                     </div>
                     <ol className="flex items-center gap-2 text-xs font-medium">
                         {[
@@ -664,7 +661,7 @@ export default function ApplyForLeave({
                                     title="6.C Number of working days applied for"
                                     subtitle="Pick the first and last day. Weekends and holidays aren't counted."
                                 >
-                                    <div className="rounded-xl border border-gray-200 p-4">
+                                    <div className="rounded-lg border border-gray-200 p-4">
                                         <CalendarPicker
                                             startDate={startDate}
                                             endDate={endDate}
@@ -797,7 +794,7 @@ export default function ApplyForLeave({
                             </p>
                         </div>
 
-                        <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+                        <div className="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm">
                             <div className="flex items-center justify-between border-b border-gray-100 px-4 py-2.5">
                                 <p className="text-sm font-semibold text-gray-700">
                                     Application for Leave: preview
@@ -823,7 +820,7 @@ export default function ApplyForLeave({
                             )}
                         </div>
 
-                        <div className="space-y-3 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+                        <div className="space-y-3 rounded-lg border border-gray-200 bg-white p-5 shadow-sm">
                             <label className="flex cursor-pointer items-start gap-3">
                                 <input
                                     type="checkbox"

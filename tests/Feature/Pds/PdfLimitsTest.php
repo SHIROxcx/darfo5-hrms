@@ -23,6 +23,7 @@ test('every employee-facing PDF route is throttled', function (string $name) {
 })->with([
     'pds.preview', 'pds.download', 'pds.wes.preview', 'pds.wes.download',
     'service-records.pdf.preview', 'service-records.pdf.download',
+    'profile-summary.preview', 'profile-summary.download',
 ]);
 
 test('a bulk Service Record download is capped at 20 employees', function () {

@@ -1,6 +1,7 @@
 import { Head, Link } from '@inertiajs/react';
 import { ArrowLeft, ExternalLink } from 'lucide-react';
 import MemoFilePreview from '@/components/memo-file-preview';
+import { PageBody } from '@/components/page-body';
 import AppLayout from '@/layouts/app-layout';
 import { formatMemoDate } from '@/lib/memo-format';
 import { index, show } from '@/routes/memos';
@@ -19,21 +20,25 @@ export default function MemosShow({ memo, file_url }: Props) {
     ];
 
     return (
-        <AppLayout breadcrumbs={breadcrumbs}>
+        <AppLayout
+            breadcrumbs={breadcrumbs}
+            title="Memo"
+            subtitle={formatMemoDate(memo.memo_date)}
+        >
             <Head title={memo.subject} />
 
-            <div className="mx-auto w-full max-w-4xl px-4 py-6 sm:px-6 lg:px-8">
+            <PageBody narrow>
                 <Link
                     href={index().url}
-                    className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-gray-600 transition hover:text-green-700"
+                    className="inline-flex items-center gap-1.5 self-start text-sm font-medium text-gray-600 transition hover:text-green-700"
                 >
                     <ArrowLeft className="h-4 w-4" /> Back to the list
                 </Link>
 
-                <article className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm sm:p-8">
-                    <h1 className="text-2xl font-bold break-words text-gray-900">
+                <article className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm sm:p-8">
+                    <h2 className="text-2xl font-bold break-words text-gray-900">
                         {memo.subject}
-                    </h1>
+                    </h2>
 
                     <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
                         <dt className="font-semibold text-gray-600">Date:</dt>
@@ -71,7 +76,7 @@ export default function MemosShow({ memo, file_url }: Props) {
                         </div>
                     )}
                 </article>
-            </div>
+            </PageBody>
         </AppLayout>
     );
 }

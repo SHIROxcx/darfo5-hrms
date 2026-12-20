@@ -130,7 +130,7 @@ export default function VerifyEmail() {
             });
 
             const text = await res.text();
-            let json: { message?: string };
+            let json: { message?: string; redirect?: string };
             try {
                 json = JSON.parse(text);
             } catch {
@@ -143,7 +143,8 @@ export default function VerifyEmail() {
                 return;
             }
 
-            window.location.href = '/pending-approval';
+            // An employee waits for HR; an applicant needs no approval and goes to log in (the server says which).
+            window.location.href = json.redirect ?? '/pending-approval';
         } catch {
             setOtpError('Verification failed. Please check your connection.');
         } finally {

@@ -6,6 +6,7 @@ use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
 use App\Concerns\CaptchaValidationRules;
 use App\Models\User;
+use App\Services\ApplicantApplicationService;
 use App\Support\Captcha;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -146,9 +147,11 @@ class FortifyServiceProvider extends ServiceProvider
             'status' => $request->session()->get('status'),
         ]));
 
+        // One sign-up page for everyone: new applicant, past employee or existing employee. The lists are for the past-employee questions.
         Fortify::registerView(fn () => Inertia::render('auth/register', [
             'captchaEnabled' => Captcha::enabled(),
             'recaptchaSiteKey' => Captcha::recaptchaSiteKey(),
+            ...app(ApplicantApplicationService::class)->choices(),
         ]));
 
         Fortify::twoFactorChallengeView(fn () => Inertia::render('auth/two-factor-challenge'));

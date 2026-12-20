@@ -2,6 +2,7 @@ import { Head, router } from '@inertiajs/react';
 import { Search, ShieldCheck, Trash2, UserCheck, UserX, X } from 'lucide-react';
 import { useState } from 'react';
 import Swal from 'sweetalert2';
+import { PageBody } from '@/components/page-body';
 import AppLayout from '@/layouts/app-layout';
 
 // Types
@@ -298,7 +299,10 @@ export default function Index({ users, roles, filters }: Props) {
     };
 
     return (
-        <AppLayout>
+        <AppLayout
+            title="User management"
+            subtitle={`${users.total} user${users.total !== 1 ? 's' : ''} (excluding superadmin)`}
+        >
             <Head title="User Management" />
 
             {roleModal && (
@@ -309,18 +313,7 @@ export default function Index({ users, roles, filters }: Props) {
                 />
             )}
 
-            <div className="mx-auto w-full px-4 py-6 sm:px-6 lg:px-8">
-                {/* Header */}
-                <div className="mb-6">
-                    <h1 className="text-2xl font-bold text-gray-900">
-                        User Management
-                    </h1>
-                    <p className="mt-1 text-sm text-gray-500">
-                        {users.total} user{users.total !== 1 ? 's' : ''}{' '}
-                        (excluding superadmin)
-                    </p>
-                </div>
-
+            <PageBody>
                 {/* Filters */}
                 <div className="mb-4 flex flex-wrap gap-3">
                     <div className="relative min-w-50 flex-1">
@@ -354,7 +347,7 @@ export default function Index({ users, roles, filters }: Props) {
                 </div>
 
                 {/* Table — scrolls sideways as a fallback, and stacks into one block per user on phones. */}
-                <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white shadow-sm">
+                <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white shadow-sm">
                     <table className="w-full text-sm">
                         <thead className="bg-gray-50 text-xs tracking-wider text-gray-600 uppercase max-md:sr-only">
                             <tr>
@@ -532,7 +525,7 @@ export default function Index({ users, roles, filters }: Props) {
                         </div>
                     </div>
                 )}
-            </div>
+            </PageBody>
         </AppLayout>
     );
 }

@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\ChatService;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -88,6 +89,8 @@ class HandleInertiaRequests extends Middleware
 
                 return $unreadNotifs + $pendingCount;
             },
+            // Chats waiting for this person (HR: chats with an unread employee message; employee: 0 or 1). Drives the badge on Messages.
+            'unreadChatCount' => fn () => app(ChatService::class)->unreadCountFor($request->user()),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }

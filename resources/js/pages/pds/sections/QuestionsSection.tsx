@@ -225,7 +225,7 @@ export default function QuestionsSection({ pdsData, onSave, saving }: Props) {
 
             <div className="space-y-3">
                 {/* ── Q34 ── */}
-                <div className="rounded-xl border border-gray-200 bg-gray-50/40 p-4">
+                <div className="rounded-lg border border-gray-200 bg-gray-50/40 p-4">
                     <p className="mb-3 text-sm font-medium text-gray-800">
                         34. Are you related by consanguinity or affinity to the
                         appointing or recommending authority, or to the chief of
@@ -270,7 +270,7 @@ export default function QuestionsSection({ pdsData, onSave, saving }: Props) {
                 </div>
 
                 {/* ── Q35 ── */}
-                <div className="rounded-xl border border-gray-200 bg-gray-50/40 p-4">
+                <div className="rounded-lg border border-gray-200 bg-gray-50/40 p-4">
                     <p className="mb-3 text-sm font-medium text-gray-800">
                         35. Administrative &amp; Criminal Charges
                     </p>
@@ -355,7 +355,7 @@ export default function QuestionsSection({ pdsData, onSave, saving }: Props) {
                 </div>
 
                 {/* ── Q36 ── */}
-                <div className="rounded-xl border border-gray-200 bg-gray-50/40 p-4">
+                <div className="rounded-lg border border-gray-200 bg-gray-50/40 p-4">
                     <p className="mb-3 text-sm font-medium text-gray-800">
                         36. Have you ever been convicted of any crime or
                         violation of any law, decree, ordinance or regulation by
@@ -383,7 +383,7 @@ export default function QuestionsSection({ pdsData, onSave, saving }: Props) {
                 </div>
 
                 {/* ── Q37 ── */}
-                <div className="rounded-xl border border-gray-200 bg-gray-50/40 p-4">
+                <div className="rounded-lg border border-gray-200 bg-gray-50/40 p-4">
                     <p className="mb-3 text-sm font-medium text-gray-800">
                         37. Have you ever been separated from the service in any
                         of the following modes: resignation, retirement, dropped
@@ -413,7 +413,7 @@ export default function QuestionsSection({ pdsData, onSave, saving }: Props) {
                 </div>
 
                 {/* ── Q38 ── */}
-                <div className="rounded-xl border border-gray-200 bg-gray-50/40 p-4">
+                <div className="rounded-lg border border-gray-200 bg-gray-50/40 p-4">
                     <p className="mb-3 text-xs text-gray-800">
                         <span className="text-sm font-medium">38.</span> a. have
                         you ever been a candidate in a national or local
@@ -472,7 +472,7 @@ export default function QuestionsSection({ pdsData, onSave, saving }: Props) {
                 </div>
 
                 {/* ── Q39 ── */}
-                <div className="rounded-xl border border-gray-200 bg-gray-50/40 p-4">
+                <div className="rounded-lg border border-gray-200 bg-gray-50/40 p-4">
                     <p className="mb-3 text-sm font-medium text-gray-800">
                         39. Have you acquired the status of an immigrant or
                         permanent resident of another country?{' '}
@@ -499,7 +499,7 @@ export default function QuestionsSection({ pdsData, onSave, saving }: Props) {
                 </div>
 
                 {/* ── Q40 ── */}
-                <div className="rounded-xl border border-gray-200 bg-gray-50/40 p-4">
+                <div className="rounded-lg border border-gray-200 bg-gray-50/40 p-4">
                     <p className="mb-3 text-sm font-medium text-gray-800">
                         40. Pursuant to: (a) Indigenous People's Act (RA 8371);
                         (b) Magna Carta for Disabled Persons (RA 7277, as
